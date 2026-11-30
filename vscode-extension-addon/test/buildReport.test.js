@@ -19,7 +19,7 @@ function extDir() {
   fs.mkdirSync(path.join(m, 'templates'), { recursive: true });
   ['report.html', 'report.css', 'report.js', 'report-docs.js'].forEach((f) => fs.copyFileSync(path.join(ROOT, 'reports/page', f), path.join(m, f)));
   fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(m, 'docx.js'));
-  fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(m, 'morohub-logo.png'));
+  fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(m, 'moro-logo.svg'));
   fs.readdirSync(path.join(ROOT, 'reports/templates')).forEach((f) => fs.copyFileSync(path.join(ROOT, 'reports/templates', f), path.join(m, 'templates', f)));
   return ext;
 }

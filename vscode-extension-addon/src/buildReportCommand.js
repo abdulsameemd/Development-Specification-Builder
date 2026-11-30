@@ -26,7 +26,7 @@ function assets(extensionPath) {
   Object.keys(core.TEMPLATES).forEach((d) => { tpl[d] = r(path.join('templates', core.TEMPLATES[d])); });
   return {
     page: { html: r('report.html'), css: r('report.css'), js: r('report.js'), docsJs: r('report-docs.js'), docxJs: r('docx.js'),
-      logo: 'data:image/png;base64,' + fs.readFileSync(path.join(dir, 'morohub-logo.png')).toString('base64') },
+      logo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'moro-logo.svg')).toString('base64') },
     templates: tpl
   };
 }

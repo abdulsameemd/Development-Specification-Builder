@@ -99,7 +99,7 @@ function guessId(names, texts) {
 function render(cases, assets) {
   const safe = (s) => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   let html = assets.html;
-  html = html.split('../../assets/morohub-logo.png').join(assets.logo);
+  html = html.split('../../assets/moro-logo.svg').join(assets.logo);
   html = html.replace('<link rel="stylesheet" href="report.css">', () => '<style>\n' + assets.css + '\n</style>');
   html = html.replace('<!-- CASES -->', () => '<script>window.CBR_CASES = ' + safe(JSON.stringify(sortCases(cases))) + ';</script>\n' +
     '<script>\n' + safe(assets.docxJs) + '\n</script>\n<script>\n' + safe(assets.docsJs) + '\n</script>');

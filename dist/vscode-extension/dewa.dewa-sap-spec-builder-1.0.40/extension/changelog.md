@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.40
+
+- **Build report page – sharp MORO logo:** the logo is now a vector (`assets/moro-logo.svg`, taken from the DEWA ABAP Agent User Manual) in white and MORO green. Before, a low-resolution picture was forced to white by a filter.
+- **PDF without unwanted space:** the wide "Consumption by phase" table no longer exceeds the A4 width, so the browser no longer shrinks every page. The cover now fills the page edge to edge, and the pages use the full width.
+- **Phones:** no sideways scrolling; long SAP names wrap.
+- New test: nothing may be wider than the A4 text area in print, and the page must fit a 390 px phone.
+
 ## 1.0.39
 
 - **One click: DEWA: Create build report page.** Pick the three files `/dewa-build-report` wrote (dashboard, as-built TS, build summary) and you get **one HTML page** with the Dashboard / Technical Specification / Build Summary tabs.

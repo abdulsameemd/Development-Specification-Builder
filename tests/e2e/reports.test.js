@@ -71,7 +71,7 @@ test('AIFC26-17: cover, KPIs from the JSON, charts, the as-built TS and the buil
 test('a case without a dashboard shows only its documents; the build rejects a dashboard JSON without totals', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-'));
   fs.mkdirSync(path.join(root, 'assets'));
-  fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(root, 'assets/morohub-logo.png'));
+  fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(root, 'assets/moro-logo.svg'));
   fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.mkdirSync(path.join(root, 'reports/DOC-ONLY'), { recursive: true });
@@ -203,7 +203,7 @@ test('default format: AIFC26-17 follows the templates; a missing section is repo
   assert.strictEqual(reports.headingKey('## 4. Facts checked in SBE (these replace …)'), '4 facts');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-fmt-'));
   fs.mkdirSync(path.join(root, 'assets'));
-  fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(root, 'assets/morohub-logo.png'));
+  fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(root, 'assets/moro-logo.svg'));
   fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'reports/templates'), path.join(root, 'reports/templates'), { recursive: true });
@@ -214,4 +214,33 @@ test('default format: AIFC26-17 follows the templates; a missing section is repo
   assert.deepStrictEqual(r.warnings, ['reports/X-1/ts-asbuilt.md: missing "## 10. Testing"']);
   assert.ok(msgs.some((m) => /format: .*missing "## 10\. Testing"/.test(m)));
   await assert.rejects(reports.buildAll(root, path.join(root, 'out.html'), { strict: true }), /1 format problem/);
+});
+
+test('layout: nothing wider than the A4 text area in print (else the browser shrinks every page) and no sideways scroll on a phone; sharp vector logo', async () => {
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-lay-')), 'page.html');
+  reports.build(ROOT, out);
+  const browser = await chromium.launch();
+  try {
+    for (const docs of [['dashboard'], ['ts'], ['summary'], ['dashboard', 'ts', 'summary']]) {
+      const p = await browser.newPage({ viewport: { width: 680, height: 900 } }); // (210 - 2 × 15) mm at 96 dpi
+      await p.goto('file://' + out);
+      await p.evaluate((d) => window.CBR.printDoc('AIFC26-17', d), docs);
+      await p.emulateMedia({ media: 'print' });
+      const wide = await p.evaluate(() => [...document.querySelectorAll('.pdoc *')].filter((el) => el.getBoundingClientRect().right > 681).map((el) => el.tagName + ' ' + (el.textContent || '').trim().slice(0, 30)));
+      assert.deepStrictEqual(wide.slice(0, 3), [], docs.join('+') + ': too wide for A4');
+      await p.close();
+    }
+    const m = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    await m.goto('file://' + out);
+    for (const t of ['dashboard', 'ts', 'summary']) {
+      await m.click('[data-tab="' + t + '"]');
+      assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= 391), t + ': no sideways scroll on a phone');
+    }
+    const logo = await m.evaluate(() => document.querySelector('.brand img').getAttribute('src'));
+    assert.match(logo, /^data:image\/svg\+xml;base64,/, 'vector logo');
+    assert.match(Buffer.from(logo.split(',')[1], 'base64').toString(), /fill="#84BD00"/, 'MORO green kept');
+    await m.close();
+  } finally {
+    await browser.close();
+  }
 });

@@ -44,7 +44,7 @@ function assets(root) {
   const page = (f) => fs.readFileSync(path.join(root, 'reports', 'page', f), 'utf8');
   return { html: page('report.html'), css: page('report.css'), js: page('report.js'), docsJs: page('report-docs.js'),
     docxJs: fs.readFileSync(path.join(root, 'js', 'docx.js'), 'utf8'),
-    logo: 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'morohub-logo.png')).toString('base64') };
+    logo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'assets', 'moro-logo.svg')).toString('base64') }; // vector MORO logo (sharp at any size)
 }
 function templates(root) {
   const out = {};
