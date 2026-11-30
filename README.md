@@ -33,6 +33,17 @@ It downloads the latest `main` from GitHub and always succeeds – no `git stash
 Line endings are fixed by `.gitattributes` (LF for every text file), so Windows tools no longer make files look
 changed. After one run of the script, a plain `git pull` on `main` works as well.
 
+## Copilot Build Reports
+
+`dist/Copilot-Build-Reports.html` is one offline page for **every application built with GitHub Copilot**. Each application has three tabs:
+- **Dashboard:** tokens and AIU by phase and token type, context growth with idle gaps, tool calls, insights.
+- **Technical Specification:** the as-built TS.
+- **Build Summary.**
+
+It is styled like the DEWA ABAP Agent User Manual. The first application is AIFC26-17 (Bonus AI ALV report).
+
+To add an application, put its `dashboard.md`, `ts-asbuilt.md` and `build-summary.md` in `reports/<ID>/` and run `npm run build:reports`. See [`reports/README.md`](reports/README.md).
+
 ## Functional specifications
 
 ```text

@@ -1,0 +1,297 @@
+/* Copilot Build Reports – one page for every application built with GitHub Copilot.
+   Cases are bundled by scripts/build-reports.js as window.CBR_CASES = [{ id, meta, dashboard, ts, summary }];
+   dashboard = { md, data } (data = the JSON block of the dashboard data pack), ts / summary = Markdown.
+   Everything is drawn from the data: no case is hard-coded, missing data hides its chart. Vanilla JS, inline SVG. */
+(function () {
+  'use strict';
+  const CASES = window.CBR_CASES || [];
+  const C = { green: '#007560', amber: '#FFC600', red: '#B00020', grey: '#6F6F6F', lime: '#84BD00', dark: '#121416' };
+  const SERIES = ['#007560', '#84BD00', '#FFC600', '#2F7FB6', '#B00020', '#6F6F6F', '#8E5BB5', '#00A3A1', '#D9822B'];
+  const $ = (s, r) => (r || document).querySelector(s);
+
+  /* ------------------------------------------------------------------ helpers */
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(n, d) { if (n == null || isNaN(n)) return '–'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function short(n) { if (n == null) return '–'; if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + ' M'; if (n >= 1e4) return Math.round(n / 1e3) + ' k'; return num(n); }
+  function pct(x) { return x == null ? '–' : (x * 100).toFixed(1) + ' %'; }
+  function slug(t) { return String(t).toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /* ------------------------------------------------------------------ Markdown → HTML (headings with ids, tables,
+     code, nested lists, quotes, rules); long code blocks fold away */
+  function inline(t) {
+    return esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:]|$)/g, '$1<em>$2</em>')
+      .replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\\\|/g, '|')
+      .replace(/\[(OPEN|TO BE CONFIRMED)\]/g, '<mark>[$1]</mark>');
+  }
+  function cells(line) { return line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim()); }
+  function md(src, opts) {
+    opts = opts || {};
+    const lines = String(src || '').replace(/\r/g, '').split('\n');
+    const out = [], toc = [];
+    let i = 0;
+    const isBlock = (l) => /^(#{1,6}\s|```|\||>|\s*([-*]|\d+\.)\s|---\s*$)/.test(l);
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) {
+        const lang = l.slice(3).trim(), buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        if (opts.skipJson && lang === 'json') continue;
+        const pre = '<pre class="code"><code>' + esc(buf.join('\n')) + '</code></pre>';
+        out.push(buf.length > 30 ? '<details class="fold"><summary>' + (lang ? esc(lang.toUpperCase()) + ' · ' : '') + buf.length + ' lines – show</summary>' + pre + '</details>' : pre);
+      } else if (/^#{1,6}\s/.test(l)) {
+        const lvl = /^#+/.exec(l)[0].length, text = l.replace(/^#+\s+/, '');
+        const id = (opts.prefix || '') + slug(text);
+        if (lvl === 1 && opts.skipH1) { i++; continue; }
+        if (lvl === 2) {
+          toc.push({ id: id, text: text });
+          const m = /^(\d+[A-Z]?|Appendix [A-Z])[.:]?\s+[–-]?\s*(.*)$/.exec(text);
+          const tag = m ? (/^\d+$/.test(m[1]) ? String(m[1]).padStart(2, '0') : m[1].replace('Appendix ', 'A·')) : '§';
+          out.push('<h2 id="' + id + '" class="sec"><span class="pill">' + esc(tag) + '</span>' + inline(m ? m[2] : text) + '</h2>');
+        } else out.push('<h' + lvl + ' id="' + id + '">' + inline(text) + '</h' + lvl + '>');
+        i++;
+      } else if (/^\|/.test(l) && /^\|\s*:?-{2,}/.test(lines[i + 1] || '')) {
+        const head = cells(l), align = cells(lines[i + 1]).map((c) => /-:$/.test(c) ? ' class="r"' : '');
+        i += 2;
+        const rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        out.push('<div class="tw"><table><thead><tr>' + head.map((h, k) => '<th' + (align[k] || '') + '>' + inline(h) + '</th>').join('') + '</tr></thead><tbody>' +
+          rows.map((r) => '<tr>' + r.map((c, k) => '<td' + (align[k] || '') + '>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
+      } else if (/^>/.test(l)) {
+        const buf = [];
+        while (i < lines.length && /^>/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
+        if (opts.skipPrompt && /prompt for/i.test(buf.join(' '))) continue;
+        out.push('<blockquote class="callout">' + md(buf.join('\n')).html + '</blockquote>');
+      } else if (/^---\s*$/.test(l)) {
+        out.push('<hr>'); i++;
+      } else if (/^\s*([-*]|\d+\.)\s/.test(l)) {
+        const ordered = /^\s*\d+\./.test(l), items = [];
+        while (i < lines.length && (/^\s*([-*]|\d+\.)\s/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+          const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(lines[i]);
+          if (!m) { items[items.length - 1].text += ' ' + lines[i].trim(); i++; continue; }
+          if (m[1].length >= 2 && items.length) items[items.length - 1].sub.push(m[2]); else items.push({ text: m[2], sub: [] });
+          i++;
+        }
+        const tag = ordered ? 'ol' : 'ul';
+        out.push('<' + tag + '>' + items.map((it) => '<li>' + inline(it.text) + (it.sub.length ? '<ul>' + it.sub.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ul>' : '') + '</li>').join('') + '</' + tag + '>');
+      } else if (!l.trim()) {
+        i++;
+      } else {
+        const buf = [];
+        while (i < lines.length && lines[i].trim() && !isBlock(lines[i])) buf.push(lines[i++]);
+        if (!buf.length) buf.push(lines[i++]);
+        out.push('<p>' + buf.map(inline).join('<br>') + '</p>');
+      }
+    }
+    return { html: out.join('\n'), toc: toc };
+  }
+
+  /* ------------------------------------------------------------------ charts (inline SVG) */
+  function svg(w, h, body, label) { return '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '" preserveAspectRatio="xMidYMid meet">' + body + '</svg>'; }
+  function niceMax(v) { if (!v) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 6 ? 6 : n <= 8 ? 8 : 10) * p; }
+
+  /* vertical bars: items [{label, value, sub}] */
+  function bars(items, label, unit) {
+    const W = 640, H = 300, L = 48, B = 64, T = 22, R = 10, max = niceMax(Math.max.apply(null, items.map((x) => x.value)));
+    const bw = (W - L - R) / items.length;
+    let g = '';
+    for (let k = 0; k <= 4; k++) {
+      const y = T + (H - T - B) * (1 - k / 4);
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="grid"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + short(max * k / 4) + '</text>';
+    }
+    items.forEach((it, k) => {
+      const h = (H - T - B) * it.value / max, x = L + k * bw + bw * 0.18, y = H - B - h;
+      g += '<rect class="bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (it.color || C.green) + '"><title>' + esc(it.title || it.label) + ': ' + num(it.value, 2) + ' ' + esc(unit || '') + '</title></rect>' +
+        '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" class="val" text-anchor="middle">' + num(it.value, it.value < 100 ? 1 : 0) + '</text>' +
+        '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - B + 16) + '" class="ax" text-anchor="middle">' + esc(it.label) + '</text>' +
+        (it.sub ? '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - B + 30) + '" class="ax sub" text-anchor="middle">' + esc(it.sub) + '</text>' : '');
+    });
+    return svg(W, H, g, label);
+  }
+  /* donut: items [{label, value}] */
+  function donut(items, label, centre) {
+    const W = 470, H = Math.max(240, 40 + items.length * 24), cx = 112, cy = 120, r = 88, ir = 54, total = items.reduce((a, x) => a + x.value, 0) || 1;
+    let a0 = -Math.PI / 2, g = '';
+    items.forEach((it, k) => {
+      const frac = it.value / total, a1 = a0 + frac * Math.PI * 2, big = frac > 0.5 ? 1 : 0, col = it.color || SERIES[k % SERIES.length];
+      const p = (a, rr) => (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2);
+      if (frac >= 0.9999) g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((r + ir) / 2) + '" fill="none" stroke="' + col + '" stroke-width="' + (r - ir) + '"/>';
+      else if (frac > 0) g += '<path class="slice" d="M ' + p(a0, r) + ' A ' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r) + ' L ' + p(a1, ir) + ' A ' + ir + ' ' + ir + ' 0 ' + big + ' 0 ' + p(a0, ir) + ' Z" fill="' + col + '"><title>' + esc(it.label) + ': ' + num(it.value, 2) + ' (' + (frac * 100).toFixed(1) + ' %)</title></path>';
+      g += '<rect x="226" y="' + (34 + k * 24) + '" width="12" height="12" rx="2" fill="' + col + '"/><text x="244" y="' + (44 + k * 24) + '" class="lg">' + esc(it.label) + ' · ' + (frac * 100).toFixed(1) + ' %</text>';
+      a0 = a1;
+    });
+    if (centre) g += '<text x="' + cx + '" y="' + (cy - 2) + '" class="ctr" text-anchor="middle">' + esc(centre[0]) + '</text><text x="' + cx + '" y="' + (cy + 16) + '" class="ax" text-anchor="middle">' + esc(centre[1]) + '</text>';
+    return svg(W, H, g, label);
+  }
+  /* line with markers: pts [[x, y]], marks [{x, label}] */
+  function line(pts, marks, label) {
+    const W = 760, H = 280, L = 56, B = 40, T = 20, R = 16;
+    const xs = pts.map((p) => p[0]), xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs) || 1;
+    const max = niceMax(Math.max.apply(null, pts.map((p) => p[1])));
+    const X = (x) => L + (W - L - R) * (x - xmin) / ((xmax - xmin) || 1), Y = (y) => T + (H - T - B) * (1 - y / max);
+    let g = '';
+    for (let k = 0; k <= 4; k++) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(max * k / 4) + '" y2="' + Y(max * k / 4) + '" class="grid"/><text x="' + (L - 6) + '" y="' + (Y(max * k / 4) + 4) + '" class="ax" text-anchor="end">' + short(max * k / 4) + '</text>';
+    (marks || []).forEach((m) => {
+      if (m.x == null || m.x < xmin || m.x > xmax) return;
+      g += '<line class="mark" x1="' + X(m.x) + '" x2="' + X(m.x) + '" y1="' + T + '" y2="' + (H - B) + '"><title>' + esc(m.label) + '</title></line><circle cx="' + X(m.x) + '" cy="' + (T + 4) + '" r="4" fill="' + C.amber + '"><title>' + esc(m.label) + '</title></circle>';
+    });
+    const d = pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    g += '<path d="' + d + ' L ' + X(xmax) + ' ' + Y(0) + ' L ' + X(xmin) + ' ' + Y(0) + ' Z" fill="' + C.green + '" opacity=".10"/><path class="ln" d="' + d + '" fill="none" stroke="' + C.green + '" stroke-width="2.5"/>';
+    pts.forEach((p) => { g += '<circle class="pt" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3" fill="' + C.green + '"><title>call ' + p[0] + ': ' + num(p[1]) + ' tokens</title></circle>'; });
+    g += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 8) + '" class="ax" text-anchor="middle">model call #</text>';
+    for (let k = 0; k <= 5; k++) { const x = Math.round(xmin + (xmax - xmin) * k / 5); g += '<text x="' + X(x) + '" y="' + (H - B + 16) + '" class="ax" text-anchor="middle">' + x + '</text>'; }
+    return svg(W, H, g, label);
+  }
+  /* horizontal bars: items [{label, value, color}] */
+  function hbars(items, label) {
+    const row = 22, W = 640, L = 250, R = 46, H = items.length * row + 12, max = Math.max.apply(null, items.map((x) => x.value)) || 1;
+    let g = '';
+    items.forEach((it, k) => {
+      const y = 6 + k * row, w = (W - L - R) * it.value / max;
+      g += '<text x="' + (L - 8) + '" y="' + (y + 14) + '" class="ax" text-anchor="end">' + esc(it.label) + '</text><rect class="hbar" x="' + L + '" y="' + (y + 3) + '" width="' + w.toFixed(1) + '" height="' + (row - 8) + '" rx="3" fill="' + (it.color || C.green) + '"><title>' + esc(it.label) + ': ' + it.value + '</title></rect><text x="' + (L + w + 6).toFixed(1) + '" y="' + (y + 14) + '" class="val">' + it.value + '</text>';
+    });
+    return svg(W, H, g, label);
+  }
+
+  /* ------------------------------------------------------------------ dashboard */
+  const GROUP_LABEL = { sap_read: 'SAP read (ADT)', sap_write: 'SAP write (ADT)', sap_quality: 'SAP check / unit / ATC', sap_transport: 'SAP transport', local: 'Local files / shell', human_in_loop: 'Human-in-the-loop', telemetry_orchestration: 'Telemetry / orchestr.' };
+  const GROUP_COLOR = { sap_read: C.green, sap_write: '#84BD00', sap_quality: '#2F7FB6', sap_transport: '#8E5BB5', local: C.grey, human_in_loop: C.amber, telemetry_orchestration: '#B9BDC1' };
+  const TOKEN_LABEL = { cache_read: 'Cache read', cache_write: 'Cache write', output: 'Output', fresh_input: 'Fresh input' };
+  const TOKEN_COLOR = { cache_read: C.green, cache_write: C.amber, output: '#2F7FB6', fresh_input: C.grey };
+  function toolGroup(name, groups) {
+    if (/^abap_transport/.test(name)) return 'sap_transport';
+    if (/^abap_(atc|unit)|abap_object_check/.test(name)) return 'sap_quality';
+    if (/^abap_object_(edit|activate|create|validate)/.test(name)) return 'sap_write';
+    if (/^abap_/.test(name)) return 'sap_read';
+    if (name === 'ask_user') return 'human_in_loop';
+    if (/session_store|tool_search|artifact/.test(name)) return 'telemetry_orchestration';
+    return groups && groups.local != null ? 'local' : '';
+  }
+  function kpi(label, value, sub, tone) { return '<div class="kpi' + (tone ? ' ' + tone : '') + '"><span class="kl">' + esc(label) + '</span><span class="kv">' + value + '</span>' + (sub ? '<span class="ks">' + sub + '</span>' : '') + '</div>'; }
+  function card(title, body, cls) { return '<section class="card' + (cls ? ' ' + cls : '') + '"><h3 class="ct">' + esc(title) + '</h3>' + body + '</section>'; }
+
+  function dashboardHtml(c) {
+    const d = c.dashboard.data || {}, t = d.totals || {}, b = d.build_only || {};
+    const out = [];
+    out.push('<h2 class="sec" id="' + c.id + '-kpi"><span class="pill">01</span>Headline KPIs</h2>');
+    const hours = t.wall_clock_minutes != null ? Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : '–';
+    out.push('<div class="kpis">' +
+      kpi('Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + esc(b.phases) + ')' : '') : '', 'hero') +
+      kpi('Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user · ' + num(t.agent_calls) + ' by the agent' : '') +
+      kpi('Input tokens', short(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : '') +
+      kpi('Output tokens', short(t.output_tokens), t.reasoning_tokens != null ? num(t.reasoning_tokens) + ' reasoning' : '') +
+      kpi('Cache hit ratio', pct(t.cache_hit_ratio), 'cache read ÷ input', t.cache_hit_ratio >= 0.8 ? 'ok' : 'warn') +
+      kpi('Peak context', short(t.peak_context), 'tokens in one call') +
+      kpi('Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', 'wall clock ' + hours) +
+      kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : ''), t.tool_calls_failed ? 'warn' : '') +
+      (t.sap_objects != null ? kpi('SAP objects', num(t.sap_objects), 'created') : '') +
+      (t.unit_tests_total != null ? kpi('ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed', t.unit_tests_passed === t.unit_tests_total ? 'ok' : 'bad') : '') +
+      '</div>');
+
+    const row = [];
+    if ((d.phases || []).length) {
+      row.push(card('AIU by phase', bars(d.phases.map((p, k) => ({ label: p.id, sub: p.calls + ' calls', title: p.id + ' ' + p.name, value: p.aiu, color: (d.build_only && d.build_only.phases && phaseIn(p.id, d.build_only.phases)) ? C.green : C.grey })), 'AIU by phase', 'AIU') +
+        '<p class="note">' + d.phases.map((p) => '<b>' + esc(p.id) + '</b> ' + esc(p.name)).join(' · ') + (d.build_only && d.build_only.phases ? ' — <span class="sw g"></span>build <span class="sw n"></span>other' : '') + '</p>', 'wide'));
+    }
+    if (d.aiu_by_token_type) {
+      const k = Object.keys(d.aiu_by_token_type);
+      row.push(card('AIU by token type', donut(k.map((x) => ({ label: TOKEN_LABEL[x] || x, value: d.aiu_by_token_type[x], color: TOKEN_COLOR[x] })), 'AIU by token type', [num(t.aiu, 0), 'AIU']) + ratesNote(d.aiu_rates_per_million)));
+    }
+    if (row.length) out.push('<h2 class="sec"><span class="pill">02</span>Where the AIU went</h2><div class="grid2">' + row.join('') + '</div>');
+
+    if ((d.context_growth || []).length) {
+      const marks = (d.cache_rewrites_after_idle || []).map((m) => ({ x: callSeq(m, d), label: m.time + ' · ' + m.reason + ' · ' + num(m.tokens) + ' tokens re-written · ' + m.aiu + ' AIU' }));
+      const idleAiu = (d.cache_rewrites_after_idle || []).reduce((a, m) => a + (m.aiu || 0), 0);
+      out.push('<h2 class="sec"><span class="pill">03</span>Context growth and idle gaps</h2>' + card('Context per model call (input tokens)', line(d.context_growth, marks, 'Context growth') +
+        (marks.length ? '<p class="note"><span class="sw a"></span>Amber markers: the prompt cache expired after a pause and the next call re-wrote the whole context – ' + marks.length + ' times, ≈ ' + num(idleAiu) + ' AIU' + (t.aiu ? ' (' + Math.round(idleAiu / t.aiu * 100) + ' % of the session)' : '') + '.</p>' : ''), 'wide'));
+      if ((d.cache_rewrites_after_idle || []).length) out.push(table(['Time', 'Reason for the gap', 'Context re-written', 'AIU'], d.cache_rewrites_after_idle.map((m) => [esc(m.time), esc(m.reason), num(m.tokens), num(m.aiu)]), [0, 0, 1, 1]));
+    }
+
+    const tools = [];
+    if (d.tool_groups) {
+      const k = Object.keys(d.tool_groups).filter((x) => d.tool_groups[x]);
+      const total = k.reduce((a, x) => a + d.tool_groups[x], 0);
+      tools.push(card('Tool calls by group', donut(k.map((x) => ({ label: GROUP_LABEL[x] || x, value: d.tool_groups[x], color: GROUP_COLOR[x] })), 'Tool calls by group', [num(total), 'tool calls'])));
+    }
+    if (d.tools) {
+      const k = Object.keys(d.tools).sort((a, b2) => d.tools[b2] - d.tools[a]);
+      tools.push(card('Tool calls by tool', hbars(k.map((x) => ({ label: x.replace(/^abap_/, 'ADT '), value: d.tools[x], color: GROUP_COLOR[toolGroup(x, d.tool_groups)] || C.grey })), 'Tool calls by tool')));
+    }
+    if (tools.length) out.push('<h2 class="sec"><span class="pill">04</span>Tool calls</h2><div class="grid2 tools">' + tools.join('') + '</div>');
+
+    if ((d.phases || []).length) {
+      out.push('<h2 class="sec"><span class="pill">05</span>Consumption by phase</h2>' + table(['#', 'Phase', 'Start', 'End', 'Calls', 'Input', 'Output', 'Cache read', 'Cache write', 'AIU', '% AIU', 'Model s'],
+        d.phases.map((p) => [esc(p.id), esc(p.name), esc(p.start || ''), esc(p.end || ''), num(p.calls), short(p.input), num(p.output), short(p.cache_read), short(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : '', num(p.model_sec, 1)])
+          .concat([['', '<b>Total</b>', '', '', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + short(t.cache_read) + '</b>', '<b>' + short(t.cache_write) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>', '<b>' + num(t.model_seconds, 1) + '</b>']]),
+        [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]));
+    }
+    if ((d.insights || []).length) {
+      out.push('<h2 class="sec"><span class="pill">06</span>Insights</h2><div class="insights">' + d.insights.map((x, k) => '<div class="ins"><span class="in">' + (k + 1) + '</span><p>' + inline(x) + '</p></div>').join('') + '</div>');
+      out.push('<div class="bottom"><h4>BOTTOM LINE</h4><p>' + bottomLine(d) + '</p></div>');
+    }
+    const rest = md(c.dashboard.md, { skipJson: true, skipPrompt: true, skipH1: true, prefix: c.id + '-dp-' });
+    out.push('<details class="datapack"><summary>Full data pack (as written by Copilot)</summary><div class="doc">' + rest.html + '</div></details>');
+    return out.join('\n');
+  }
+  function phaseIn(id, range) { const m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(range); const n = parseInt(id, 10); return m ? n >= +m[1] && n <= +m[2] : false; }
+  /* idle-gap marker position: the call # of the context point at that time (or the first call of a phase "08-first") */
+  function callSeq(m, d) {
+    const ph = /^(\d+)-first$/.exec(String(m.call));
+    if (ph && d.phases) { let n = 0; for (const p of d.phases) { if (p.id === ph[1].padStart(2, '0')) return n + 1; n += p.calls; } }
+    const near = (d.context_growth || []).reduce((best, p) => Math.abs(p[1] - m.tokens) < Math.abs(best[1] - m.tokens) ? p : best, [null, Infinity]);
+    return near[0];
+  }
+  function ratesNote(r) { if (!r) return ''; return '<p class="note">AIU per 1M tokens: ' + Object.keys(r).map((k) => esc(TOKEN_LABEL[k] || k) + ' ' + num(r[k])).join(' · ') + '</p>'; }
+  function bottomLine(d) {
+    const t = d.totals || {}, idle = (d.cache_rewrites_after_idle || []).reduce((a, m) => a + (m.aiu || 0), 0);
+    const parts = [];
+    if (t.aiu != null) parts.push(num(t.aiu, 0) + ' AIU for ' + (t.sap_objects != null ? num(t.sap_objects) + ' SAP objects' : 'this build') + (t.unit_tests_total ? ', ABAP Unit ' + t.unit_tests_passed + '/' + t.unit_tests_total : ''));
+    if (t.cache_hit_ratio != null) parts.push(pct(t.cache_hit_ratio) + ' of the input came from the prompt cache');
+    if (idle && t.aiu) parts.push('≈ ' + Math.round(idle / t.aiu * 100) + ' % went into re-filling the cache after pauses – batch questions and keep the SAP connection stable to cut it');
+    return esc(parts.join('. ') + '.');
+  }
+  function table(head, rows, right) {
+    return '<div class="tw"><table><thead><tr>' + head.map((h, k) => '<th' + (right && right[k] ? ' class="r"' : '') + '>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map((r) => '<tr>' + r.map((c, k) => '<td' + (right && right[k] ? ' class="r"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+
+  /* ------------------------------------------------------------------ page */
+  const TABS = [['dashboard', 'Dashboard'], ['ts', 'Technical Specification'], ['summary', 'Build Summary']];
+  let cur = null, tab = 'dashboard';
+
+  function docHtml(c, key) {
+    const r = md(c[key], { prefix: c.id + '-' + key + '-' });
+    const toc = r.toc.length > 3 ? '<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li><a href="#' + x.id + '">' + inline(x.text) + '</a></li>').join('') + '</ol></nav>' : '';
+    return '<div class="docwrap">' + toc + '<article class="doc">' + r.html + '</article></div>';
+  }
+  function tabsOf(c) { return TABS.filter((x) => x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
+
+  function render() {
+    const c = cur;
+    $('#case-list').innerHTML = CASES.map((x) => '<button type="button" class="case' + (x === c ? ' on' : '') + '" data-case="' + esc(x.id) + '"><span class="cid">' + esc(x.id) + '</span><span class="ctl">' + esc(x.meta.title) + '</span><span class="cmeta">' + esc([x.meta.date, x.meta.module, x.dashboard && x.dashboard.data && x.dashboard.data.totals ? num(x.dashboard.data.totals.aiu, 0) + ' AIU' : ''].filter(Boolean).join(' · ')) + '</span></button>').join('');
+    if (!c) { $('#main').innerHTML = '<p class="empty">No build reports yet. Add a folder under <code>reports/</code> and run <code>npm run build:reports</code>.</p>'; return; }
+    const m = c.meta, tabs = tabsOf(c);
+    if (!tabs.some((x) => x[0] === tab)) tab = tabs[0][0];
+    $('#cover-case').innerHTML = '<span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title);
+    $('#cover-chips').innerHTML = (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '');
+    $('#cover-panel').innerHTML = [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('');
+    $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
+    $('#main').innerHTML = '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
+    document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report';
+  }
+  function select(id) { cur = CASES.find((x) => x.id === id) || CASES[0] || null; render(); }
+
+  document.addEventListener('click', (e) => {
+    const cb = e.target.closest('[data-case]'); if (cb) { select(cb.dataset.case); window.scrollTo(0, 0); return; }
+    const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); $('#tabs').scrollIntoView({ block: 'start' }); return; }
+    if (e.target.closest('[data-action="print"]')) window.print();
+  });
+  window.CBR = { md: md, select: select, cases: CASES };
+  select((location.hash.match(/case=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/case=([^&]+)/)[1]) : (CASES[0] && CASES[0].id));
+})();
