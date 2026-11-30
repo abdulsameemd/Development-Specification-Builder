@@ -6,6 +6,7 @@ const specBuilder = require('./src/index');
 const agentInstaller = require('./src/agentInstaller');
 const fioriMcp = require('./src/fioriMcp');
 const agentEvals = require('./src/agentEvals');
+const buildReport = require('./src/buildReportCommand');
 
 async function installAgent(context, interactive) {
   try {
@@ -24,6 +25,10 @@ function activate(context) {
   specBuilder.activate(context, vscode);
   context.subscriptions.push(vscode.commands.registerCommand('dewa.specBuilder.installAgent', function () { return installAgent(context, true); }));
   // evals for the DEWA agents (dry run with the chosen Copilot model, no tools)
+  // Copilot Build Reports: the 3 files of /dewa-build-report → one HTML page (PDF / Word made in the page on click)
+  context.subscriptions.push(vscode.commands.registerCommand('dewa.specBuilder.buildReport', function () {
+    return buildReport.command(vscode, context).catch(function (e) { vscode.window.showErrorMessage('Build report page failed: ' + (e && e.message || e)); });
+  }));
   context.subscriptions.push(vscode.commands.registerCommand('dewa.specBuilder.testAgents', function () {
     return agentEvals.command(vscode, context).catch(function (e) { vscode.window.showErrorMessage('Agent evals failed: ' + (e && e.message || e)); });
   }));

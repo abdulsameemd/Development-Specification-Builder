@@ -280,7 +280,7 @@ In the same chat, it writes three files in the DEWA default format (`reports/tem
 - the lean as-built TS;
 - the build summary.
 
-It uses only facts and measured numbers from the session. `npm run build:reports` turns them into the Copilot Build Reports page, with PDF / Word downloads, and checks the format.
+It uses only facts and measured numbers from the session. **DEWA: Create build report page** turns them into one HTML page in one click. In the repo, `npm run build:reports` does the same. Both check the format, and the page makes the PDF / Word downloads on click.
 
 ## `dewa-adobeagent`: Adobe Forms and ABAP Integration
 

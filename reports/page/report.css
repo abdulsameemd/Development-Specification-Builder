@@ -233,3 +233,7 @@ body.print .model { margin-bottom: 3mm; break-inside: avoid; }
 body.print .model > div { padding: 2mm 3.5mm; }
 body.print .model .mname { font-size: 12pt; }
 body.print .model .mi span:last-child { font-size: 8.5pt; }
+
+.dlh { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+.dlb:disabled { opacity: .6; cursor: progress; }
+.cbr-off { position: absolute; left: -10000px; top: 0; width: 680px; }

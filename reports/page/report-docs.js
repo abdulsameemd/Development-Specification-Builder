@@ -1,7 +1,12 @@
-'use strict';
 /* Word (.docx) content for the Copilot Build Reports downloads: the dashboard as Markdown (tables from the JSON,
    charts as pictures via ```image N fences), the Markdown of the TS / summary prepared for the Word title page,
-   and the title-page meta. The .docx itself is written by the builder's js/docx.js (DEWA Word format). */
+   and the title-page meta. The .docx itself is written by the builder's js/docx.js (DEWA Word format).
+   Runs in the report page (window.CBRDocs, Word made on click) and in Node (scripts/build-reports.js --files). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CBRDocs = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
 
 const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'Copilot Build Report' };
 /* the dashboard charts, in the order the Word document shows them (aria-label of the page's SVG) */
@@ -120,4 +125,5 @@ function combinedMd(c, charts) {
   return '# ' + c.id + '\n\n' + parts.join('\n\n\\pagebreak\n\n');
 }
 
-module.exports = { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, DOC_LABEL: DOC_LABEL };
+return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, DOC_LABEL: DOC_LABEL };
+});

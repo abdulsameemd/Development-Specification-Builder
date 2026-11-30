@@ -22,7 +22,7 @@ Run this at the **end of a development, in the same chat**, so everything below 
 5. Name the model you ran on and its reasoning effort in the dashboard item table, §1 and the JSON `model_info`.
 6. The as-built TS stays lean: no source code, no business-process tables, no table that repeats another section.
 7. Do not change anything in SAP while writing these files.
-8. At the end, list the three files and tell the developer: copy them to `reports/<ID>/` with the names above and run `npm run build:reports` – the Copilot Build Reports page and its PDF / Word downloads are created from them.
+8. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.
 
 ## Template A – Dashboard
 

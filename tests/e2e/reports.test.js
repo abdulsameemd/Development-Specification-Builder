@@ -9,7 +9,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const reports = require('../../scripts/build-reports');
-const docx = require('../../scripts/report-docs');
+const docx = require('../../reports/page/report-docs');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA = reports.dashboardData(fs.readFileSync(path.join(ROOT, 'reports/AIFC26-17/dashboard.md'), 'utf8'), 'AIFC26-17');
@@ -72,6 +72,7 @@ test('a case without a dashboard shows only its documents; the build rejects a d
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-'));
   fs.mkdirSync(path.join(root, 'assets'));
   fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(root, 'assets/morohub-logo.png'));
+  fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.mkdirSync(path.join(root, 'reports/DOC-ONLY'), { recursive: true });
   fs.writeFileSync(path.join(root, 'reports/DOC-ONLY/ts-asbuilt.md'), '# Spec for a Power App\n\n## 1. Requirement\n\nA leave request app.\n');
@@ -109,68 +110,78 @@ function unzipStored(buf) {
 const pages = (pdf) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
 function pdfText(file) { try { return execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }); } catch (e) { return null; } }
 
-test('downloads: PDF (A4, manual cover, running header / page footer) and Word (DEWA format, chart pictures) per document and combined', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-files-'));
+test('downloads are made in the page on click: Word (DEWA format, chart pictures) and PDF (print layout: A4, manual cover, running header, Page X of Y); nothing pre-built', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-dl-'));
   const out = path.join(dir, 'Copilot-Build-Reports.html');
-  const r = await reports.buildAll(ROOT, out, { filesDir: path.join(dir, 'reports') });
-  assert.ok(r.files, r.warning || 'files built');
-  const f = (name) => path.join(dir, 'reports', 'AIFC26-17', 'AIFC26-17_' + name);
-  const names = ['Dashboard', 'Technical_Specification', 'Build_Summary', 'Copilot_Build_Report'];
-  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'reports', 'AIFC26-17')).sort(), names.flatMap((n) => ['AIFC26-17_' + n + '.docx', 'AIFC26-17_' + n + '.pdf']).sort());
+  const r = await reports.buildAll(ROOT, out, {});
+  assert.strictEqual(r.files, null, 'no PDF / Word files by default');
+  assert.ok(!fs.existsSync(path.join(dir, 'reports')));
+  assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /CBR_FILES/);
 
-  for (const n of names) {
-    const pdf = fs.readFileSync(f(n + '.pdf'));
-    assert.strictEqual(pdf.slice(0, 5).toString(), '%PDF-', n);
-    assert.match(pdf.toString('latin1'), /\/MediaBox \[0 0 594\.9\d* 841\.9\d*\]/, n + ' is A4');
-    assert.ok(pages(pdf) > 2, n + ' has pages');
-  }
-  assert.ok(pages(fs.readFileSync(f('Copilot_Build_Report.pdf'))) > pages(fs.readFileSync(f('Technical_Specification.pdf'))), 'combined = all three');
-  const txt = pdfText(f('Technical_Specification.pdf'));
-  if (txt !== null) { // poppler is optional on the test machine
-    const pg = txt.split('\f');
-    assert.match(pg[0].replace(/\s+/g, ''), /TechnicalSpecification[\s\S]*AIFC26-17[\s\S]*DEVELOPEDBY/, 'cover page'); // letter-spaced labels come out spaced
-    assert.doesNotMatch(pg[0], /Page 1 of/, 'no footer on the cover');
-    assert.match(pg[1], /AIFC26-17 · Technical Specification · Bonus Automation/, 'running header');
-    assert.match(pg[1], /Page 2 of \d+/, 'page footer');
-    assert.match(txt, /Approval & Decisions/);
-    assert.match(txt, /ZCO_SI_O_N8N_AI_AGENT_OB/, 'interface mapping printed');
-    assert.doesNotMatch(txt, /lines – show/, 'code not folded in the PDF');
-  }
-
-  const wd = unzipStored(fs.readFileSync(f('Dashboard.docx')));
-  const media = Object.keys(wd).filter((k) => /^word\/media\/.*\.png$/.test(k));
-  assert.strictEqual(media.length, docx.CHARTS.length, 'all 5 charts as pictures');
-  media.forEach((k) => assert.strictEqual(wd[k].slice(1, 4).toString(), 'PNG'));
-  const dd = wd['word/document.xml'].toString();
-  assert.match(dd, /Copilot Build Report · Dashboard/);
-  assert.match(dd, /w:fill="84BD00"/, 'green table headers');
-  assert.match(dd, /1\. Headline KPIs/);
-  assert.ok(wd['word/header1.xml'] && wd['word/footer1.xml']);
-  const wt = unzipStored(fs.readFileSync(f('Technical_Specification.docx')))['word/document.xml'].toString();
-  assert.match(wt, /TS-HR-AIFC26-17/, 'document ID from the TS control table');
-  assert.match(wt, /13\. Approval &amp; Decisions/);
-  assert.match(wt, />Overview</, 'intro kept');
-  const wa = unzipStored(fs.readFileSync(f('Copilot_Build_Report.docx')))['word/document.xml'].toString();
-  ['>Dashboard<', '>Technical Specification<', '>Build Summary<'].forEach((h) => assert.ok(wa.includes(h), h));
-  assert.ok((wa.match(/w:type="page"/g) || []).length >= 4, 'each document from a new page');
-
-  // the page: download bar → the embedded file with the right name
   const browser = await chromium.launch();
   try {
     const p = await open(browser, out);
-    assert.match(await p.locator('.dl').innerText(), /download[\s\S]*Dashboard[\s\S]*PDF[\s\S]*Word[\s\S]*All documents/i);
-    let dl = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="dashboard|pdf"]')]);
-    assert.strictEqual(dl[0].suggestedFilename(), 'AIFC26-17_Dashboard.pdf');
+    const word = async (doc) => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="' + doc + '|docx"]')]);
+      return { name: dl.suggestedFilename(), parts: unzipStored(fs.readFileSync(await dl.path())) };
+    };
+    assert.match(await p.locator('.dl').innerText(), /download[\s\S]*Dashboard[\s\S]*PDF[\s\S]*Word[\s\S]*All documents[\s\S]*Save as PDF/i);
+    const wd = await word('dashboard');
+    assert.strictEqual(wd.name, 'AIFC26-17_Dashboard.docx');
+    const media = Object.keys(wd.parts).filter((k) => /^word\/media\/.*\.png$/.test(k));
+    assert.strictEqual(media.length, docx.CHARTS.length, 'all 5 charts as pictures');
+    media.forEach((k) => assert.strictEqual(wd.parts[k].slice(1, 4).toString(), 'PNG'));
+    const dd = wd.parts['word/document.xml'].toString();
+    assert.match(dd, /Copilot Build Report · Dashboard/);
+    assert.match(dd, /w:fill="84BD00"/, 'green table headers');
+    assert.match(dd, /claude-opus-5\.5/, 'the model in the KPI table');
+    assert.ok(wd.parts['word/header1.xml'] && wd.parts['word/footer1.xml']);
     await p.click('[data-tab="ts"]');
-    dl = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="ts|docx"]')]);
-    assert.strictEqual(dl[0].suggestedFilename(), 'AIFC26-17_Technical_Specification.docx');
-    assert.deepStrictEqual(fs.readFileSync(await dl[0].path()), fs.readFileSync(f('Technical_Specification.docx')));
-    dl = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="all|pdf"]')]);
-    assert.strictEqual(dl[0].suggestedFilename(), 'AIFC26-17_Copilot_Build_Report.pdf');
+    const wt = await word('ts');
+    assert.strictEqual(wt.name, 'AIFC26-17_Technical_Specification.docx');
+    const tx = wt.parts['word/document.xml'].toString();
+    assert.match(tx, /TS-HR-AIFC26-17/, 'document ID from the TS control table');
+    assert.match(tx, /13\. Approval &amp; Decisions/);
+    const wa = (await word('all')).parts['word/document.xml'].toString();
+    ['>Dashboard<', '>Technical Specification<', '>Build Summary<'].forEach((h) => assert.ok(wa.includes(h), h));
+    assert.ok((wa.match(/w:type="page"/g) || []).length >= 4, 'each document from a new page');
+
+    // PDF button → the print layout is printed (the browser's "Save as PDF"), then the page comes back
+    await p.evaluate(() => { window.__printed = []; window.print = () => window.__printed.push([document.body.className, document.title, document.querySelectorAll('.pdoc').length, !!document.querySelector('.pcover')]); });
+    await p.click('[data-dl="all|pdf"]');
+    await p.waitForFunction(() => window.__printed.length && document.body.className !== 'print');
+    assert.deepStrictEqual(await p.evaluate(() => window.__printed[0]), ['print', 'AIFC26-17_Copilot_Build_Report', 3, true]);
+    assert.ok(await p.locator('#case-list .case.on').count(), 'page restored after printing');
+
+    // the print layout as a real PDF: A4, cover without footer, running header, page numbers
+    await p.evaluate(() => window.CBR.printDoc('AIFC26-17', ['ts']));
+    await p.emulateMedia({ media: 'print' });
+    const pdf = await p.pdf({ preferCSSPageSize: true, printBackground: true });
+    assert.match(pdf.toString('latin1'), /\/MediaBox \[0 0 594\.9\d* 841\.9\d*\]/, 'A4');
+    assert.ok(pages(pdf) > 3);
+    const pf = path.join(dir, 'ts.pdf');
+    fs.writeFileSync(pf, pdf);
+    const txt = pdfText(pf);
+    if (txt !== null) { // poppler is optional on the test machine
+      const pg = txt.split('\f');
+      assert.match(pg[0].replace(/\s+/g, ''), /TechnicalSpecification[\s\S]*AIFC26-17[\s\S]*DEVELOPEDBY/, 'cover page');
+      assert.doesNotMatch(pg[0], /Page 1 of/, 'no footer on the cover');
+      assert.match(pg[1], /AIFC26-17 · Technical Specification · Bonus Automation/, 'running header');
+      assert.match(pg[1], /Page 2 of \d+/, 'page footer');
+      assert.match(txt, /Approval & Decisions/);
+    }
     assert.deepStrictEqual(p.errors, []);
   } finally {
     await browser.close();
   }
+});
+
+test('optional export: --files writes the PDF / Word of every document to dist/reports/<ID>/', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-files-'));
+  const r = await reports.buildAll(ROOT, path.join(dir, 'page.html'), { files: true, filesDir: path.join(dir, 'reports') });
+  const names = ['Dashboard', 'Technical_Specification', 'Build_Summary', 'Copilot_Build_Report'];
+  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'reports', 'AIFC26-17')).sort(), names.flatMap((n) => ['AIFC26-17_' + n + '.docx', 'AIFC26-17_' + n + '.pdf']).sort());
+  assert.strictEqual(r.files.length, 8);
 });
 
 test('js/docx.js: ```image N becomes a picture and \\pagebreak a page break; the builder\'s Word output is unchanged without them', () => {
@@ -193,13 +204,14 @@ test('default format: AIFC26-17 follows the templates; a missing section is repo
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-fmt-'));
   fs.mkdirSync(path.join(root, 'assets'));
   fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(root, 'assets/morohub-logo.png'));
+  fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'reports/templates'), path.join(root, 'reports/templates'), { recursive: true });
   fs.mkdirSync(path.join(root, 'reports/X-1'));
   fs.writeFileSync(path.join(root, 'reports/X-1/ts-asbuilt.md'), fs.readFileSync(path.join(ROOT, 'reports/AIFC26-17/ts-asbuilt.md'), 'utf8').replace(/^## 10\. Testing$/m, '## 10. Checks'));
   const msgs = [];
-  const r = await reports.buildAll(root, path.join(root, 'out.html'), { noFiles: true, log: (m) => msgs.push(m) });
+  const r = await reports.buildAll(root, path.join(root, 'out.html'), { log: (m) => msgs.push(m) });
   assert.deepStrictEqual(r.warnings, ['reports/X-1/ts-asbuilt.md: missing "## 10. Testing"']);
   assert.ok(msgs.some((m) => /format: .*missing "## 10\. Testing"/.test(m)));
-  await assert.rejects(reports.buildAll(root, path.join(root, 'out.html'), { noFiles: true, strict: true }), /1 format problem/);
+  await assert.rejects(reports.buildAll(root, path.join(root, 'out.html'), { strict: true }), /1 format problem/);
 });
