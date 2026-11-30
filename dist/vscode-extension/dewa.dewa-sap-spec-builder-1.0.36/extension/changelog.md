@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.0.36
+
+- **dewa-abap ships with the extension**, built from DEWA's own dewa-abap guardrails with every rule kept. It is installed next to the other agents; a copy you have edited is never replaced without asking.
+- **Additions to dewa-abap:**
+  - **Spec Builder hand-off contract:**
+    - STOP when not approved;
+    - ask on [TO BE CONFIRMED], never invent;
+    - build only New Objects (existing objects → dewa-abap-change, Fiori → dewa-fiori);
+    - names exactly as in Technical Design;
+    - Current State in SAP / Design Sources are facts;
+    - authorization "No" means no new auth object;
+    - selection screen and output exactly as specified.
+  - The **`CONFIRM ARTEFACT`** keyword between artefacts.
+  - **RAP build mode:** the RAP Implementation Blueprint, activation groups, behavior pool `FOR BEHAVIOR OF`, draft and ETag rules, and a stop after 3 error rounds.
+  - **Classic Report and RFC objects from the builder:**
+    - On-Prem only, as a thin `REPORT` (selection screen → `ZCL_` class → `CL_SALV_TABLE`) or an RFC FM wrapper (→ class, `BAPIRET2`);
+    - on Cloud, a RAP / application job is proposed instead.
+  - **Security:** no SQL injection (`cl_abap_dyn_prg`, whitelists), authorizations as specified, no secrets, hosts or personal data in code and logs.
+  - **Robustness and performance:**
+    - message class with EN + AR texts;
+    - `FOR ALL ENTRIES` empty check;
+    - sorted / hashed lookups;
+    - application log (`cl_bali_log` / BAL);
+    - locks;
+    - number ranges;
+    - background jobs without dialogs.
+  - **Transports:** confirmed package and transport; never released by the agent.
+- **ADT MCP server name `adt-mcp-server`** in all DEWA agents (dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery). This matches the DEWA setup; the old `sap-abap-adt` name gave these agents no ADT tools.
+- **3 new dewa-abap evals:** existing object → dewa-abap-change; a Report on Cloud is refused; a dynamic WHERE from user input is escaped or whitelisted.
+
 ## 1.0.35
 
 - **Agent evals – DEWA: Test the agents** (idea from SAP Joule Studio's evals). 30 scenarios for dewa-abap, dewa-abap-change, dewa-fiori, dewa-fiori-review and dewa-fs-discovery are run as a dry run (no tools) with the Copilot model you pick and the agent's installed instructions. Rule checks test the guardrails: STOP on an unapproved spec, ask on [TO BE CONFIRMED], CONFIRM CHANGE / DEPLOY / FIX / ARTEFACT before writing, never SAP standard or metadata.xml, read-only discovery, no invented names, the planted security issues for the review agent. The report (pass rate per agent and model, failed rules) opens in an editor and is saved to `.dewa/evals/`. Run it after a Copilot model change or an agent edit.

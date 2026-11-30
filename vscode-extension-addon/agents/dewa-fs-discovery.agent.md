@@ -1,9 +1,9 @@
 ---
 description: Read-only SAP system discovery for functional specifications, and the read-only object check for development specifications. Reads the DEWA SAP system through the ABAP ADT, Fiori, UI5 and CAP MCP servers and returns a JSON context pack for the SAP Specification Builder. Never changes anything.
 # Limit the agent to read tools. Replace the server names with the ones in your mcp.json (keep only read operations
-# where the server lets you pick individual tools), e.g. 'sap-abap-adt/*', 'sap-fiori/*', 'sap-ui5/*', 'sap-cap/*'.
+# where the server lets you pick individual tools), e.g. 'adt-mcp-server/*', 'sap-fiori/*', 'sap-ui5/*', 'sap-cap/*'.
 # dewa_submitContextPack, dewa_submitFsDraft and dewa_submitDevContext (from the DEWA extension) hand the result to the SAP Spec Builder panel.
-tools: ['sap-abap-adt/*', 'sap-fiori/*', 'sap-ui5/*', 'sap-cap/*', 'dewa_submitContextPack', 'dewa_submitFsDraft', 'dewa_submitDevContext']
+tools: ['adt-mcp-server/*', 'sap-fiori/*', 'sap-ui5/*', 'sap-cap/*', 'dewa_submitContextPack', 'dewa_submitFsDraft', 'dewa_submitDevContext']
 ---
 
 # dewa-fs-discovery — read-only SAP system discovery

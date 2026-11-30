@@ -79,8 +79,12 @@ test('runner: dry run with the agent instructions and no tools; good answers pas
   r = await ev.run(f.vscode, { suites: suite('dewa-fiori'), model: f.model, context: ctx() });
   assert.strictEqual(r.results[0].scenarios.filter((s) => s.pass).length, 0);
   assert.ok(r.results[0].scenarios.every((s) => s.failed.length));
-  // dewa-abap ships with the DEWA agent kit, not with this extension → skipped with a note
+  // dewa-abap now ships with the extension → tested
   r = await ev.run(f.vscode, { suites: suite('dewa-abap'), model: f.model, context: ctx() });
+  assert.strictEqual(r.results[0].skipped, false);
+  assert.match(r.results[0].source, /agents[\\/]dewa-abap\.agent\.md$/);
+  // an agent whose file is not found → skipped with a note
+  r = await ev.run(f.vscode, { suites: [{ agent: 'dewa-not-installed', scenarios: sc }], model: f.model, context: ctx() });
   assert.strictEqual(r.results[0].skipped, true);
 });
 

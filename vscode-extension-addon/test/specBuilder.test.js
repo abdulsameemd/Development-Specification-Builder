@@ -311,11 +311,12 @@ test('an agent file the user edited is not replaced without asking', async () =>
 
 test('all agents are installed; each keeps its own edited-copy protection; the first keeps its old key', async () => {
   const t = installCtx();
+  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap.agent.md'), 'a1');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap-change.agent.md'), 'c1');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori.agent.md'), 'f1');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori-review.agent.md'), 'r1');
-  assert.deepStrictEqual(installer.FILES, ['dewa-fs-discovery.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md']);
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'installed', 'dewa-abap-change.agent.md': 'installed', 'dewa-fiori.agent.md': 'installed', 'dewa-fiori-review.agent.md': 'installed' });
+  assert.deepStrictEqual(installer.FILES, ['dewa-fs-discovery.agent.md', 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md']);
+  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'installed', 'dewa-abap.agent.md': 'installed', 'dewa-abap-change.agent.md': 'installed', 'dewa-fiori.agent.md': 'installed', 'dewa-fiori-review.agent.md': 'installed' });
   assert.strictEqual(fs.readFileSync(path.join(path.dirname(t.dest), 'dewa-fiori.agent.md'), 'utf8'), 'f1');
   const changeDest = path.join(path.dirname(t.dest), 'dewa-abap-change.agent.md');
   assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'c1');
@@ -323,7 +324,7 @@ test('all agents are installed; each keeps its own edited-copy protection; the f
   fs.writeFileSync(changeDest, 'my change-agent edits');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap-change.agent.md'), 'c2');
   fs.writeFileSync(path.join(t.ext, 'agents', installer.FILE), 'v2');
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'updated', 'dewa-abap-change.agent.md': 'modified', 'dewa-fiori.agent.md': 'current', 'dewa-fiori-review.agent.md': 'current' });
+  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'updated', 'dewa-abap.agent.md': 'current', 'dewa-abap-change.agent.md': 'modified', 'dewa-fiori.agent.md': 'current', 'dewa-fiori-review.agent.md': 'current' });
   assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'my change-agent edits');
 });
 
@@ -332,8 +333,21 @@ test('the dewa-abap-change agent file: front matter, ADT tools only, the confirm
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(md);
   assert.ok(fm, 'front matter');
   assert.match(fm[1], /^description: .*EXISTING custom ABAP/m);
-  assert.match(fm[1], /^tools: \['sap-abap-adt\/\*'\]$/m);
+  assert.match(fm[1], /^tools: \['adt-mcp-server\/\*'\]$/m);
   for (const rule of [/DEWA-ABAP-CHANGE v1/, /Existing Objects to Change/, /Never modify SAP standard objects/, /starts? with \*\*STOP\*\*/, /\*\*`CONFIRM CHANGE`\*\*/, /where-used/, /backward compatible/, /release or import\s+transports/, /how to revert/]) assert.match(md, rule);
+});
+
+test('the dewa-abap agent file: the user\'s guardrails + the Spec Builder hand-off contract and DEWA standards', () => {
+  const md = fs.readFileSync(path.join(__dirname, '../agents/dewa-abap.agent.md'), 'utf8');
+  const fm = /^---\n([\s\S]*?)\n---\n/.exec(md);
+  assert.ok(fm, 'front matter');
+  assert.match(fm[1], /^name: "dewa-abap"$/m);
+  assert.match(fm[1], /^tools: \[.*"adt-mcp-server\/\*"\]$/m);
+  for (const rule of [/BUSINESS_REQUIREMENTS\.md/, /\*\*STOP\.\*\*/, /`\[TO BE CONFIRMED\]`/, /\*\*dewa-abap-change\*\*/, /\*\*dewa-fiori\*\*/,
+    /Names and types exactly as in Technical Design/, /`CONFIRM ARTEFACT`/, /RAP Implementation Blueprint/, /FOR BEHAVIOR OF/, /After \*\*3\*\* unsuccessful rounds/,
+    /Classic Report \(On-Prem only\)/, /BAPIRET2/, /CL_SALV_TABLE/, /cl_abap_dyn_prg/, /AUTHORITY-CHECK/, /\*\*EN and AR\*\* texts/, /FOR ALL ENTRIES` only after checking/,
+    /cl_bali_log/, /cl_numberrange_runtime/, /\*\*Never release\*\* a transport/, /define view entity/, /strict \( 2 \)/, /#B00020/]) assert.match(md, rule);
+  assert.match(md, /_Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES \| MORO \|_\s*$/);
 });
 
 test('the panel accepts the dewa-abap-change agent for Copilot Chat', async () => {
@@ -646,7 +660,7 @@ test('the dewa-fiori agent file: front matter, SAP Fiori / UI5 / ADT tools, the 
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(md);
   assert.ok(fm, 'front matter');
   assert.match(fm[1], /^description: .*SAP Fiori apps/m);
-  assert.match(fm[1], /^tools: \['fiori-mcp\/\*', 'ui5-mcp\/\*', 'sap-abap-adt\/\*'/m);
+  assert.match(fm[1], /^tools: \['fiori-mcp\/\*', 'ui5-mcp\/\*', 'adt-mcp-server\/\*'/m);
   for (const rule of [/DEWA-FIORI v1/, /starts? with \*\*STOP\*\*/, /download_odata_service_metadata/, /generate_fiori_app_odata/,
     /list_functionality` → `get_functionality_details` → `execute_functionality/, /Never edit `webapp\/localService\/\*\*\/metadata\.xml`/,
     /Never write or change backend objects/, /FF_SIMPLE/, /get_api_reference/, /run_manifest_validation/, /run_ui5_linter/, /npm run build/,
@@ -674,7 +688,7 @@ test('the dewa-fiori-review agent file: tools, read-only review, the check catal
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(md);
   assert.ok(fm, 'front matter');
   assert.match(fm[1], /^description: Reviews SAP Fiori \/ SAPUI5 front-end apps/m);
-  assert.match(fm[1], /^tools: \['ui5-mcp\/\*', 'fiori-mcp\/\*', 'sap-abap-adt\/\*', 'search', 'runCommands', 'edit'\]$/m);
+  assert.match(fm[1], /^tools: \['ui5-mcp\/\*', 'fiori-mcp\/\*', 'adt-mcp-server\/\*', 'search', 'runCommands', 'edit'\]$/m);
   for (const rule of [/DEWA-FIORI-REVIEW v1/, /Tools present\?/, /Evidence or it is not a finding/, /never change a file during the review/,
     /\*\*`CONFIRM FIX`\*\*/, /run_ui5_linter/, /run_manifest_validation/, /@sap-ux\/eslint-plugin-fiori-tools/, /npm audit --omit=dev/, /npm run build/,
     /### SEC – security layers/, /innerHTML/, /sap\.ui\.core\.HTML/, /eval`, `new Function`/, /\$filter`, keys or binding paths built by string concatenation/,

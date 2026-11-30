@@ -1,5 +1,5 @@
 {
-  "//": "Copy into .vscode/mcp.json of the Fiori project (or the user mcp.json). Server names must match the dewa-fiori agent: fiori-mcp, ui5-mcp, sap-abap-adt (the ABAP ADT MCP server you already use). Versions are pinned on purpose – update them after testing.",
+  "//": "Copy into .vscode/mcp.json of the Fiori project (or the user mcp.json). Server names must match the dewa-fiori agent: fiori-mcp, ui5-mcp, adt-mcp-server (the ABAP ADT MCP server you already use). Versions are pinned on purpose – update them after testing.",
   "servers": {
     "fiori-mcp": {
       "type": "stdio",

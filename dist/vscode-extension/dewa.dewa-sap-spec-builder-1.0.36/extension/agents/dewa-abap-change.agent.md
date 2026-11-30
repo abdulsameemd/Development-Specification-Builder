@@ -1,8 +1,8 @@
 ---
 description: Changes EXISTING custom ABAP objects exactly as a DEWA Technical spec describes – one object at a time, shows the diff and the impact first, writes only after the developer types CONFIRM CHANGE, then activates and runs ABAP Unit and ATC. Never touches SAP standard or code the spec does not name. For new objects use dewa-abap; for reviews use dewa-codereview.
 # The ABAP ADT MCP server (read, search, where-used, edit, activate, unit tests, ATC). Replace the server name with the
-# one in your mcp.json, e.g. 'sap-abap-adt/*'.
-tools: ['sap-abap-adt/*']
+# one in your mcp.json, e.g. 'adt-mcp-server/*'.
+tools: ['adt-mcp-server/*']
 ---
 
 # dewa-abap-change — change existing ABAP from a Technical spec

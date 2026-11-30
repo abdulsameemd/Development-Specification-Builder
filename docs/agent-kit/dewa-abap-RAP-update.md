@@ -1,5 +1,7 @@
 # Proposed update to `dewa-abap.agent.md`: RAP build mode
 
+> **Merged (1.0.36):** this section is now §1.2a of the shipped `vscode-extension-addon/agents/dewa-abap.agent.md`.
+
 **Why.** A managed RAP app with draft took 3+ hours with Copilot. The time went into three things:
 - **The behavior pool.** It was created as a normal class, not `FOR BEHAVIOR OF`.
 - **Activation errors.** ETag fields were missing in the CDS view; the total ETag, admin fields and draft table definition were missing.
