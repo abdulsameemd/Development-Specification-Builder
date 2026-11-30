@@ -28,7 +28,13 @@ async function lastSaved(p) {
   const m = await p.evaluate(() => window.__posted.filter((x) => x.type === 'save-file').pop());
   return { name: m.name, buffer: Buffer.from(m.base64, 'base64'), mimeType: 'text/markdown' };
 }
-const upload = (p, file) => p.setInputFiles('#md-upload', file).then(() => p.waitForTimeout(400));
+/* upload a file and wait until the builder has loaded it (the state changes) – no fixed delay, CI machines are slower */
+async function upload(p, file) {
+  const before = await p.evaluate(() => JSON.stringify(APB.state.get()));
+  await p.setInputFiles('#md-upload', file);
+  await p.waitForFunction((b) => JSON.stringify(APB.state.get()) !== b, before, { timeout: 15000 });
+  await p.waitForTimeout(150);
+}
 const state = (p) => p.evaluate(() => ({ id: APB.state.get().id, kind: APB.state.get().kind, title: APB.state.get().context && APB.state.get().context.title, status: APB.gov.status(APB.state.get()).state, drafts: APB.storage.list().length }));
 
 test('author requests approval by file, approver approves and sends it back, the author\'s draft is replaced', async () => {
