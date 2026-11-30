@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.39
+
+- **One click: DEWA: Create build report page.** Pick the three files `/dewa-build-report` wrote (dashboard, as-built TS, build summary) and you get **one HTML page** with the Dashboard / Technical Specification / Build Summary tabs.
+  - The command recognises the files and proposes the ID.
+  - It keeps every application in `.dewa/build-reports/` (or the extension storage in the ADT virtual workspace), so the page always shows all of them.
+  - It checks the format against the templates and opens the page in the browser.
+- **PDF and Word are made in the page when you click Download.** Nothing is pre-generated.
+  - Word uses the DEWA Word format, with the dashboard charts as pictures.
+  - PDF uses the manual print layout through the browser's Save as PDF.
+  - `npm run build:reports` no longer needs Playwright; `--files` still exports all files.
+
 ## 1.0.38
 
 - **`/dewa-build-report`**: a new Copilot Chat command, installed with the agents. Run it at the end of a development, in the same chat. It writes the three build-report files in the DEWA default format:

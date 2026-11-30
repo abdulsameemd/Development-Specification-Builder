@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copilot Build Report</title>
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <header class="cover">
+    <div class="cover-in">
+      <div class="cover-top">
+        <div class="brand"><img src="../../assets/morohub-logo.png" alt="MORO – a Digital DEWA company"><span>A DIGITAL DEWA COMPANY</span></div>
+        <span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span>
+      </div>
+      <p class="eyebrow"><i></i>SAP TECHNICAL SERVICES</p>
+      <h1>Copilot <span>Build Report</span></h1>
+      <p class="lead">One place for every application built with GitHub Copilot and the DEWA agents: what it cost (tokens and AIU), what was built (the as-built Technical Specification) and what happened (the build summary).</p>
+      <p id="cover-case" class="cover-case"></p>
+      <div id="cover-chips" class="chips"></div>
+      <div id="cover-panel" class="cover-panel"></div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="rail">
+      <h4>Applications</h4>
+      <div id="case-list" class="case-list"></div>
+      <div class="rail-foot">
+        <button type="button" class="btn" data-action="print">Print / PDF</button>
+        <p>Add an application: put its <code>dashboard.md</code>, <code>ts-asbuilt.md</code> and <code>build-summary.md</code> in <code>reports/&lt;ID&gt;/</code> and run <code>npm run build:reports</code>.</p>
+      </div>
+    </aside>
+    <div class="content">
+      <nav id="tabs" class="tabs" role="tablist" aria-label="Report"></nav>
+      <main id="main"></main>
+      <footer class="foot"><span>MORO HUB <i></i> Digital DEWA <i></i> SAP Centre of Excellence</span><span>Copilot Build Reports</span></footer>
+    </div>
+  </div>
+  <!-- CASES -->
+  <script src="report.js"></script>
+</body>
+</html>

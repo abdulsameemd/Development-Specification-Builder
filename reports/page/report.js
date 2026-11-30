@@ -291,29 +291,98 @@
   }
   function tabsOf(c) { return TABS.filter((x) => x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
 
-  /* ---------------------------------------------------------------- downloads (built by scripts/build-reports.js) */
-  const FILES = window.CBR_FILES || {};
+  /* ---------------------------------------------------------------- downloads – made on click, nothing pre-built:
+     Word with the builder's js/docx.js (window.APB.docx) and window.CBRDocs, the charts as PNG pictures;
+     PDF = the print layout below (A4, manual cover, running header, Page X of Y) → the browser's "Save as PDF". */
   const DOC_FILE = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report' };
   const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'All documents' };
   function fileName(id, doc, fmt) { return id + '_' + DOC_FILE[doc] + '.' + fmt; }
   function dlBar(c, doc) {
-    const f = FILES[c.id];
-    if (!f) return '<div class="dl off">Downloads are not built yet – run <code>npm run build:reports</code> (needs Playwright with Chromium).</div>';
-    const btn = (d, fmt) => f[d] && f[d][fmt] ? '<button type="button" class="dlb ' + fmt + '" data-dl="' + d + '|' + fmt + '" title="' + esc(fileName(c.id, d, fmt)) + '">' + (fmt === 'pdf' ? 'PDF' : 'Word') + '</button>' : '';
-    return '<div class="dl"><span class="dll">Download</span><span class="dlg"><b>' + esc(DOC_LABEL[doc]) + '</b>' + btn(doc, 'pdf') + btn(doc, 'docx') + '</span>' +
-      '<span class="dlg"><b>All documents</b>' + btn('all', 'pdf') + btn('all', 'docx') + '</span></div>';
+    const btn = (d, fmt) => '<button type="button" class="dlb ' + fmt + '" data-dl="' + d + '|' + fmt + '" title="' + esc(fileName(c.id, d, fmt)) + '">' + (fmt === 'pdf' ? 'PDF' : 'Word') + '</button>';
+    const word = !!(window.APB && window.APB.docx && window.CBRDocs);
+    return '<div class="dl"><span class="dll">Download</span><span class="dlg"><b>' + esc(DOC_LABEL[doc]) + '</b>' + btn(doc, 'pdf') + (word ? btn(doc, 'docx') : '') + '</span>' +
+      (docsOf(c).length > 1 ? '<span class="dlg"><b>All documents</b>' + btn('all', 'pdf') + (word ? btn('all', 'docx') : '') + '</span>' : '') +
+      '<span class="dlh">PDF: choose <b>Save as PDF</b> in the print dialog</span></div>';
   }
-  function download(id, doc, fmt) {
-    const b64 = FILES[id] && FILES[id][doc] && FILES[id][doc][fmt];
-    if (!b64) return;
-    const bin = atob(b64), bytes = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-    const type = fmt === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    const url = URL.createObjectURL(new Blob([bytes], { type: type }));
+  function docsOf(c) { return ['dashboard', 'ts', 'summary'].filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = fileName(id, doc, fmt);
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  /* an SVG chart of the page → { png, w, h } (computed styles inlined, 2x) */
+  const STYLE_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'font-size', 'font-weight', 'font-family'];
+  function chartPng(svgEl) {
+    const box = svgEl.getBoundingClientRect(), w = Math.max(1, Math.round(box.width)), h = Math.max(1, Math.round(box.height));
+    const clone = svgEl.cloneNode(true), src = svgEl.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+    src.forEach((el, k) => { const cs = getComputedStyle(el); dst[k].setAttribute('style', STYLE_PROPS.map((p) => p + ':' + cs.getPropertyValue(p)).join(';')); });
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', w); clone.setAttribute('height', h);
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+        cv.toBlob((b) => b.arrayBuffer().then((buf) => resolve({ png: new Uint8Array(buf), w: w, h: h }), reject), 'image/png');
+      };
+      img.onerror = () => reject(new Error('chart picture failed'));
+      img.src = url;
+    });
+  }
+  /* the dashboard charts as pictures, drawn off-screen at document width */
+  async function chartPictures(c) {
+    if (!c.dashboard || !c.dashboard.data) return { pictures: [], charts: [] };
+    const box = document.createElement('div');
+    box.className = 'cbr-off';
+    box.innerHTML = dashboardHtml(c, true);
+    document.body.appendChild(box);
+    try {
+      const pictures = [], charts = [];
+      for (const ch of window.CBRDocs.CHARTS) {
+        const el = box.querySelector('svg.chart[aria-label="' + ch[0] + '"]');
+        if (!el) continue;
+        pictures.push(await chartPng(el));
+        charts.push(ch[0]);
+      }
+      return { pictures: pictures, charts: charts };
+    } finally { box.remove(); }
+  }
+  async function wordFile(c, doc) {
+    const D = window.CBRDocs, list = docsOf(c);
+    const needCharts = (doc === 'dashboard' || doc === 'all') && list.includes('dashboard');
+    const pc = needCharts ? await chartPictures(c) : { pictures: [], charts: [] };
+    const md = doc === 'dashboard' ? D.dashboardMd(c, pc.charts) : doc === 'all' ? D.combinedMd(c, pc.charts) : D.wordMd(c[doc]);
+    return window.APB.docx.fromMarkdown(md, D.metaFor(c, doc), { pictures: pc.pictures });
+  }
+  function printPdf(c, doc) {
+    const keep = { cls: document.body.className, html: document.body.innerHTML, title: document.title, y: window.scrollY };
+    printDoc(c.id, doc === 'all' ? docsOf(c) : [doc]);
+    document.title = fileName(c.id, doc, 'pdf').replace(/\.pdf$/, ''); // the default file name of "Save as PDF"
+    let done = false;
+    const restore = () => {
+      if (done) return; done = true;
+      document.querySelectorAll('style[data-cbr-print]').forEach((s) => s.remove());
+      document.body.className = keep.cls; document.body.innerHTML = keep.html; document.title = keep.title;
+      render(); window.scrollTo(0, keep.y);
+    };
+    window.addEventListener('afterprint', restore, { once: true });
+    setTimeout(() => { window.print(); setTimeout(restore, 300); }, 60);
+  }
+  async function download(id, doc, fmt, btn) {
+    const c = CASES.find((x) => x.id === id);
+    if (!c) return;
+    if (fmt === 'pdf') { printPdf(c, doc); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    try {
+      const bytes = await wordFile(c, doc);
+      saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), fileName(id, doc, 'docx'));
+    } catch (e) {
+      alert('The Word file could not be made: ' + (e && e.message || e));
+    } finally {
+      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Word'; }
+    }
   }
 
   /* print layout for the PDF files: manual cover page, then the chosen documents, each from a new page */
@@ -341,6 +410,7 @@
     document.body.innerHTML = cover + parts.join('');
     const runHead = c.id + ' · ' + name + ' · ' + m.title;
     const st = document.createElement('style');
+    st.setAttribute('data-cbr-print', '');
     st.textContent = '@page { size: A4; margin: 17mm 15mm 18mm; @top-left { content: ' + JSON.stringify(runHead) + '; font: 8pt var(--font, sans-serif); color: #6F6F6F; } @bottom-left { content: "MORO HUB · Digital DEWA · SAP Centre of Excellence"; font-size: 8pt; color: #8B9298; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #6F6F6F; } }' +
       '@page :first { margin: 0; @top-left { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }';
     document.head.appendChild(st);
@@ -365,10 +435,10 @@
   document.addEventListener('click', (e) => {
     const cb = e.target.closest('[data-case]'); if (cb) { select(cb.dataset.case); window.scrollTo(0, 0); return; }
     const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); $('#tabs').scrollIntoView({ block: 'start' }); return; }
-    const dl = e.target.closest('[data-dl]'); if (dl && cur) { const v = dl.dataset.dl.split('|'); download(cur.id, v[0], v[1]); return; }
+    const dl = e.target.closest('[data-dl]'); if (dl && cur) { const v = dl.dataset.dl.split('|'); download(cur.id, v[0], v[1], dl); return; }
     if (e.target.closest('[data-action="print"]')) window.print();
   });
-  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName };
+  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName, wordFile: (id, doc) => wordFile(CASES.find((x) => x.id === id), doc) };
   if (/[?&]print=/.test(location.search)) return; // the PDF build calls printDoc itself
   select((location.hash.match(/case=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/case=([^&]+)/)[1]) : (CASES[0] && CASES[0].id));
 })();

@@ -42,9 +42,9 @@ changed. After one run of the script, a plain `git pull` on `main` works as well
 
 It is styled like the DEWA ABAP Agent User Manual. The first application is AIFC26-17 (Bonus AI ALV report).
 
-Every document can be downloaded as **PDF** or **Word**, separately or all together, in the manual / DEWA Word layout. The same files are written to `dist/reports/<ID>/`.
+Every document can be downloaded as **PDF** or **Word**, separately or all together, in the manual / DEWA Word layout. The files are made in the page when you click; nothing is pre-generated.
 
-To add an application, type **`/dewa-build-report`** in the Copilot chat of the build. Copilot writes the three files in the default format (`reports/templates/`). Put them in `reports/<ID>/` and run `npm run build:reports`. See [`reports/README.md`](reports/README.md).
+To add an application, type **`/dewa-build-report`** in the Copilot chat of the build. Copilot writes the three files in the default format (`reports/templates/`). Then run **DEWA: Create build report page** and pick them: one HTML page is created with all your applications. For the shared page in the repo, put them in `reports/<ID>/` and run `npm run build:reports`. See [`reports/README.md`](reports/README.md).
 
 ## Functional specifications
 
@@ -280,7 +280,7 @@ The FS then shows a *Current SAP System Context* section, a **reference check** 
 
 ### Inside VS Code (one window)
 
-**Install:** [`dist/dewa-sap-spec-builder-1.0.38.vsix`](dist/dewa-sap-spec-builder-1.0.38.vsix) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.38.vsix`). It installs next to DEWA's existing extension and adds the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) to your prompts folder. Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
+**Install:** [`dist/dewa-sap-spec-builder-1.0.39.vsix`](dist/dewa-sap-spec-builder-1.0.39.vsix) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.39.vsix`). It installs next to DEWA's existing extension and adds the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) to your prompts folder. Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
 
 **If the .vsix download is blocked** (the downloaded file is only a few KB, and VS Code says *End of central directory record signature not found*): some company networks replace `.vsix` downloads with a web page. The repository also holds the extension **unpacked** in `dist/vscode-extension/dewa.dewa-sap-spec-builder-<version>/`, as plain files, so no `.vsix` is downloaded:
 

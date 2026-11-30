@@ -1,78 +1,61 @@
 #!/usr/bin/env node
 // Builds dist/Copilot-Build-Reports.html: one offline page with every application built through Copilot.
-// Each folder reports/<ID>/ holds the files Copilot writes at the end of a build:
-//   dashboard.md      token / AIU data pack with one ```json block (see reports/README.md for the keys)
+// Each folder reports/<ID>/ holds the three files /dewa-build-report writes at the end of a build (default format:
+// reports/templates/):
+//   dashboard.md      token / AIU data pack with one ```json block
 //   ts-asbuilt.md     the as-built Technical Specification
 //   build-summary.md  the build summary
 //   report.json       optional: { title, module, date, developer, system, status, chips: [] }
-// The page offers every document as a download in PDF and Word (aligned to the DEWA manual format). The files are
-// made here with Playwright (PDF: the page's print layout, A4) and the builder's js/docx.js (Word); they are written
-// to dist/reports/<ID>/ and embedded in the page. Without Playwright / Chromium the page is built without downloads.
-// Run: node scripts/build-reports.js [--no-files]  (npm run build:reports)
+// The page makes the PDF / Word of every document when the user clicks the download button (nothing is generated
+// here by default). The same page is built by the extension command "DEWA: Create build report page"; both use
+// vscode-extension-addon/src/reportPage.js.
+// Run: node scripts/build-reports.js [--strict] [--files] [--prompt]
+//   --strict  a format problem (missing section) is an error, not a warning
+//   --files   also write the PDF / Word files to dist/reports/<ID>/ (needs Playwright with Chromium)
+//   --prompt  regenerate vscode-extension-addon/agents/dewa-build-report.prompt.md from the templates
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const docs = require('./report-docs');
+const core = require('../vscode-extension-addon/src/reportPage');
+const docs = require('../reports/page/report-docs');
 
-const REQUIRED = ['totals'];
-const TOTALS = ['calls', 'aiu'];
-
-/* the JSON block of a dashboard data pack → object (throws with a clear message) */
-function dashboardData(md, where) {
-  const m = /```json\s*\n([\s\S]*?)\n```/.exec(String(md).replace(/\r/g, ''));
-  if (!m) throw new Error(where + ': no ```json block found – the dashboard data pack needs its machine-readable JSON (see reports/README.md)');
-  let d;
-  try { d = JSON.parse(m[1]); } catch (e) { throw new Error(where + ': the ```json block is not valid JSON – ' + e.message); }
-  REQUIRED.forEach((k) => { if (!d[k] || typeof d[k] !== 'object') throw new Error(where + ': the JSON has no "' + k + '" object'); });
-  TOTALS.forEach((k) => { if (typeof d.totals[k] !== 'number') throw new Error(where + ': totals.' + k + ' must be a number'); });
-  return d;
-}
-
-function firstHeading(md) { const m = /^#\s+(.+)$/m.exec(String(md || '')); return m ? m[1].trim() : ''; }
-function readIf(p) { return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').replace(/\r/g, '') : ''; }
+const dashboardData = core.dashboardData;
+const headingKey = core.headingKey;
+function readIf(p) { return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''; }
 
 /* reports/<ID>/ → case */
 function loadCase(dir) {
   const id = path.basename(dir);
-  const dash = readIf(path.join(dir, 'dashboard.md'));
-  const ts = readIf(path.join(dir, 'ts-asbuilt.md'));
-  const summary = readIf(path.join(dir, 'build-summary.md'));
-  if (!dash && !ts && !summary) return null;
   const extra = fs.existsSync(path.join(dir, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')) : {};
-  const data = dash ? dashboardData(dash, 'reports/' + id + '/dashboard.md') : null;
-  const title = extra.title || (data && data.project) || firstHeading(summary) || firstHeading(ts) || id;
-  const date = extra.date || (data && data.window && String(data.window.start).slice(0, 10)) || '';
-  return {
-    id: id,
-    meta: Object.assign({ title: title, date: date, model: data && data.model ? data.model : '' }, extra),
-    dashboard: dash ? { md: dash, data: data } : null,
-    ts: ts,
-    summary: summary
-  };
+  return core.makeCase(id, { dashboard: readIf(path.join(dir, 'dashboard.md')), ts: readIf(path.join(dir, 'ts-asbuilt.md')), summary: readIf(path.join(dir, 'build-summary.md')) }, extra, 'reports/' + id);
 }
 
 function loadAll(root) {
   const dir = path.join(root, 'reports');
-  return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'page' && !e.name.startsWith('.'))
+  return core.sortCases(fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== 'page' && e.name !== 'templates' && !e.name.startsWith('.'))
     .map((e) => loadCase(path.join(dir, e.name)))
-    .filter(Boolean)
-    .sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || '') || a.id.localeCompare(b.id));
+    .filter(Boolean));
 }
 
-/* files: { <ID>: { dashboard|ts|summary|all: { pdf, docx } (base64) } } – embedded as downloads */
-function build(root, outFile, files) {
-  const page = path.join(root, 'reports', 'page');
-  const read = (p) => fs.readFileSync(path.join(page, p), 'utf8');
+/* the page assets of the repo (the extension ships the same files in media/reports/) */
+function assets(root) {
+  const page = (f) => fs.readFileSync(path.join(root, 'reports', 'page', f), 'utf8');
+  return { html: page('report.html'), css: page('report.css'), js: page('report.js'), docsJs: page('report-docs.js'),
+    docxJs: fs.readFileSync(path.join(root, 'js', 'docx.js'), 'utf8'),
+    logo: 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'morohub-logo.png')).toString('base64') };
+}
+function templates(root) {
+  const out = {};
+  Object.keys(core.TEMPLATES).forEach((d) => { out[d] = fs.readFileSync(path.join(root, 'reports', 'templates', core.TEMPLATES[d]), 'utf8'); });
+  return out;
+}
+function formatCheck(root, cases) { return core.formatCheck(cases, templates(root)); }
+
+function build(root, outFile) {
   const cases = loadAll(root);
-  const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'morohub-logo.png')).toString('base64');
-  const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-  let html = read('report.html');
-  html = html.split('../../assets/morohub-logo.png').join(logo);
-  html = html.replace('<link rel="stylesheet" href="report.css">', () => '<style>\n' + read('report.css') + '\n</style>');
-  html = html.replace('<!-- CASES -->', () => '<script>window.CBR_CASES = ' + safe(JSON.stringify(cases)) + ';' + (files ? '\nwindow.CBR_FILES = ' + safe(JSON.stringify(files)) + ';' : '') + '</script>');
-  html = html.replace('<script src="report.js"></script>', () => '<script>\n' + safe(read('report.js')) + '\n</script>');
+  const html = core.render(cases, assets(root));
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, html);
   return { file: outFile, cases: cases.map((c) => c.id), kb: Math.round(html.length / 1024) };
@@ -85,39 +68,9 @@ function wordWriter(root) {
   return ctx.window.APB.docx;
 }
 
-const DOCS = ['dashboard', 'ts', 'summary'];
+const DOCS = core.DOCS;
+function docsOf(c) { return DOCS.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
 
-/* ------------------------------------------------------------ the default format (reports/templates/) */
-const TEMPLATES = { dashboard: 'dashboard.template.md', ts: 'ts-asbuilt.template.md', summary: 'build-summary.template.md' };
-const FILES_OF = { dashboard: 'dashboard.md', ts: 'ts-asbuilt.md', summary: 'build-summary.md' };
-/* "## 4. Facts checked in SBE (…)" → "4 facts"; "## Appendix A – …" → "appendix a" */
-function headingKey(h) {
-  const t = h.replace(/^##\s+/, '').trim();
-  let m = /^(\d+[A-Z]?)\.?\s+([A-Za-z]+)/.exec(t);
-  if (m) return m[1] + ' ' + m[2].toLowerCase();
-  m = /^appendix\s+([A-Z])/i.exec(t);
-  return m ? 'appendix ' + m[1].toLowerCase() : t.toLowerCase();
-}
-function h2(md) { return String(md || '').replace(/\r/g, '').replace(/```[\s\S]*?```/g, '').split('\n').filter((l) => /^##\s/.test(l)); }
-/* every case file against its template → ['reports/<ID>/ts-asbuilt.md: missing "## 10. Testing"', …] */
-function formatCheck(root, cases) {
-  const out = [];
-  cases.forEach((c) => {
-    Object.keys(TEMPLATES).forEach((d) => {
-      const md = d === 'dashboard' ? c.dashboard && c.dashboard.md : c[d];
-      if (!md) return;
-      const tpl = h2(fs.readFileSync(path.join(root, 'reports', 'templates', TEMPLATES[d]), 'utf8'));
-      const have = new Set(h2(md).map(headingKey));
-      tpl.filter((h) => !/only if/i.test(h)).forEach((h) => {
-        if (!have.has(headingKey(h))) out.push('reports/' + c.id + '/' + FILES_OF[d] + ': missing "' + h.replace(/\s*<[^>]*>/g, ' …').trim() + '"');
-      });
-    });
-  });
-  return out;
-}
-
-/* vscode-extension-addon/agents/dewa-build-report.prompt.md – the /dewa-build-report command for Copilot Chat,
-   generated from the three templates (one source) */
 function promptFile(root) {
   const tpl = (f) => fs.readFileSync(path.join(root, 'reports', 'templates', f), 'utf8').replace(/\r/g, '').trim();
   return ['---',
@@ -144,23 +97,22 @@ function promptFile(root) {
     '5. Name the model you ran on and its reasoning effort in the dashboard item table, §1 and the JSON `model_info`.',
     '6. The as-built TS stays lean: no source code, no business-process tables, no table that repeats another section.',
     '7. Do not change anything in SAP while writing these files.',
-    '8. At the end, list the three files and tell the developer: copy them to `reports/<ID>/` with the names above and run `npm run build:reports` – the Copilot Build Reports page and its PDF / Word downloads are created from them.',
+    '8. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.',
     '',
     '## Template A – Dashboard',
     '',
-    '````markdown', tpl(TEMPLATES.dashboard), '````',
+    '````markdown', tpl(core.TEMPLATES.dashboard), '````',
     '',
     '## Template B – As-built Technical Specification',
     '',
-    '````markdown', tpl(TEMPLATES.ts), '````',
+    '````markdown', tpl(core.TEMPLATES.ts), '````',
     '',
     '## Template C – Build summary',
     '',
-    '````markdown', tpl(TEMPLATES.summary), '````',
+    '````markdown', tpl(core.TEMPLATES.summary), '````',
     ''].join('\n');
 }
 const PROMPT_FILE = 'vscode-extension-addon/agents/dewa-build-report.prompt.md';
-function docsOf(c) { return DOCS.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
 
 /* PDF + Word for every document of every case (and the combined report) → { id: { doc: { pdf: Buffer, docx: Buffer } } } */
 async function makeFiles(root, pageFile, cases, log) {
@@ -215,39 +167,30 @@ async function makeFiles(root, pageFile, cases, log) {
 
 const FILE_NAME = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report' };
 
-/* the page + (unless opts.noFiles) the PDF / Word downloads, written to dist/reports/<ID>/ and embedded */
+/* the page; with opts.files also the PDF / Word files in dist/reports/<ID>/ (optional export – the page makes them
+   on click anyway) */
 async function buildAll(root, outFile, opts) {
   opts = opts || {};
   const log = opts.log || function () {};
   const warnings = formatCheck(root, loadAll(root));
   warnings.forEach((w) => log('format: ' + w));
   if (opts.strict && warnings.length) throw new Error(warnings.length + ' format problem(s) – see the templates in reports/templates/');
-  const r = Object.assign(build(root, outFile), { warnings: warnings });
-  if (opts.noFiles) return Object.assign(r, { files: null });
-  let made;
-  try {
-    made = await makeFiles(root, outFile, loadAll(root), log);
-  } catch (e) {
-    log('build-reports: downloads not built – ' + e.message + ' (run: npx playwright install chromium)');
-    return Object.assign(r, { files: null, warning: e.message });
-  }
-  const embed = {}, written = [];
+  const r = Object.assign(build(root, outFile), { warnings: warnings, files: null });
+  if (!opts.files) return r;
+  const made = await makeFiles(root, outFile, loadAll(root), log);
+  const written = [];
   const dir = opts.filesDir || path.join(path.dirname(outFile), 'reports');
   Object.keys(made).forEach((id) => {
-    embed[id] = {};
     fs.mkdirSync(path.join(dir, id), { recursive: true });
     Object.keys(made[id]).forEach((d) => {
-      embed[id][d] = {};
       ['pdf', 'docx'].forEach((fmt) => {
         const f = path.join(dir, id, id + '_' + FILE_NAME[d] + '.' + fmt);
         fs.writeFileSync(f, made[id][d][fmt]);
         written.push(f);
-        embed[id][d][fmt] = made[id][d][fmt].toString('base64');
       });
     });
   });
-  const r2 = build(root, outFile, embed);
-  return Object.assign(r2, { files: written });
+  return Object.assign(r, { files: written });
 }
 
 if (require.main === module) {
@@ -257,10 +200,11 @@ if (require.main === module) {
     console.log('wrote ' + PROMPT_FILE);
     process.exit(0);
   }
-  buildAll(root, path.join(root, 'dist', 'Copilot-Build-Reports.html'), { noFiles: process.argv.includes('--no-files'), strict: process.argv.includes('--strict'), log: (m) => console.log(m) })
+  buildAll(root, path.join(root, 'dist', 'Copilot-Build-Reports.html'), { files: process.argv.includes('--files'), strict: process.argv.includes('--strict'), log: (m) => console.log(m) })
     .then((r) => console.log('wrote ' + path.relative(root, r.file) + ' (' + r.kb + ' KB) – ' + r.cases.length + ' application(s): ' + r.cases.join(', ') +
-      (r.files ? ' – ' + r.files.length + ' PDF / Word files in dist/reports/' : ' – without downloads')))
+      (r.files ? ' – ' + r.files.length + ' PDF / Word files in dist/reports/' : ' – PDF / Word are made in the page on download')))
     .catch((e) => { console.error('build-reports: ' + e.message); process.exit(1); });
 }
 
-module.exports = { formatCheck: formatCheck, headingKey: headingKey, promptFile: promptFile, PROMPT_FILE: PROMPT_FILE, build: build, buildAll: buildAll, makeFiles: makeFiles, loadAll: loadAll, loadCase: loadCase, dashboardData: dashboardData, wordWriter: wordWriter };
+module.exports = { formatCheck: formatCheck, headingKey: headingKey, promptFile: promptFile, PROMPT_FILE: PROMPT_FILE, build: build, buildAll: buildAll, makeFiles: makeFiles,
+  loadAll: loadAll, loadCase: loadCase, dashboardData: dashboardData, wordWriter: wordWriter, assets: assets, templates: templates };

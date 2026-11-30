@@ -17,7 +17,9 @@ in the one file. You can e-mail it, put it on a share, or print it to PDF (*Prin
 
 ## Downloads (PDF and Word)
 
-Every document of every application can be downloaded from the page as **PDF** or **Word**, one document at a time or all three together:
+Every document of every application has a **Download** bar with **PDF** and **Word** buttons: one document at a time,
+or all three together. The files are made **in the page when you click**. Nothing is generated in advance, and the
+page needs no internet.
 
 | Document | PDF | Word |
 |---|---|---|
@@ -26,18 +28,16 @@ Every document of every application can be downloaded from the page as **PDF** o
 | Build Summary | `<ID>_Build_Summary.pdf` | `<ID>_Build_Summary.docx` |
 | All documents | `<ID>_Copilot_Build_Report.pdf` | `<ID>_Copilot_Build_Report.docx` |
 
-- **PDF** follows the manual's layout:
-  - A4, with the dark MORO cover as page 1;
-  - section pills and green table headers;
-  - a running header (`<ID> · document · title`) and the footer "MORO HUB · Digital DEWA · SAP Centre of Excellence" / "Page X of Y";
-  - code wraps instead of being cut off; source appendices are printed in full.
-- **Word** uses the DEWA Word format of the Spec Builder:
+- **Word** uses the DEWA Word format of the Spec Builder (`js/docx.js`):
   - a title page with Document ID / Version / Status / Module / Author / Date, and a table of contents;
   - a header and a "Page X of Y" footer;
   - green table headers;
   - the dashboard charts as pictures.
+- **PDF** opens the print dialog with the manual layout: A4, the dark MORO cover, section pills, a running header and
+  "Page X of Y". Choose **Save as PDF** as the printer. The file name is already set.
 
-The build writes the same files to `dist/reports/<ID>/` and embeds them in the page. The build makes them with Playwright, so on a new machine run `npm install` and `npx playwright install chromium` once. Without Playwright the page is built without downloads, and the page says so. `npm run build:reports -- --no-files` skips them on purpose.
+Optional: `npm run build:reports -- --files` also writes all PDF / Word files to `dist/reports/<ID>/`. This needs
+Playwright with Chromium (`npx playwright install chromium`).
 
 ## Add an application (default format)
 
@@ -55,11 +55,17 @@ After every development, the three files always have the same **default format**
    - `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it when they finish.
    - Copilot writes `<ID>_Token_Consumption_Dashboard.md`, `<ID>_TS_AsBuilt.md` and `<ID>_Build_Summary.md` in the
      template format, using only facts and measured numbers from that session.
-2. Copy them into `reports/<ID>/` as `dashboard.md`, `ts-asbuilt.md` and `build-summary.md`. You can add a
-   `report.json` for the cover: `{ "title", "module", "date", "developer", "system", "status", "chips": [] }`.
-3. Run `npm run build:reports`. This builds the page and the PDF / Word downloads, and checks the format: a missing
-   or renamed section is printed as `format: reports/<ID>/ts-asbuilt.md: missing "## 10. Testing"`. Use `--strict`
-   to make that an error.
+2. **One click:** in VS Code run **DEWA: Create build report page** (Ctrl+Shift+P) and pick the three files.
+   - It recognises which file is which and proposes the ID from the file names.
+   - It stores them in `.dewa/build-reports/<ID>/` of your workspace. In the ADT virtual workspace it uses the
+     extension's storage instead.
+   - It writes **`Copilot-Build-Reports.html`** with every application you have added. Earlier ones stay in the page.
+   - It checks the format against the templates and offers **Open in browser**.
+3. In the repository (shared page in `dist/`), you can instead copy the files into `reports/<ID>/` as `dashboard.md`,
+   `ts-asbuilt.md` and `build-summary.md`, then run `npm run build:reports`.
+   - The build checks the format: a missing section is printed as
+     `format: reports/<ID>/ts-asbuilt.md: missing "## 10. Testing"`.
+   - `--strict` makes it an error.
 
 To change the format, edit the templates and run `node scripts/build-reports.js --prompt`. That regenerates the
 command, and a test fails if you forget.
@@ -90,5 +96,6 @@ insights [ "…" ]
 ## Files
 
 - `reports/page/`: the page template (`report.html`, `report.css`, `report.js`).
-- `scripts/build-reports.js`: bundles the template and every `reports/<ID>/` folder into the one HTML file.
+- `scripts/build-reports.js`: bundles the page and every `reports/<ID>/` folder into the one HTML file.
+- `vscode-extension-addon/src/reportPage.js`: the shared core (cases, format check, page); `buildReportCommand.js` is the one-click command.
 - `tests/e2e/reports.test.js`: checks the page.

@@ -2,7 +2,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.38",
+  "version": "1.0.39",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -50,6 +50,11 @@
       {
         "command": "dewa.specBuilder.checkFioriMcp",
         "title": "Check Fiori MCP servers (SAP Fiori + UI5 for dewa-fiori)",
+        "category": "DEWA"
+      },
+      {
+        "command": "dewa.specBuilder.buildReport",
+        "title": "Create build report page (dashboard, TS, summary from /dewa-build-report → one HTML)",
         "category": "DEWA"
       },
       {
