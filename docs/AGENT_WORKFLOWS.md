@@ -55,6 +55,21 @@ In the ADT virtual workspace, repository files may be virtual. Follow the agent'
 
 Use for new backend implementation: ABAP classes, CDS, RAP, CAP, and related service artifacts. The agent treats `BUSINESS_REQUIREMENTS.md` as the requirement source when present and follows the project's target and package rules.
 
+The Spec Builder extension ships and installs `dewa-abap` (agent file `vscode-extension-addon/agents/dewa-abap.agent.md`; ADT server `adt-mcp-server`). A copy you have edited is never replaced without asking. On top of DEWA's backend rules and coding standards it has:
+- **§0.1 Spec Builder hand-off contract:**
+  - STOP on an unapproved spec;
+  - ask on `[TO BE CONFIRMED]`;
+  - only New Objects (existing objects → `dewa-abap-change`, Fiori → `dewa-fiori`);
+  - names exactly as in Technical Design;
+  - Current State in SAP and Design Sources are facts;
+  - authorization "No" means no new auth object.
+- **`CONFIRM ARTEFACT`** between artefacts.
+- **§1.2a RAP build mode:** blueprint, activation groups, behavior pool `FOR BEHAVIOR OF`, a 3-round error limit.
+- **§1.12 classic Report / RFC:** On-Prem only, and only as a thin wrapper around a `ZCL_` class. A Report uses `CL_SALV_TABLE`; an RFC returns `BAPIRET2`.
+- **§1.13 security:** `cl_abap_dyn_prg` / whitelists, authorizations, no secrets or personal data.
+- **§1.14 robustness and performance:** message class EN/AR, `FOR ALL ENTRIES` empty check, application log, locks, number ranges, background jobs.
+- **§1.15 transports:** never released by the agent.
+
 ### Build Flow
 
 1. Confirm target/release, tier, backend model, OData version, draft requirement, entity structure, package, language version, and existing repository context. Use applicable DEWA defaults rather than repeatedly asking for already-confirmed defaults.
@@ -114,7 +129,7 @@ puts the Fiori app last because it needs the published service. Its prompt start
 | --- | --- | --- |
 | `fiori-mcp` | `@sap-ux/fiori-mcp-server` (SAP Fiori tools) | `list_sap_systems`, `download_odata_service_metadata`, `generate_fiori_app_odata`, `list_fiori_apps`, `list_functionality` → `get_functionality_details` → `execute_functionality` (pages, building blocks, extensions, manifest settings), `search_docs` |
 | `ui5-mcp` | `@ui5/mcp-server` | `get_guidelines`, `get_api_reference`, `get_version_info`, `run_manifest_validation`, `run_ui5_linter`, `create_ui5_app` |
-| `sap-abap-adt` | the ABAP ADT MCP server | read-only: service binding, service definition, CDS, BDEF, metadata extension |
+| `adt-mcp-server` | the ABAP ADT MCP server | read-only: service binding, service definition, CDS, BDEF, metadata extension |
 
 Setup: **nothing to copy** – the DEWA SAP Spec Builder extension provides `fiori-mcp` and `ui5-mcp` by default
 (VS Code 1.101+ registers them through its MCP provider API; VS Code asks once to trust / start them). On older
@@ -203,7 +218,7 @@ the model says what it would do). Rule checks decide pass or fail. The scenarios
 
 The report (pass rate per agent, failed rules, the start of each answer) opens in an editor and is saved to
 `.dewa/evals/<date>-<model>.md`. The installed copy of an agent file is tested, so your edits are what is checked.
-`dewa-abap` is tested when its agent file is installed (it comes with the DEWA agent kit).
+`dewa-abap` (9 scenarios) and `dewa-codereview` (6 scenarios) are installed by the extension too, so they are always tested; your installed copy is what is checked.
 
 **When to run it:** after Copilot offers a new model, after editing an agent file, and before rolling the extension
 out to the team.
@@ -214,6 +229,19 @@ and a bad sample answer (`samples.pass` / `samples.fail`). The unit tests check 
 ## `dewa-codereview`: Review Existing Code
 
 Use for code that already exists when the task is to inspect quality, refactor safely, modernize, or optimize. It is not the primary agent for creating a new application from scratch.
+
+The Spec Builder extension ships and installs `dewa-codereview` (agent file `vscode-extension-addon/agents/dewa-codereview.agent.md`; ADT server `adt-mcp-server`). A copy you have edited is never replaced without asking.
+- **Order of work:** it runs syntax check, ATC, ABAP Unit and where-used first, then a source scan and the check catalogue:
+  - **SEC:** injection, authorization, secrets, personal data, RFC;
+  - **PERF:** database, internal tables, RAP, jobs;
+  - **STY:** DEWA naming and modern ABAP;
+  - **CLEAN:** Clean Core / tier;
+  - **RAP**, **ROB** (robustness), **TEST**;
+  - **SPEC:** checks against the spec when the prompt starts with `DEWA-CODEREVIEW v1`.
+- **Evidence:** every finding has `object:line` evidence; results that were not run are marked *not run*.
+- **Fixes:** only after Y/N per finding and `CONFIRM FIX`. Security findings are never auto-fixed.
+- **Gate:** the review ends at `CONFIRM REVIEW`.
+- **From the builder:** use **Review the ABAP code** on the finished Technical spec, the hand-off dialog (last choice) or Ctrl K. Gate G2 applies.
 
 ### Review and Fix Flow
 

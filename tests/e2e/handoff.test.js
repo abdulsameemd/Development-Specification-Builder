@@ -57,6 +57,21 @@ test('new only → dewa-abap; change only → dewa-abap-change; both → choice 
     assert.deepStrictEqual(sent, ['dewa-abap|Implement the SAP deve', 'dewa-abap-change|DEWA-ABAP-CHANGE v1\nCh']);
     const audit = await p.evaluate(() => APB.state.get().audit.filter((e) => e.type === 'export').map((e) => e.data.to));
     assert.ok(audit.includes('Copilot Chat (dewa-abap)') && audit.includes('Copilot Chat (dewa-abap-change)'));
+
+    // the ABAP code review: last choice in the dialog, the button on the finished document, and the palette command
+    assert.strictEqual(await p.locator('[data-action="handoff-review"] .handoff-n').textContent(), '3.');
+    await p.evaluate(() => { window.__posted.length = 0; document.querySelector('[data-action="vscode"]').click(); });
+    await p.locator('#toast .toast-btn').click();
+    await p.click('[data-action="handoff-review"]');
+    assert.deepStrictEqual(await chats(p), ['dewa-codereview|DEWA-CODEREVIEW v1\nRev']);
+    await p.evaluate(() => { window.__posted.length = 0; APB.ui.ui.generated = true; APB.ui.renderMain(); document.querySelector('[data-action="vscode-review"]').click(); });
+    await p.locator('#toast .toast-btn').click();
+    assert.deepStrictEqual(await chats(p), ['dewa-codereview|DEWA-CODEREVIEW v1\nRev'], 'Review the ABAP code button (after the G2 warning)');
+    const prompt = await p.evaluate(() => window.__posted.find((m) => m.type === 'open-chat').prompt);
+    assert.match(prompt, /not the Fiori\/UI5 apps/);
+    assert.match(prompt, /CONFIRM FIX/);
+    assert.match(prompt, /CONFIRM REVIEW/);
+    assert.ok((await p.evaluate(() => APB.state.get().audit.filter((e) => e.type === 'export').map((e) => e.data.to))).includes('Copilot Chat (dewa-codereview)'), 'review hand-off audited');
     assert.deepStrictEqual(p.errors, []);
   } finally {
     await browser.close();
@@ -75,6 +90,7 @@ test('Fiori only → build or review; RAP + Fiori → choice (backend first, Fio
     assert.ok(await p.locator('[data-action="handoff-new"]').isHidden());
     assert.strictEqual(await p.locator('[data-action="handoff-fiori"] .handoff-n').textContent(), '1.');
     assert.strictEqual(await p.locator('[data-action="handoff-fiori-review"] .handoff-n').textContent(), '2.');
+    assert.ok(await p.locator('[data-action="handoff-review"]').isHidden(), 'no ABAP review without backend objects');
     await p.click('[data-action="handoff-fiori"]');
     assert.deepStrictEqual(await chats(p), ['dewa-fiori|DEWA-FIORI v1\nBuild th']);
     await p.evaluate(() => { window.__posted.length = 0; document.querySelector('[data-action="vscode"]').click(); });
@@ -88,6 +104,7 @@ test('Fiori only → build or review; RAP + Fiori → choice (backend first, Fio
     assert.ok(await p.locator('[data-action="handoff-change"]').isHidden(), 'no change agent needed');
     assert.strictEqual(await p.locator('[data-action="handoff-fiori"] .handoff-n').textContent(), '2.');
     assert.strictEqual(await p.locator('[data-action="handoff-fiori-review"] .handoff-n').textContent(), '3.');
+    assert.strictEqual(await p.locator('[data-action="handoff-review"] .handoff-n').textContent(), '4.');
     await p.click('[data-action="handoff-fiori"]');
     assert.deepStrictEqual(await chats(p), ['dewa-fiori|DEWA-FIORI v1\nBuild th']);
     const audit = await p.evaluate(() => APB.state.get().audit.filter((e) => e.type === 'export').map((e) => e.data.to));

@@ -81,14 +81,14 @@ test('a server the user defines in mcp.json (user or workspace, JSONC) is left t
 test('older VS Code: one notice, "Add to my mcp.json" merges without overwriting', async () => {
   const t = fake({ noApi: true, answer: 'Add to my mcp.json' });
   const mcp = path.join(t.user, 'mcp.json');
-  fs.writeFileSync(mcp, JSON.stringify({ servers: { 'sap-abap-adt': { command: 'x' }, 'fiori-mcp': { command: 'my-own' } } }));
+  fs.writeFileSync(mcp, JSON.stringify({ servers: { 'adt-mcp-server': { command: 'x' }, 'fiori-mcp': { command: 'my-own' } } }));
   const st = fioriMcp.activate(t.context, t.vscode, NODE_OK);
   assert.strictEqual(st.mode, 'mcp.json');
   assert.strictEqual(t.calls.providers.length, 0);
   assert.match(t.calls.messages[0].text, /cannot add them automatically/);
   await new Promise((r) => setTimeout(r, 10));
   const j = JSON.parse(fs.readFileSync(mcp, 'utf8'));
-  assert.deepStrictEqual(Object.keys(j.servers).sort(), ['fiori-mcp', 'sap-abap-adt', 'ui5-mcp']);
+  assert.deepStrictEqual(Object.keys(j.servers).sort(), ['adt-mcp-server', 'fiori-mcp', 'ui5-mcp']);
   assert.strictEqual(j.servers['fiori-mcp'].command, 'my-own', 'own entry kept');
   assert.deepStrictEqual(j.servers['ui5-mcp'].args, ['--yes', '@ui5/mcp-server@0.3.3']);
   const again = fake({ noApi: true });

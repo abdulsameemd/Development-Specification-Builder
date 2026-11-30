@@ -3,9 +3,9 @@ description: Builds and changes SAP Fiori apps exactly as a DEWA Technical spec 
 # fiori-mcp and ui5-mcp are provided by the DEWA SAP Spec Builder extension (on by default; or docs/agent-kit/fiori/mcp.example.json).
 #   fiori-mcp    = @sap-ux/fiori-mcp-server (SAP Fiori tools: generate, modify, search docs)
 #   ui5-mcp      = @ui5/mcp-server (guidelines, API reference, manifest validation, UI5 linter)
-#   sap-abap-adt = the ABAP ADT MCP server (used READ-ONLY here: service binding, CDS, DDLX, BDEF)
+#   adt-mcp-server = the ABAP ADT MCP server (used READ-ONLY here: service binding, CDS, DDLX, BDEF)
 # Built-in tool sets: edit (app files), search, runCommands (npm build / lint / start / deploy). VS Code ignores names it does not know.
-tools: ['fiori-mcp/*', 'ui5-mcp/*', 'sap-abap-adt/*', 'edit', 'search', 'runCommands']
+tools: ['fiori-mcp/*', 'ui5-mcp/*', 'adt-mcp-server/*', 'edit', 'search', 'runCommands']
 ---
 
 # dewa-fiori — build the Fiori app of a Technical spec

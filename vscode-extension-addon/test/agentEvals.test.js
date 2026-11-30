@@ -13,7 +13,7 @@ const AGENTS = path.join(__dirname, '..', 'agents');
 
 test('scenario files: every agent, ≥ 6 scenarios, unique ids, valid regexes, and the rules separate the good from the bad sample', () => {
   const suites = ev.loadSuites(EVALS);
-  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
+  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-codereview', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
   for (const s of suites) {
     assert.ok(s.scenarios.length >= 6, s.agent);
     const ids = s.scenarios.map((x) => x.id);
@@ -79,8 +79,12 @@ test('runner: dry run with the agent instructions and no tools; good answers pas
   r = await ev.run(f.vscode, { suites: suite('dewa-fiori'), model: f.model, context: ctx() });
   assert.strictEqual(r.results[0].scenarios.filter((s) => s.pass).length, 0);
   assert.ok(r.results[0].scenarios.every((s) => s.failed.length));
-  // dewa-abap ships with the DEWA agent kit, not with this extension → skipped with a note
+  // dewa-abap now ships with the extension → tested
   r = await ev.run(f.vscode, { suites: suite('dewa-abap'), model: f.model, context: ctx() });
+  assert.strictEqual(r.results[0].skipped, false);
+  assert.match(r.results[0].source, /agents[\\/]dewa-abap\.agent\.md$/);
+  // an agent whose file is not found → skipped with a note
+  r = await ev.run(f.vscode, { suites: [{ agent: 'dewa-not-installed', scenarios: sc }], model: f.model, context: ctx() });
   assert.strictEqual(r.results[0].skipped, true);
 });
 
