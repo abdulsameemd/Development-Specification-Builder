@@ -57,7 +57,7 @@
           toc.push({ id: id, text: text });
           const m = /^(\d+[A-Z]?|Appendix [A-Z])[.:]?\s+[–-]?\s*(.*)$/.exec(text);
           const tag = m ? (/^\d+$/.test(m[1]) ? String(m[1]).padStart(2, '0') : m[1].replace('Appendix ', 'A·')) : '§';
-          out.push('<h2 id="' + id + '" class="sec"><span class="pill">' + esc(tag) + '</span>' + inline(m ? m[2] : text) + '</h2>');
+          out.push('<h2 id="' + id + '" class="sec"><span class="pill">' + esc(tag) + '</span><span class="st">' + inline(m ? m[2] : text) + '</span></h2>');
         } else out.push('<h' + lvl + ' id="' + id + '">' + inline(text) + '</h' + lvl + '>');
         i++;
       } else if (/^\|/.test(l) && /^\|\s*:?-{2,}/.test(lines[i + 1] || '')) {

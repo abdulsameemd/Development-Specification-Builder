@@ -37,7 +37,7 @@ copy('dist/SAP-Development-Specification-Builder.html', 'media/spec-builder.html
 // Copilot Build Reports page assets for "DEWA: Create build report page"
 ['report.html', 'report.css', 'report.js', 'report-docs.js'].forEach((f) => copy('reports/page/' + f, 'media/reports/' + f));
 copy('js/docx.js', 'media/reports/docx.js');
-copy('assets/morohub-logo.png', 'media/reports/morohub-logo.png');
+copy('assets/moro-logo.svg', 'media/reports/moro-logo.svg');
 ['dashboard', 'ts-asbuilt', 'build-summary'].forEach((f) => copy('reports/templates/' + f + '.template.md', 'media/reports/templates/' + f + '.template.md'));
 
 // manifest = base + add-on contributions
