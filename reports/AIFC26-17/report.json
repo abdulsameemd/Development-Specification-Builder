@@ -1,0 +1,9 @@
+{
+  "title": "Bonus Automation – AI data push ALV report",
+  "module": "HCM",
+  "date": "2026-11-30",
+  "developer": "Abdulsamee Mohammed · SAP Technical Services | MORO",
+  "system": "SBE · package ZHCM · transport `SBEK9C1B2S` (not released)",
+  "status": "Developed – pending functional test & approval (TS v1.0 as-built)",
+  "chips": ["HCM", "ALV report", "ABAP class", "Message class", "Proxy payload (n8n AI)", "dewa-abap"]
+}

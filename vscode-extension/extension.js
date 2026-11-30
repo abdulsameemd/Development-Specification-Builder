@@ -12,7 +12,7 @@ async function installAgent(context, interactive) {
     const all = await agentInstaller.installAll(vscode, context, { ask: interactive, force: false });
     if (interactive) {
       const word = { installed: 'installed', updated: 'updated', current: 'up to date', modified: 'kept (your edited copy was not replaced)', 'missing-source': 'not found in the extension package' };
-      const parts = Object.keys(all).map(function (f) { return f.replace(/\.agent\.md$/, '') + ' ' + (word[all[f]] || all[f]); });
+      const parts = Object.keys(all).map(function (f) { return f.replace(/\.agent\.md$/, '').replace(/^(.*)\.prompt\.md$/, '/$1') + ' ' + (word[all[f]] || all[f]); });
       vscode.window.showInformationMessage('Agents: ' + parts.join(' · ') + '. They are listed in the Copilot Chat agent picker.');
     }
   } catch (e) {

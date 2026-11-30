@@ -316,8 +316,9 @@ test('all agents are installed; each keeps its own edited-copy protection; the f
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori.agent.md'), 'f1');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori-review.agent.md'), 'r1');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-codereview.agent.md'), 'cr1');
-  assert.deepStrictEqual(installer.FILES, ['dewa-fs-discovery.agent.md', 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md']);
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'installed', 'dewa-abap.agent.md': 'installed', 'dewa-abap-change.agent.md': 'installed', 'dewa-fiori.agent.md': 'installed', 'dewa-fiori-review.agent.md': 'installed', 'dewa-codereview.agent.md': 'installed' });
+  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-build-report.prompt.md'), 'p1');
+  assert.deepStrictEqual(installer.FILES, ['dewa-fs-discovery.agent.md', 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md', 'dewa-build-report.prompt.md']);
+  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'installed', 'dewa-abap.agent.md': 'installed', 'dewa-abap-change.agent.md': 'installed', 'dewa-fiori.agent.md': 'installed', 'dewa-fiori-review.agent.md': 'installed', 'dewa-codereview.agent.md': 'installed', 'dewa-build-report.prompt.md': 'installed' });
   assert.strictEqual(fs.readFileSync(path.join(path.dirname(t.dest), 'dewa-fiori.agent.md'), 'utf8'), 'f1');
   const changeDest = path.join(path.dirname(t.dest), 'dewa-abap-change.agent.md');
   assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'c1');
@@ -325,7 +326,7 @@ test('all agents are installed; each keeps its own edited-copy protection; the f
   fs.writeFileSync(changeDest, 'my change-agent edits');
   fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap-change.agent.md'), 'c2');
   fs.writeFileSync(path.join(t.ext, 'agents', installer.FILE), 'v2');
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'updated', 'dewa-abap.agent.md': 'current', 'dewa-abap-change.agent.md': 'modified', 'dewa-fiori.agent.md': 'current', 'dewa-fiori-review.agent.md': 'current', 'dewa-codereview.agent.md': 'current' });
+  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'updated', 'dewa-abap.agent.md': 'current', 'dewa-abap-change.agent.md': 'modified', 'dewa-fiori.agent.md': 'current', 'dewa-fiori-review.agent.md': 'current', 'dewa-codereview.agent.md': 'current', 'dewa-build-report.prompt.md': 'current' });
   assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'my change-agent edits');
 });
 
@@ -335,7 +336,7 @@ test('the dewa-abap-change agent file: front matter, ADT tools only, the confirm
   assert.ok(fm, 'front matter');
   assert.match(fm[1], /^description: .*EXISTING custom ABAP/m);
   assert.match(fm[1], /^tools: \['adt-mcp-server\/\*'\]$/m);
-  for (const rule of [/DEWA-ABAP-CHANGE v1/, /Existing Objects to Change/, /Never modify SAP standard objects/, /starts? with \*\*STOP\*\*/, /\*\*`CONFIRM CHANGE`\*\*/, /where-used/, /backward compatible/, /release or import\s+transports/, /how to revert/]) assert.match(md, rule);
+  for (const rule of [/DEWA-ABAP-CHANGE v1/, /Existing Objects to Change/, /Never modify SAP standard objects/, /starts? with \*\*STOP\*\*/, /\*\*`CONFIRM CHANGE`\*\*/, /where-used/, /backward compatible/, /release or import\s+transports/, /how to revert/, /DEWA program header \/ change history/, /\(AI: dewa-abap-change\)/, /Never rewrite the original header fields/]) assert.match(md, rule);
 });
 
 test('the dewa-abap agent file: the user\'s guardrails + the Spec Builder hand-off contract and DEWA standards', () => {
@@ -347,7 +348,10 @@ test('the dewa-abap agent file: the user\'s guardrails + the Spec Builder hand-o
   for (const rule of [/BUSINESS_REQUIREMENTS\.md/, /\*\*STOP\.\*\*/, /`\[TO BE CONFIRMED\]`/, /\*\*dewa-abap-change\*\*/, /\*\*dewa-fiori\*\*/,
     /Names and types exactly as in Technical Design/, /`CONFIRM ARTEFACT`/, /RAP Implementation Blueprint/, /FOR BEHAVIOR OF/, /After \*\*3\*\* unsuccessful rounds/,
     /Classic Report \(On-Prem only\)/, /BAPIRET2/, /CL_SALV_TABLE/, /cl_abap_dyn_prg/, /AUTHORITY-CHECK/, /\*\*EN and AR\*\* texts/, /FOR ALL ENTRIES` only after checking/,
-    /cl_bali_log/, /cl_numberrange_runtime/, /\*\*Never release\*\* a transport/, /define view entity/, /strict \( 2 \)/, /#B00020/]) assert.match(md, rule);
+    /cl_bali_log/, /cl_numberrange_runtime/, /## 2\.7 DEWA program header \(mandatory\)/, /\*Program Name {12}: <OBJECT_NAME>/, /\*Transport Request No {4}: /, /\*& AI Development/, /\*AI Model {16}: /, /\*Human Review {12}: Pending/, /\*& Change History/, /No header, no activation/, /Never use `sy-uname`/, /\(AI: <agent>\)/, /\*\*Never release\*\* a transport/, /define view entity/, /strict \( 2 \)/, /#B00020/]) assert.match(md, rule);
+  // every line of the header template is 72 columns, closed by * in column 72
+  const tpl = /```abap\n(\*&-[\s\S]*?)\n```/.exec(md)[1].split('\n');
+  assert.ok(tpl.length > 25 && tpl.every((l) => l.length === 72 && l[0] === '*' && l[71] === '*'), 'header template 72 columns');
   assert.match(md, /_Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES \| MORO \|_\s*$/);
 });
 
@@ -359,7 +363,18 @@ test('the dewa-codereview agent file: ADT tools, read-only review, evidence, sec
   assert.match(fm[1], /^tools: \[read, search, edit, todo, "adt-mcp-server\/\*"\]$/m);
   for (const rule of [/DEWA-CODEREVIEW v1/, /never change an object during the review/, /Evidence or it is not a finding/, /\*\*Security findings are never auto-fixed\.\*\*/,
     /\*\*`CONFIRM FIX`\*\*/, /\*\*`CONFIRM REVIEW`\*\*/, /ATC/, /run_unit_tests/, /where-used/, /cl_abap_dyn_prg/, /SEC-INJ/, /PERF-DB/, /STY/, /CLEAN/, /RAP/, /SPEC – against the Technical spec/,
-    /never release or import a transport/, /SAP standard/, /\*\*EN and AR\*\*/, /not run/]) assert.match(md, rule);
+    /never release or import a transport/, /SAP standard/, /STY-HDR – DEWA program header/, /\(AI: dewa-codereview\)/, /\*\*EN and AR\*\*/, /not run/]) assert.match(md, rule);
+});
+
+test('/dewa-build-report: the prompt file is generated from the 3 templates (not out of date) and the build agents offer it', () => {
+  const reports = require('../../scripts/build-reports');
+  const root = path.join(__dirname, '..', '..');
+  const md = fs.readFileSync(path.join(root, reports.PROMPT_FILE), 'utf8');
+  assert.strictEqual(md, reports.promptFile(root), 'run: node scripts/build-reports.js --prompt');
+  assert.match(md, /^---\ndescription: .*\nmode: 'agent'\n---\n/);
+  for (const s of [/Template A – Dashboard/, /Template B – As-built Technical Specification/, /Template C – Build summary/, /reports\/<ID>\/dashboard\.md/, /reports\/<ID>\/ts-asbuilt\.md/,
+    /reports\/<ID>\/build-summary\.md/, /npm run build:reports/, /Never invent or estimate/, /Session store not available/, /## 13\. Approval & Decisions/, /## 7\. Open items \(for you\)/, /"model_info"/]) assert.match(md, s);
+  for (const a of ['dewa-abap', 'dewa-abap-change', 'dewa-codereview']) assert.match(fs.readFileSync(path.join(__dirname, '../agents/' + a + '.agent.md'), 'utf8'), /`\/dewa-build-report`/, a);
 });
 
 test('the panel accepts the dewa-abap-change agent for Copilot Chat', async () => {

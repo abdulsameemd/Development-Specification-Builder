@@ -69,6 +69,12 @@ The Spec Builder extension ships and installs `dewa-abap` (agent file `vscode-ex
 - **§1.13 security:** `cl_abap_dyn_prg` / whitelists, authorizations, no secrets or personal data.
 - **§1.14 robustness and performance:** message class EN/AR, `FOR ALL ENTRIES` empty check, application log, locks, number ranges, background jobs.
 - **§1.15 transports:** never released by the agent.
+- **§2.7 DEWA program header (mandatory):**
+  - developer details, transport, description, calls;
+  - an **AI Development** section: agent, model, specification, approval, human review;
+  - the Change History, in every source artefact.
+
+  dewa-abap-change adds a history line per change, and dewa-codereview checks the header (STY-HDR).
 
 ### Build Flow
 
@@ -264,6 +270,17 @@ The agent must not attempt to create report files inside the ADT virtual workspa
 - **Flagged:** changes that need a developer decision, including behavior risk.
 - **Security:** findings are report-only and never auto-fixed.
 - **Performance:** recommendations; measure uncertain/high-impact changes with approved runtime or SQL analysis rather than guessing.
+
+## `/dewa-build-report`: Build Report Files After a Development
+
+This is a Copilot Chat command (prompt file `vscode-extension-addon/agents/dewa-build-report.prompt.md`), installed with the agents. `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it at the end of their work.
+
+In the same chat, it writes three files in the DEWA default format (`reports/templates/`):
+- the token / AIU dashboard, with the model;
+- the lean as-built TS;
+- the build summary.
+
+It uses only facts and measured numbers from the session. `npm run build:reports` turns them into the Copilot Build Reports page, with PDF / Word downloads, and checks the format.
 
 ## `dewa-adobeagent`: Adobe Forms and ABAP Integration
 

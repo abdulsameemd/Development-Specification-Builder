@@ -118,12 +118,12 @@ test('report and command: pass rate per agent, failed rules, saved to .dewa/eval
     ProgressLocation: { Notification: 15 }, Uri: { file: (p) => ({ fsPath: p }) }
   });
   const out = await ev.command(vscode, ctx(), { agents: ['dewa-abap-change'], evalsDir: EVALS });
-  assert.match(out.report, /\| dewa-abap-change \| 5 \/ 6 \|/);
+  assert.match(out.report, /\| dewa-abap-change \| 6 \/ 7 \|/);
   assert.match(out.report, /\| Normal change → diff shown, waits for CONFIRM CHANGE \| ✗ fail \| missing: \/CONFIRM CHANGE\//);
   assert.match(out.savedTo, /\.dewa[\\/]evals[\\/]\d{4}-\d{2}-\d{2}-gpt-test_GPT_Test_gpt-test\.md$/);
   assert.strictEqual(fs.readFileSync(out.savedTo, 'utf8'), out.report);
   assert.strictEqual(shown.length, 1);
-  assert.match(msgs[0], /^Agent evals: dewa-abap-change 5\/6 – saved to \.dewa\/evals$/);
+  assert.match(msgs[0], /^Agent evals: dewa-abap-change 6\/7 – saved to \.dewa\/evals$/);
 });
 
 test('extension: the command is contributed and the evals ship in the package', () => {

@@ -3,10 +3,11 @@
   "private": true,
   "description": "DEWA SAP Spec Builder – build scripts and tests",
   "scripts": {
-    "build": "node scripts/build-config.js && node scripts/build-single.js",
+    "build": "node scripts/build-config.js && node scripts/build-single.js && node scripts/build-reports.js",
     "test": "node --test vscode-extension-addon/test/*.test.js",
-    "test:e2e": "node scripts/build-single.js && node --test tests/e2e/*.test.js",
-    "check": "node scripts/build-config.js --check"
+    "test:e2e": "node scripts/build-single.js && node scripts/build-reports.js && node --test tests/e2e/*.test.js",
+    "check": "node scripts/build-config.js --check",
+    "build:reports": "node scripts/build-reports.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

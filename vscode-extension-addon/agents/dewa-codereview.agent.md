@@ -74,6 +74,7 @@ becomes a finding or is noted as a false positive with the reason.
 | `MOVE \|CREATE OBJECT\|CALL METHOD\|DESCRIBE TABLE\|RANGES\|CONCATENATE\|TRANSLATE .* UPPER\|OCCURS\|WITH HEADER LINE\|FORM \|PERFORM ` | obsolete syntax |
 | `sy-uname\|GET TIME STAMP\|sy-datum\|sy-uzeit` (Cloud target) | use `cl_abap_context_info` / `utclong_current( )` |
 | `BREAK-POINT\|BREAK \w\|LOG-POINT` without a checkpoint group | debug code left in |
+| `^\*Program Name\|^\*Transport Request No\|^\*& AI Development\|^\*& Change History` (first lines of the source) | DEWA program header present and complete; last Change History line matches this change |
 
 ## Step 2 – check catalogue
 
@@ -113,6 +114,12 @@ weakness, Clean Core / tier or SAP standard violation that blocks transport or u
 - Modern 7.4+ syntax (inline declarations, constructor expressions, string templates, table expressions,
   `xsdbool( )`); no obsolete syntax (see the scan); class-based exceptions `ZCX_*`; `FINAL CREATE PRIVATE` +
   interface + constructor injection; small single-purpose methods; `RETURNING` over `EXPORTING`; no magic literals.
+- **STY-HDR – DEWA program header** (dewa-abap §2.7). Report a finding if:
+  - the header is missing or incomplete: Program Name, Created date, Authors Name, Program Title, Transport Request No, Description, Calls;
+  - the **AI Development** section is missing (AI Assisted / Agent / Model / Specification / Spec Approval / Human Review);
+  - a change has no Change History line with transport, date and developer;
+  - the header contradicts the code (a *Calls* entry that is not called, a call that is not listed) or the specification (name, transaction code);
+  - *Human Review* claims a review that has not happened.
 - Texts from a message class with **EN and AR**; `@EndUserText.label` EN + AR; comments state purpose; no dead code.
 
 ### CLEAN – Clean Core / tier
@@ -165,9 +172,9 @@ A new diff needs a new `CONFIRM FIX`.
 
 ## Step 5 – review gate
 
-When no Critical finding is open, stop and ask the developer to type **`CONFIRM REVIEW`**. Only then summarise the
+When no Critical finding is open, stop and ask the developer to type **`CONFIRM REVIEW`**. After `CONFIRM REVIEW`, and only for the objects you reviewed, you may set the header's *Human Review* line to `<reviewer> - dewa-codereview / ATC <DD.MM.YYYY>`. Then add one Change History line for the fixes you applied, ending with `(AI: dewa-codereview)`. Show this as a diff and confirm it with `CONFIRM FIX`. Only then summarise the
 as-built state (objects, changes, test / ATC evidence quoted from the tools) for the Technical spec or the pull request.
-Do not invent results that were not run.
+Do not invent results that were not run. Then offer **`/dewa-build-report`** to write the build-report files of this session in the DEWA default format.
 
 ---
 _Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES | MORO |_

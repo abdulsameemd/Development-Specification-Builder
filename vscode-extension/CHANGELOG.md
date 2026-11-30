@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.38
+
+- **`/dewa-build-report`**: a new Copilot Chat command, installed with the agents. Run it at the end of a development, in the same chat. It writes the three build-report files in the DEWA default format:
+  - the dashboard: measured tokens / AIU, the model, phases, idle gaps, tool calls, efficiency, plus the JSON for the report page;
+  - the lean as-built Technical Specification;
+  - the build summary.
+
+  It uses only facts and measured numbers from the session.
+- `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer the command when the work is done.
+- The templates are in `reports/templates/`. `npm run build:reports` checks each report against them.
+
+## 1.0.37
+
+- **DEWA program header in every ABAP artefact** (dewa-abap §2.7). Every new report, include, function group / module, class, interface, behavior pool, BAdI implementation, AMDP class and test include starts with DEWA's 72-column header:
+  - Program Name, Created date, Authors Name, Functional Analyst, Program Title;
+  - Development: Transport Request No, Description, Includes, Calls, Transaction Code, Logical Database;
+  - Change History.
+  - CDS, BDEF and service definitions get the same fields in a `/* … */` block.
+  - The values come from the specification and the developer. The agent asks for name, user and transport once, never uses `sy-uname` and never invents a value.
+  - No header, no activation.
+- **AI Development section** in the header: AI Assisted, AI Agent, AI Model, Specification, Spec Approval, Human Review (`Pending` until dewa-codereview sets it after `CONFIRM REVIEW`). Change History lines written by an agent end with `(AI: <agent>)`.
+- **dewa-abap-change** adds a Change History line for every change. It updates the AI section and never rewrites the original header fields. An object without a header gets one. The header lines are part of the diff before `CONFIRM CHANGE`.
+- **dewa-codereview** checks the header (STY-HDR): a missing or incomplete header or AI section, a change without a history line, a header that does not match the code or the spec, or a review claimed but not done.
+- 2 new evals (dewa-abap header, dewa-abap-change history line).
+
 ## 1.0.36
 
 - **dewa-abap ships with the extension**, built from DEWA's own dewa-abap guardrails with every rule kept. It is installed next to the other agents; a copy you have edited is never replaced without asking.

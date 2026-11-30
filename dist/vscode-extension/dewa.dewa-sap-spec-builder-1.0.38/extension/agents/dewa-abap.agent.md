@@ -408,6 +408,75 @@ Never use `$TMP`/local objects for anything transportable. On ABAP Cloud, place 
 - Class/method headers state purpose, not restating code. No dead commented-out code (remove it).
 - Keep comments in English; user-facing text via message class / `@EndUserText.label` (EN + AR).
 
+## 2.7 DEWA program header (mandatory) — developer details + AI section
+Every new ABAP **source** artefact starts with this header: report / program, include, function group and each function module, global class (before `CLASS … DEFINITION`), interface, behavior pool, BAdI implementation class, AMDP class and the test-class include. **No header, no activation.**
+
+```abap
+*&---------------------------------------------------------------------*
+*Program Name            : <OBJECT_NAME>                               *
+*Created date            : <DD.MM.YYYY>                                *
+*Authors Name            : <Developer full name>                       *
+*Functional Analyst      : <FS author, or blank>                       *
+*Program Title           : <Short title>                               *
+*                                                                      *
+*&---------------------------------------------------------------------*
+*& Development                                                         *
+*&---------------------------------------------------------------------*
+*Transport Request No    : <TRKORR>                                    *
+*Description             : <Req ID> <purpose from the spec>            *
+*                          <continuation, wrapped at column 71>        *
+*Includes                : <includes, or None>                         *
+*Calls                   : <classes / FMs / proxies / BAdIs>           *
+*Transaction Code        : <TCODE, or None>                            *
+*Logical Database        : <LDB, or None>                              *
+*&---------------------------------------------------------------------*
+*& AI Development                                                      *
+*&---------------------------------------------------------------------*
+*AI Assisted             : Yes - GitHub Copilot                        *
+*AI Agent                : dewa-abap                                   *
+*AI Model                : <model the agent runs on, or not known>     *
+*Specification           : BUSINESS_REQUIREMENTS.md <spec ID / version>*
+*Spec Approval           : <approved by, DD.MM.YYYY / not approved>    *
+*Human Review            : Pending                                     *
+*&---------------------------------------------------------------------*
+*& Change History                                                      *
+*&---------------------------------------------------------------------*
+*I Request    I   Date   I   Developer I    Description                *
+*----------------------------------------------------------------------*
+* <TRKORR>    <DD.MM.YYYY> <DEVELOPER>  Initial version (<Req ID>)     *
+*                                            (AI: dewa-abap)           *
+* ---------------------------------------------------------------------*
+```
+
+**Layout.**
+- 72 columns. Every line starts with `*`, and a `*` closes it in column 72.
+- Labels are padded to the colon (`: ` in columns 26–27). Values start in column 28.
+- Long values wrap onto continuation lines under the value column (as for *Description* and *Calls*). Never cut a name.
+- Keep the frame lines (`*&---…*`) and the three block titles: *Development*, *AI Development*, *Change History*.
+
+**Fields — taken from the specification and the developer, never invented.**
+| Field | Value |
+|---|---|
+| Program Name | The object name exactly as in Technical Design. |
+| Created date | Today, `DD.MM.YYYY`. |
+| Authors Name | The developer's full name. Ask **once per session** if it is not known. Never use `sy-uname`, a user ID or a guess. |
+| Functional Analyst | The FS author from the specification. Else ask; if nobody is named, leave it blank. |
+| Program Title | Short title of the object (≤ 45 characters). |
+| Transport Request No | The transport the developer gives you (§1.15). Ask if it is missing. Never `$TMP`. |
+| Description | Requirement / ticket ID + purpose from the specification. Add scope notes where useful (e.g. "No bonus calculation here."). |
+| Includes · Calls | Includes used, and the classes, function modules, proxies (`ZCO_…->METHOD`), BAdIs and CDS entities the code really calls. `None` when there are none. |
+| Transaction Code · Logical Database | From Technical Design, else `None`. |
+| AI Assisted · AI Agent | `Yes - GitHub Copilot` · the agent that wrote the code (`dewa-abap`, `dewa-abap-change`, `dewa-codereview`). |
+| AI Model | The Copilot model you run on, if you know it. Else `not known`; never guess. |
+| Specification · Spec Approval | `BUSINESS_REQUIREMENTS.md` + spec ID / version · approver and date from the specification, or `not approved`. |
+| Human Review | `Pending`. Only `dewa-codereview` changes it, after `CONFIRM REVIEW`, to `<reviewer> - dewa-codereview / ATC <DD.MM.YYYY>`. Never claim a review that has not happened. |
+| Change History | First line: `<transport> <DD.MM.YYYY> <DEVELOPER> Initial version (<Req ID>)`. DEVELOPER is the developer's user name in capitals (max. 12 characters); ask for it with the author name. Lines written by an agent end with `(AI: <agent>)`. |
+
+**Other object kinds.**
+- **CDS (DDL, DCL, DDLX), BDEF and service definitions:** the same fields in a `/* … */` block above the annotations. ABAP `*` comments are not allowed there.
+- **Tables, data elements, domains, message classes and service bindings** have no source. Put the description in the short text; the transport is recorded by the system.
+- **Changes to existing objects** are made by `dewa-abap-change`. It adds a Change History line and never rewrites the original header fields.
+
 ---
 
 # 3. Self-check before hand-off (then run ATC in ADT)
@@ -435,6 +504,9 @@ Never use `$TMP`/local objects for anything transportable. On ABAP Cloud, place 
   - locks and number ranges;
   - application log.
 - [ ] Package and transport confirmed; transport **not** released (§1.15).
+- [ ] DEWA program header complete in every source artefact: developer details, *AI Development* section and the first Change History line. Nothing invented (§2.7).
+
+**When the development is done** (all artefacts built, checked and confirmed), offer the developer **`/dewa-build-report`**: it writes the dashboard, the as-built TS and the build summary of this session in the DEWA default format (Copilot Build Reports).
 
 ---
 _Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES | MORO |_
