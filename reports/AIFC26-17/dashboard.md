@@ -28,6 +28,7 @@ The rates reproduce the session total exactly (§3).
 
 | KPI | Whole session | Build only (phases 01–07) |
 |---|---:|---:|
+| Model | **claude-opus-5.5** (reasoning effort: medium) | same |
 | Model calls | **90** | 81 |
 | User-initiated requests | **4** | 2 |
 | Agent-initiated calls (tool-loop steps) | 86 | 79 |
@@ -243,6 +244,7 @@ Efficiency ratios (build only, phases 01–07):
   "project": "AIFC26-17 Bonus AI - ALV report + proxy payload",
   "session_id": "0929b329-3657-49fe-a888-0f1ac1c637cd",
   "model": "claude-opus-5.5",
+  "model_info": { "model": "claude-opus-5.5", "reasoning_effort": "medium", "assistant": "AI assistant using Copilot SDK in VS Code", "request_multiplier": 15 },
   "timezone": "GST (UTC+4)",
   "window": { "start": "2026-11-30T13:32:56+04:00", "end": "2026-11-30T15:17:51+04:00" },
   "aiu_rates_per_million": { "fresh_input": 400, "cache_read": 20, "cache_write": 500, "output": 2000 },
@@ -255,6 +257,8 @@ Efficiency ratios (build only, phases 01–07):
     "tool_calls_started": 131, "tool_calls_completed": 129, "tool_calls_failed": 4,
     "sap_objects": 3, "unit_tests_passed": 6, "unit_tests_total": 6
   },
+  "efficiency": { "aiu_per_sap_object": 275, "abap_lines": 712, "aiu_per_abap_line": 1.16, "output_tokens_per_abap_line": 108 },
+  "human_checkpoints": 5,
   "build_only": { "phases": "01-07", "calls": 81, "input_tokens": 12889731, "output_tokens": 76658, "aiu": 826.16 },
   "phases": [
     { "id": "01", "name": "Initial request", "start": "13:32:56", "end": "13:32:56", "calls": 1, "input": 32377, "output": 324, "cache_read": 0, "cache_write": 32373, "reasoning": 90, "aiu": 16.84, "model_sec": 4.2 },

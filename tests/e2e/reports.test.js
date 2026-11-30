@@ -37,6 +37,12 @@ test('AIFC26-17: cover, KPIs from the JSON, charts, the as-built TS and the buil
     assert.match(kpis, new RegExp(String(DATA.totals.calls)));
     assert.match(kpis, /91\.7 %/);
     assert.match(kpis, /6 \/ 6/);
+    const model = await p.locator('.model').innerText();
+    assert.match(model, /claude-opus-5\.5/);
+    assert.match(model, /REASONING EFFORT[\s\S]*medium/i);
+    assert.match(model, /× 15/);
+    assert.match(kpis, /275 AIU[\s\S]*1\.16 AIU per ABAP line/);
+    assert.match(kpis, /5 questions to the developer/);
     assert.strictEqual(await p.locator('svg[aria-label="AIU by phase"] rect.bar').count(), DATA.phases.length);
     assert.strictEqual(await p.locator('svg[aria-label="AIU by token type"] path.slice').count(), 4);
     assert.strictEqual(await p.locator('svg[aria-label="Context growth"] circle.pt').count(), DATA.context_growth.length);
@@ -48,10 +54,11 @@ test('AIFC26-17: cover, KPIs from the JSON, charts, the as-built TS and the buil
     await p.click('[data-tab="ts"]');
     const ts = await p.locator('.doc').innerText();
     assert.match(ts, /SAP Development Specification \(As-Built\)/);
-    assert.match(ts, /Approval & Audit Trail/);
-    assert.ok(await p.locator('.toc a').count() > 15, 'contents from the headings');
-    assert.ok(await p.locator('details.fold').count() >= 3, 'source code folded');
-    assert.match(await p.locator('details.fold').first().locator('summary').innerText(), /lines – show/);
+    assert.match(ts, /Approval & Decisions/);
+    assert.doesNotMatch(ts, /METHOD build_payload/i, 'lean TS: no source code copied in');
+    assert.ok(await p.locator('.toc a').count() >= 13, 'contents from the headings');
+    // long code blocks fold away on the page (any document)
+    assert.match(await p.evaluate(() => window.CBR.md('```abap\n' + 'x\n'.repeat(40) + '```').html), /<details class="fold">[\s\S]*lines – show/);
 
     await p.click('[data-tab="summary"]');
     assert.match(await p.locator('.doc').innerText(), /Open items/);
@@ -125,8 +132,8 @@ test('downloads: PDF (A4, manual cover, running header / page footer) and Word (
     assert.doesNotMatch(pg[0], /Page 1 of/, 'no footer on the cover');
     assert.match(pg[1], /AIFC26-17 · Technical Specification · Bonus Automation/, 'running header');
     assert.match(pg[1], /Page 2 of \d+/, 'page footer');
-    assert.match(txt, /Approval & Audit Trail/);
-    assert.match(txt, /ZCO_SI_O_N8N_AI_AGENT_OB/, 'source appendix printed');
+    assert.match(txt, /Approval & Decisions/);
+    assert.match(txt, /ZCO_SI_O_N8N_AI_AGENT_OB/, 'interface mapping printed');
     assert.doesNotMatch(txt, /lines – show/, 'code not folded in the PDF');
   }
 
@@ -141,7 +148,7 @@ test('downloads: PDF (A4, manual cover, running header / page footer) and Word (
   assert.ok(wd['word/header1.xml'] && wd['word/footer1.xml']);
   const wt = unzipStored(fs.readFileSync(f('Technical_Specification.docx')))['word/document.xml'].toString();
   assert.match(wt, /TS-HR-AIFC26-17/, 'document ID from the TS control table');
-  assert.match(wt, /17\. Approval &amp; Audit Trail/);
+  assert.match(wt, /13\. Approval &amp; Decisions/);
   assert.match(wt, />Overview</, 'intro kept');
   const wa = unzipStored(fs.readFileSync(f('Copilot_Build_Report.docx')))['word/document.xml'].toString();
   ['>Dashboard<', '>Technical Specification<', '>Build Summary<'].forEach((h) => assert.ok(wa.includes(h), h));

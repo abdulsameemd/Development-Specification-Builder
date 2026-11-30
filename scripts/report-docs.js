@@ -25,7 +25,8 @@ function dashboardMd(c, charts) {
   const d = c.dashboard.data, t = d.totals || {}, b = d.build_only || {};
   const pic = (label) => { const k = charts.indexOf(label); const cap = (CHARTS.find((x) => x[0] === label) || [])[1] || label; return k < 0 ? '' : '```image ' + k + '\n' + cap + '\n```'; };
   const out = ['# Dashboard – ' + c.id, ''];
-  out.push('## 1. Headline KPIs', '', table(['KPI', 'Value', 'Note'], [
+  const mi = d.model_info || {}, eff = d.efficiency || {};
+  out.push('## 1. Headline KPIs', '', table(['KPI', 'Value', 'Note'], [].concat(mi.model || d.model ? [['Model', mi.model || d.model, [mi.reasoning_effort ? 'reasoning effort ' + mi.reasoning_effort : '', mi.assistant || '', mi.request_multiplier != null ? 'request multiplier ' + mi.request_multiplier : ''].filter(Boolean).join(', ')]] : []).concat([
     ['Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + b.phases + ')' : '') : ''],
     ['Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user, ' + num(t.agent_calls) + ' by the agent' : ''],
     ['Input tokens', num(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : ''],
@@ -35,7 +36,9 @@ function dashboardMd(c, charts) {
     ['Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', t.wall_clock_minutes != null ? 'wall clock ' + Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : ''],
     ['Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed, ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '')]
   ].concat(t.sap_objects != null ? [['SAP objects', num(t.sap_objects), 'created']] : [])
-    .concat(t.unit_tests_total != null ? [['ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed']] : [])), '');
+    .concat(t.unit_tests_total != null ? [['ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed']] : [])
+    .concat(eff.aiu_per_sap_object != null ? [['Efficiency', num(eff.aiu_per_sap_object) + ' AIU per SAP object', eff.aiu_per_abap_line != null ? num(eff.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (eff.abap_lines ? ' (' + num(eff.abap_lines) + ' lines)' : '') : '']] : [])
+    .concat(d.human_checkpoints != null ? [['Questions to the developer', num(d.human_checkpoints), 'human-in-the-loop checkpoints']] : []))), '');
   if (d.phases || d.aiu_by_token_type) {
     out.push('## 2. Where the AIU went', '', pic('AIU by phase'), '');
     if (d.aiu_by_token_type) {

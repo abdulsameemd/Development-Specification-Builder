@@ -204,7 +204,7 @@ body.print table { table-layout: auto; font-size: 8.5pt; }
 body.print thead { display: table-header-group; }
 body.print tr { break-inside: avoid; page-break-inside: avoid; }
 body.print th { font-size: 7.5pt; padding: 1.8mm 2.2mm; white-space: normal; }
-body.print td { padding: 1.6mm 2.2mm; overflow-wrap: anywhere; }
+body.print td { padding: 1.6mm 2.2mm; overflow-wrap: break-word; }
 body.print td code, body.print th code { overflow-wrap: anywhere; }
 body.print .r { white-space: nowrap; }
 body.print pre.code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; font-size: 7.4pt; line-height: 1.35; padding: 3mm 4mm; border-radius: 6px; }
@@ -221,3 +221,15 @@ body.print .insights { grid-template-columns: 1fr 1fr; gap: 2.5mm; }
 body.print .ins { break-inside: avoid; padding: 2.5mm 3.5mm; font-size: 9pt; }
 body.print .bottom { break-inside: avoid; }
 body.print svg.chart[aria-label="AIU by token type"], body.print svg.chart[aria-label="Tool calls by group"] { max-height: 64mm; }
+
+/* model & session strip (dashboard) */
+.model { display: flex; flex-wrap: wrap; align-items: stretch; background: var(--dark); color: #E6E9EB; border-radius: 10px; margin-bottom: 12px; overflow: hidden; border: 1px solid #2B2F33; }
+.model > div { padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #2B2F33; }
+.model .mdl { background: #23301A; border-left: 0; border-right: 3px solid var(--lime); }
+.model .kl { color: var(--lime); }
+.model .mname { font-size: 18px; font-weight: 800; color: #fff; font-family: var(--mono); }
+.model .mi span:last-child { font-size: 13px; }
+body.print .model { margin-bottom: 3mm; break-inside: avoid; }
+body.print .model > div { padding: 2mm 3.5mm; }
+body.print .model .mname { font-size: 12pt; }
+body.print .model .mi span:last-child { font-size: 8.5pt; }

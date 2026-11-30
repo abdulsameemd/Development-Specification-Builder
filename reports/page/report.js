@@ -184,6 +184,7 @@
     const d = c.dashboard.data || {}, t = d.totals || {}, b = d.build_only || {};
     const out = [];
     out.push('<h2 class="sec" id="' + c.id + '-kpi"><span class="pill">01</span>Headline KPIs</h2>');
+    out.push(modelStrip(d));
     const hours = t.wall_clock_minutes != null ? Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : '–';
     out.push('<div class="kpis">' +
       kpi('Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + esc(b.phases) + ')' : '') : '', 'hero') +
@@ -193,8 +194,9 @@
       kpi('Cache hit ratio', pct(t.cache_hit_ratio), 'cache read ÷ input', t.cache_hit_ratio >= 0.8 ? 'ok' : 'warn') +
       kpi('Peak context', short(t.peak_context), 'tokens in one call') +
       kpi('Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', 'wall clock ' + hours) +
-      kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : ''), t.tool_calls_failed ? 'warn' : '') +
+      kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '') + (d.human_checkpoints != null ? '<br>' + num(d.human_checkpoints) + ' questions to the developer' : ''), t.tool_calls_failed ? 'warn' : '') +
       (t.sap_objects != null ? kpi('SAP objects', num(t.sap_objects), 'created') : '') +
+      (d.efficiency && d.efficiency.aiu_per_sap_object != null ? kpi('Efficiency', num(d.efficiency.aiu_per_sap_object) + ' AIU', 'per SAP object' + (d.efficiency.aiu_per_abap_line != null ? ' · ' + num(d.efficiency.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (d.efficiency.abap_lines ? ' (' + num(d.efficiency.abap_lines) + ' lines)' : '') : '')) : '') +
       (t.unit_tests_total != null ? kpi('ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed', t.unit_tests_passed === t.unit_tests_total ? 'ok' : 'bad') : '') +
       '</div>');
 
@@ -243,6 +245,18 @@
     const rest = md(c.dashboard.md, { skipJson: true, skipPrompt: true, skipH1: true, prefix: c.id + '-dp-' });
     out.push('<details class="datapack"><summary>Full data pack (as written by Copilot)</summary><div class="doc">' + rest.html + '</div></details>');
     return out.join('\n');
+  }
+  /* which model did the work: model_info (or the plain "model" key of older data packs) + session facts */
+  function modelStrip(d) {
+    const mi = d.model_info || {}, t = d.totals || {}, w = d.window || {};
+    const model = mi.model || d.model;
+    if (!model) return '';
+    const time = (s) => String(s || '').replace(/^\d{4}-\d{2}-\d{2}T/, '').slice(0, 5);
+    const items = [['Reasoning effort', mi.reasoning_effort], ['Assistant', mi.assistant], ['Request multiplier', mi.request_multiplier != null ? '× ' + mi.request_multiplier : ''],
+      ['Session', w.start ? String(w.start).slice(0, 10) + ' · ' + time(w.start) + '–' + time(w.end) + (d.timezone ? ' ' + String(d.timezone).replace(/\s*\(.*\)/, '') : '') : ''],
+      ['Avg. time to first token', t.avg_ttft_ms != null ? (t.avg_ttft_ms / 1000).toFixed(2) + ' s' : '']].filter((x) => x[1]);
+    return '<div class="model"><div class="mdl"><span class="kl">Model</span><span class="mname">' + esc(model) + '</span></div>' +
+      items.map((x) => '<div class="mi"><span class="kl">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>').join('') + '</div>';
   }
   function phaseIn(id, range) { const m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(range); const n = parseInt(id, 10); return m ? n >= +m[1] && n <= +m[2] : false; }
   /* idle-gap marker position: the call # of the context point at that time (or the first call of a phase "08-first") */

@@ -60,9 +60,23 @@ The build writes the same files to `dist/reports/<ID>/` and embeds them in the p
 - **Build summary:** "Write `<ID>_Build_Summary.md`: the requirement, the decisions I confirmed in chat, the scope
   (built / left out), the facts you checked in SAP, the objects created with their status, the checks run
   (syntax, activation, ABAP Unit, ATC) with real results, and the open items for me."
-- **As-built TS:** "Update the Technical Specification to the as-built version: replace assumptions with what you read
-  in SAP and built, list the deviations from the design TS, mark open items [OPEN], and add the source code as an
-  appendix."
+- **As-built TS:** "Update the Technical Specification to the as-built version. Keep it lean (no source code, no process tables, no repeated tables) and use these sections:
+  1. Requirement (one paragraph and the agreed scope rule);
+  2. Business Objective (4 bullets and an As-Is / To-Be text diagram);
+  3. Scope Delivered and Deviations (only real deviations and items not built);
+  4. Objects (existing reused, new with status, dependency tree);
+  5. Technical Design (report: selection screen and processing steps; class: one method table and the constants; messages and texts; interface);
+  6. Business Rules (implemented in ABAP);
+  7. Output (key columns, totals);
+  8. Authorization and Data Protection;
+  9. Performance and Clean Core (bullets);
+  10. Testing (ABAP Unit result, static checks, functional tests with the acceptance criterion each one proves);
+  11. Open Points;
+  12. Definition of Done;
+  13. Approval & Decisions (approvals, confirmed decisions, versions on one line, where the source code is);
+  14. Appendix A: interface field mapping, only for an interface.
+
+  Use only facts read in SAP or confirmed in chat, and mark open items [OPEN]. Example: `reports/AIFC26-17/ts-asbuilt.md`."
 - **Dashboard:** "From the local Copilot session store, write `<ID>_Token_Consumption_Dashboard.md`. Include:
   - headline KPIs;
   - consumption by phase;
@@ -72,6 +86,7 @@ The build writes the same files to `dist/reports/<ID>/` and embeds them in the p
   - tool calls by tool and by group;
   - human-in-the-loop checkpoints;
   - insights;
+  - the model used (model, reasoning effort, assistant, request multiplier) and efficiency (AIU per SAP object and per ABAP line);
   - all numbers measured, plus one machine-readable ```json block with the keys below."
 
 ## Dashboard JSON keys
@@ -80,6 +95,9 @@ Only `totals.calls` and `totals.aiu` are required. Every other key is optional: 
 
 ```text
 project, session_id, model, timezone, window { start, end }
+model_info { model, reasoning_effort, assistant, request_multiplier }      ← shown as the Model strip
+efficiency { aiu_per_sap_object, abap_lines, aiu_per_abap_line, output_tokens_per_abap_line }
+human_checkpoints
 aiu_rates_per_million { fresh_input, cache_read, cache_write, output }
 totals { calls, user_calls, agent_calls, input_tokens, cache_read, cache_write, fresh_input, output_tokens,
          reasoning_tokens, aiu, cache_hit_ratio, peak_context, model_seconds, wall_clock_minutes, avg_ttft_ms,
