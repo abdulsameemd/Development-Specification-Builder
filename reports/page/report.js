@@ -31,7 +31,11 @@
   function cells(line) { return line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim()); }
   function md(src, opts) {
     opts = opts || {};
-    const lines = String(src || '').replace(/\r/g, '').split('\n');
+    let lines = String(src || '').replace(/\r/g, '').split('\n');
+    if (opts.dropContents) { // a plain "Contents" list written by Copilot: the page / PDF has its own contents
+      const c = lines.findIndex((l) => /^\s*(\*\*)?contents(\*\*)?\s*:?\s*$/i.test(l));
+      if (c >= 0) { let e = c + 1; while (e < lines.length && !/^##\s/.test(lines[e])) e++; lines = lines.slice(0, c).concat(lines.slice(e)); }
+    }
     const out = [], toc = [];
     let i = 0;
     const isBlock = (l) => /^(#{1,6}\s|```|\||>|\s*([-*]|\d+\.)\s|---\s*$)/.test(l);
@@ -44,7 +48,7 @@
         i++;
         if (opts.skipJson && lang === 'json') continue;
         const pre = '<pre class="code"><code>' + esc(buf.join('\n')) + '</code></pre>';
-        out.push(buf.length > 30 ? '<details class="fold"><summary>' + (lang ? esc(lang.toUpperCase()) + ' · ' : '') + buf.length + ' lines – show</summary>' + pre + '</details>' : pre);
+        out.push(buf.length > 30 && !opts.print ? '<details class="fold"><summary>' + (lang ? esc(lang.toUpperCase()) + ' · ' : '') + buf.length + ' lines – show</summary>' + pre + '</details>' : pre);
       } else if (/^#{1,6}\s/.test(l)) {
         const lvl = /^#+/.exec(l)[0].length, text = l.replace(/^#+\s+/, '');
         const id = (opts.prefix || '') + slug(text);
@@ -176,7 +180,7 @@
   function kpi(label, value, sub, tone) { return '<div class="kpi' + (tone ? ' ' + tone : '') + '"><span class="kl">' + esc(label) + '</span><span class="kv">' + value + '</span>' + (sub ? '<span class="ks">' + sub + '</span>' : '') + '</div>'; }
   function card(title, body, cls) { return '<section class="card' + (cls ? ' ' + cls : '') + '"><h3 class="ct">' + esc(title) + '</h3>' + body + '</section>'; }
 
-  function dashboardHtml(c) {
+  function dashboardHtml(c, print) {
     const d = c.dashboard.data || {}, t = d.totals || {}, b = d.build_only || {};
     const out = [];
     out.push('<h2 class="sec" id="' + c.id + '-kpi"><span class="pill">01</span>Headline KPIs</h2>');
@@ -235,6 +239,7 @@
       out.push('<h2 class="sec"><span class="pill">06</span>Insights</h2><div class="insights">' + d.insights.map((x, k) => '<div class="ins"><span class="in">' + (k + 1) + '</span><p>' + inline(x) + '</p></div>').join('') + '</div>');
       out.push('<div class="bottom"><h4>BOTTOM LINE</h4><p>' + bottomLine(d) + '</p></div>');
     }
+    if (print) return out.join('\n');
     const rest = md(c.dashboard.md, { skipJson: true, skipPrompt: true, skipH1: true, prefix: c.id + '-dp-' });
     out.push('<details class="datapack"><summary>Full data pack (as written by Copilot)</summary><div class="doc">' + rest.html + '</div></details>');
     return out.join('\n');
@@ -266,11 +271,67 @@
   let cur = null, tab = 'dashboard';
 
   function docHtml(c, key) {
-    const r = md(c[key], { prefix: c.id + '-' + key + '-' });
+    const r = md(c[key], { prefix: c.id + '-' + key + '-', dropContents: true });
     const toc = r.toc.length > 3 ? '<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li><a href="#' + x.id + '">' + inline(x.text) + '</a></li>').join('') + '</ol></nav>' : '';
     return '<div class="docwrap">' + toc + '<article class="doc">' + r.html + '</article></div>';
   }
   function tabsOf(c) { return TABS.filter((x) => x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
+
+  /* ---------------------------------------------------------------- downloads (built by scripts/build-reports.js) */
+  const FILES = window.CBR_FILES || {};
+  const DOC_FILE = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report' };
+  const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'All documents' };
+  function fileName(id, doc, fmt) { return id + '_' + DOC_FILE[doc] + '.' + fmt; }
+  function dlBar(c, doc) {
+    const f = FILES[c.id];
+    if (!f) return '<div class="dl off">Downloads are not built yet – run <code>npm run build:reports</code> (needs Playwright with Chromium).</div>';
+    const btn = (d, fmt) => f[d] && f[d][fmt] ? '<button type="button" class="dlb ' + fmt + '" data-dl="' + d + '|' + fmt + '" title="' + esc(fileName(c.id, d, fmt)) + '">' + (fmt === 'pdf' ? 'PDF' : 'Word') + '</button>' : '';
+    return '<div class="dl"><span class="dll">Download</span><span class="dlg"><b>' + esc(DOC_LABEL[doc]) + '</b>' + btn(doc, 'pdf') + btn(doc, 'docx') + '</span>' +
+      '<span class="dlg"><b>All documents</b>' + btn('all', 'pdf') + btn('all', 'docx') + '</span></div>';
+  }
+  function download(id, doc, fmt) {
+    const b64 = FILES[id] && FILES[id][doc] && FILES[id][doc][fmt];
+    if (!b64) return;
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    const type = fmt === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const url = URL.createObjectURL(new Blob([bytes], { type: type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName(id, doc, fmt);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  /* print layout for the PDF files: manual cover page, then the chosen documents, each from a new page */
+  function printDoc(id, docs) {
+    const c = CASES.find((x) => x.id === id);
+    const m = c.meta;
+    const list = docs.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]);
+    const name = list.length > 1 ? 'Copilot Build Report' : DOC_LABEL[list[0]];
+    const cover = '<section class="pcover"><div class="pc-in">' +
+      '<div class="cover-top"><div class="brand"><img src="' + esc(document.querySelector('.brand img').getAttribute('src')) + '" alt="MORO"><span>A DIGITAL DEWA COMPANY</span></div><span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span></div>' +
+      '<div class="pc-mid"><p class="eyebrow"><i></i>SAP TECHNICAL SERVICES</p><h1>' + esc(name.split(' ').slice(0, -1).join(' ') || name) + ' <span>' + esc(name.split(' ').length > 1 ? name.split(' ').slice(-1)[0] : '') + '</span></h1>' +
+      '<p class="cover-case"><span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title) + '</p>' +
+      '<p class="lead">' + (list.length > 1 ? 'Dashboard (tokens and AIU), the as-built Technical Specification and the build summary of an application built with GitHub Copilot and the DEWA agents.' : { dashboard: 'Token and AIU consumption of the Copilot build: phases, token types, context growth, tool calls and insights.', ts: 'The as-built Technical Specification: what is implemented and active in SAP.', summary: 'Decisions, scope, SAP facts, objects, checks and open items of the Copilot build.' }[list[0]]) + '</p>' +
+      '<div class="chips">' + (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '') + '</div></div>' +
+      '<div class="cover-panel">' + [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('') + '</div>' +
+      '<div class="pc-foot"><span>MORO HUB <i></i> Digital DEWA <i></i> SAP Centre of Excellence</span><span>' + esc(m.date || '') + '</span></div></div></section>';
+    const parts = list.map((d, k) => {
+      const head = '<header class="pdoc-head"><span class="pill">' + String(k + 1).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>' + esc(DOC_LABEL[d]) + '</h1></div></header>';
+      if (d === 'dashboard') return '<section class="pdoc pdash">' + head + dashboardHtml(c, true) + '</section>';
+      const r = md(c[d], { prefix: c.id + '-' + d + '-', print: true, dropContents: true });
+      const toc = r.toc.length > 3 ? '<nav class="ptoc"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li>' + inline(x.text) + '</li>').join('') + '</ol></nav>' : '';
+      return '<section class="pdoc">' + head + toc + '<article class="doc">' + r.html + '</article></section>';
+    });
+    document.body.className = 'print';
+    document.body.innerHTML = cover + parts.join('');
+    const runHead = c.id + ' · ' + name + ' · ' + m.title;
+    const st = document.createElement('style');
+    st.textContent = '@page { size: A4; margin: 17mm 15mm 18mm; @top-left { content: ' + JSON.stringify(runHead) + '; font: 8pt var(--font, sans-serif); color: #6F6F6F; } @bottom-left { content: "MORO HUB · Digital DEWA · SAP Centre of Excellence"; font-size: 8pt; color: #8B9298; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #6F6F6F; } }' +
+      '@page :first { margin: 0; @top-left { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }';
+    document.head.appendChild(st);
+    return { name: name, docs: list };
+  }
 
   function render() {
     const c = cur;
@@ -282,7 +343,7 @@
     $('#cover-chips').innerHTML = (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '');
     $('#cover-panel').innerHTML = [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('');
     $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
-    $('#main').innerHTML = '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
+    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
     document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report';
   }
   function select(id) { cur = CASES.find((x) => x.id === id) || CASES[0] || null; render(); }
@@ -290,8 +351,10 @@
   document.addEventListener('click', (e) => {
     const cb = e.target.closest('[data-case]'); if (cb) { select(cb.dataset.case); window.scrollTo(0, 0); return; }
     const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); $('#tabs').scrollIntoView({ block: 'start' }); return; }
+    const dl = e.target.closest('[data-dl]'); if (dl && cur) { const v = dl.dataset.dl.split('|'); download(cur.id, v[0], v[1]); return; }
     if (e.target.closest('[data-action="print"]')) window.print();
   });
-  window.CBR = { md: md, select: select, cases: CASES };
+  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName };
+  if (/[?&]print=/.test(location.search)) return; // the PDF build calls printDoc itself
   select((location.hash.match(/case=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/case=([^&]+)/)[1]) : (CASES[0] && CASES[0].id));
 })();

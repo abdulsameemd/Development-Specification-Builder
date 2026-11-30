@@ -15,6 +15,30 @@ agents. Each application has three tabs:
 The page looks like the *DEWA ABAP Agent User Manual*. It needs no internet: charts are inline SVG and everything is
 in the one file. You can e-mail it, put it on a share, or print it to PDF (*Print / PDF*).
 
+## Downloads (PDF and Word)
+
+Every document of every application can be downloaded from the page as **PDF** or **Word**, one document at a time or all three together:
+
+| Document | PDF | Word |
+|---|---|---|
+| Dashboard | `<ID>_Dashboard.pdf` | `<ID>_Dashboard.docx` |
+| Technical Specification | `<ID>_Technical_Specification.pdf` | `<ID>_Technical_Specification.docx` |
+| Build Summary | `<ID>_Build_Summary.pdf` | `<ID>_Build_Summary.docx` |
+| All documents | `<ID>_Copilot_Build_Report.pdf` | `<ID>_Copilot_Build_Report.docx` |
+
+- **PDF** follows the manual's layout:
+  - A4, with the dark MORO cover as page 1;
+  - section pills and green table headers;
+  - a running header (`<ID> · document · title`) and the footer "MORO HUB · Digital DEWA · SAP Centre of Excellence" / "Page X of Y";
+  - code wraps instead of being cut off; source appendices are printed in full.
+- **Word** uses the DEWA Word format of the Spec Builder:
+  - a title page with Document ID / Version / Status / Module / Author / Date, and a table of contents;
+  - a header and a "Page X of Y" footer;
+  - green table headers;
+  - the dashboard charts as pictures.
+
+The build writes the same files to `dist/reports/<ID>/` and embeds them in the page. The build makes them with Playwright, so on a new machine run `npm install` and `npx playwright install chromium` once. Without Playwright the page is built without downloads, and the page says so. `npm run build:reports -- --no-files` skips them on purpose.
+
 ## Add an application
 
 1. Create a folder `reports/<ID>/`, e.g. `reports/AIFC26-17/`.

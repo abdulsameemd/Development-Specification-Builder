@@ -155,3 +155,69 @@ details.datapack .doc { padding: 0 16px 10px; }
   h2.sec { page-break-after: avoid; }
   .card, .kpi, .tw, .ins { page-break-inside: avoid; }
 }
+
+/* download bar */
+.dl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--lime); border-radius: 0 10px 10px 0; padding: 9px 14px; margin: 14px 0 4px; }
+.dl.off { color: var(--muted); font-size: 13px; border-left-color: var(--amber); }
+.dll { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--lime-d); }
+.dlg { display: inline-flex; align-items: center; gap: 6px; }
+.dlg b { margin-right: 2px; font-size: 13px; }
+.dlb { font: inherit; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 4px 11px; cursor: pointer; border: 1px solid; }
+.dlb.pdf { background: #FBEAEC; color: var(--red); border-color: #E9B7BE; }
+.dlb.docx { background: #E6F0F8; color: #1F5F8F; border-color: #B5D0E6; }
+.dlb:hover { filter: brightness(.95); }
+
+/* ===================================================== print layout for the PDF files (body.print) */
+body.print { background: #fff; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.print .pcover { height: 297mm; width: 210mm; background: var(--dark); color: #fff; position: relative; overflow: hidden; border-left: 7mm solid var(--lime); page-break-after: always; break-after: page; }
+body.print .pcover::before { content: ""; position: absolute; right: -60mm; top: -40mm; width: 150mm; height: 160mm; background: #1A1F17; border-radius: 30mm; transform: rotate(35deg); }
+body.print .pcover::after { content: ""; position: absolute; right: 22mm; top: 22mm; width: 42mm; height: 42mm; border: 1px solid #3B4236; border-radius: 50%; }
+body.print .pc-in { position: relative; z-index: 1; height: 100%; padding: 16mm 16mm 12mm 14mm; display: flex; flex-direction: column; }
+body.print .pc-mid { margin-top: auto; margin-bottom: 14mm; }
+body.print .pcover h1 { font-size: 34pt; line-height: 1.05; margin: 0 0 4mm; font-weight: 800; }
+body.print .pcover h1 span { color: var(--lime); }
+body.print .pcover .lead { color: #C6CBD0; font-size: 11pt; }
+body.print .pcover .cover-case { font-size: 13pt; margin: 6mm 0 4mm; }
+body.print .pcover .cover-panel { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+body.print .pc-foot { display: flex; justify-content: space-between; color: #8B9298; font-size: 8.5pt; border-top: 1px solid #2B2F33; margin-top: 8mm; padding-top: 3mm; }
+body.print .pc-foot span:first-child { display: inline-flex; gap: 6px; align-items: center; }
+body.print .pc-foot i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
+body.print .pdoc { break-before: page; }
+body.print .pcover + .pdoc { break-before: auto; }
+body.print .pdoc-head { display: flex; align-items: center; gap: 4mm; border-bottom: 2px solid var(--line); padding-bottom: 3mm; margin-bottom: 5mm; position: relative; }
+body.print .pdoc-head::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 18mm; height: 3px; background: var(--lime); }
+body.print .pdoc-head .pill { font-size: 14pt; padding: 2mm 3mm; }
+body.print .pdoc-head p { margin: 0; color: var(--muted); font-size: 9pt; letter-spacing: .04em; }
+body.print .pdoc-head h1 { margin: 0; font-size: 21pt; }
+body.print .ptoc { border: 1px solid var(--line); border-radius: 8px; padding: 3mm 5mm; margin-bottom: 6mm; break-inside: avoid; }
+body.print .ptoc h4 { margin: 0 0 2mm; font-size: 8pt; letter-spacing: .14em; color: var(--lime-d); text-transform: uppercase; }
+body.print .ptoc ol { margin: 0; padding-left: 0; list-style: none; columns: 2; column-gap: 10mm; font-size: 9pt; }
+body.print .ptoc li { padding: .6mm 0; break-inside: avoid; }
+body.print h2.sec { font-size: 15pt; margin: 7mm 0 3.5mm; break-after: avoid; page-break-after: avoid; }
+body.print .pill { font-size: 10pt; padding: 1mm 2.2mm; min-width: 9mm; }
+body.print .doc h3, body.print .ct { font-size: 9pt; margin: 5mm 0 2mm; break-after: avoid; }
+body.print .doc h4 { font-size: 10.5pt; break-after: avoid; }
+body.print .doc h1 { font-size: 16pt; }
+body.print p, body.print li { orphans: 3; widows: 3; }
+body.print .tw { overflow: visible; border-radius: 6px; margin: 2mm 0 4mm; }
+body.print table { table-layout: auto; font-size: 8.5pt; }
+body.print thead { display: table-header-group; }
+body.print tr { break-inside: avoid; page-break-inside: avoid; }
+body.print th { font-size: 7.5pt; padding: 1.8mm 2.2mm; white-space: normal; }
+body.print td { padding: 1.6mm 2.2mm; overflow-wrap: anywhere; }
+body.print td code, body.print th code { overflow-wrap: anywhere; }
+body.print .r { white-space: nowrap; }
+body.print pre.code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; font-size: 7.4pt; line-height: 1.35; padding: 3mm 4mm; border-radius: 6px; }
+body.print .callout { break-inside: avoid; }
+body.print .kpis { grid-template-columns: repeat(5, 1fr); gap: 2.5mm; }
+body.print .kpi { padding: 2.5mm 3mm; break-inside: avoid; }
+body.print .kv { font-size: 15pt; }
+body.print .kl { font-size: 6.5pt; }
+body.print .ks { font-size: 7.5pt; }
+body.print .grid2, body.print .grid2.tools { grid-template-columns: 1fr; gap: 3mm; }
+body.print .card { break-inside: avoid; padding: 1mm 4mm 3mm; }
+body.print .card .chart { max-height: 92mm; width: auto; max-width: 100%; margin: 0 auto; }
+body.print .insights { grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+body.print .ins { break-inside: avoid; padding: 2.5mm 3.5mm; font-size: 9pt; }
+body.print .bottom { break-inside: avoid; }
+body.print svg.chart[aria-label="AIU by token type"], body.print svg.chart[aria-label="Tool calls by group"] { max-height: 64mm; }

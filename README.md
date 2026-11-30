@@ -42,6 +42,8 @@ changed. After one run of the script, a plain `git pull` on `main` works as well
 
 It is styled like the DEWA ABAP Agent User Manual. The first application is AIFC26-17 (Bonus AI ALV report).
 
+Every document can be downloaded as **PDF** or **Word**, separately or all together, in the manual / DEWA Word layout. The same files are written to `dist/reports/<ID>/`.
+
 To add an application, put its `dashboard.md`, `ts-asbuilt.md` and `build-summary.md` in `reports/<ID>/` and run `npm run build:reports`. See [`reports/README.md`](reports/README.md).
 
 ## Functional specifications
