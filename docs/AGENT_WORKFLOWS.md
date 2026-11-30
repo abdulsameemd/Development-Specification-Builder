@@ -69,6 +69,12 @@ The Spec Builder extension ships and installs `dewa-abap` (agent file `vscode-ex
 - **§1.13 security:** `cl_abap_dyn_prg` / whitelists, authorizations, no secrets or personal data.
 - **§1.14 robustness and performance:** message class EN/AR, `FOR ALL ENTRIES` empty check, application log, locks, number ranges, background jobs.
 - **§1.15 transports:** never released by the agent.
+- **§2.7 DEWA program header (mandatory):**
+  - developer details, transport, description, calls;
+  - an **AI Development** section: agent, model, specification, approval, human review;
+  - the Change History, in every source artefact.
+
+  dewa-abap-change adds a history line per change, and dewa-codereview checks the header (STY-HDR).
 
 ### Build Flow
 

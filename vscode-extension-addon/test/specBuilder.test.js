@@ -335,7 +335,7 @@ test('the dewa-abap-change agent file: front matter, ADT tools only, the confirm
   assert.ok(fm, 'front matter');
   assert.match(fm[1], /^description: .*EXISTING custom ABAP/m);
   assert.match(fm[1], /^tools: \['adt-mcp-server\/\*'\]$/m);
-  for (const rule of [/DEWA-ABAP-CHANGE v1/, /Existing Objects to Change/, /Never modify SAP standard objects/, /starts? with \*\*STOP\*\*/, /\*\*`CONFIRM CHANGE`\*\*/, /where-used/, /backward compatible/, /release or import\s+transports/, /how to revert/]) assert.match(md, rule);
+  for (const rule of [/DEWA-ABAP-CHANGE v1/, /Existing Objects to Change/, /Never modify SAP standard objects/, /starts? with \*\*STOP\*\*/, /\*\*`CONFIRM CHANGE`\*\*/, /where-used/, /backward compatible/, /release or import\s+transports/, /how to revert/, /DEWA program header \/ change history/, /\(AI: dewa-abap-change\)/, /Never rewrite the original header fields/]) assert.match(md, rule);
 });
 
 test('the dewa-abap agent file: the user\'s guardrails + the Spec Builder hand-off contract and DEWA standards', () => {
@@ -347,7 +347,10 @@ test('the dewa-abap agent file: the user\'s guardrails + the Spec Builder hand-o
   for (const rule of [/BUSINESS_REQUIREMENTS\.md/, /\*\*STOP\.\*\*/, /`\[TO BE CONFIRMED\]`/, /\*\*dewa-abap-change\*\*/, /\*\*dewa-fiori\*\*/,
     /Names and types exactly as in Technical Design/, /`CONFIRM ARTEFACT`/, /RAP Implementation Blueprint/, /FOR BEHAVIOR OF/, /After \*\*3\*\* unsuccessful rounds/,
     /Classic Report \(On-Prem only\)/, /BAPIRET2/, /CL_SALV_TABLE/, /cl_abap_dyn_prg/, /AUTHORITY-CHECK/, /\*\*EN and AR\*\* texts/, /FOR ALL ENTRIES` only after checking/,
-    /cl_bali_log/, /cl_numberrange_runtime/, /\*\*Never release\*\* a transport/, /define view entity/, /strict \( 2 \)/, /#B00020/]) assert.match(md, rule);
+    /cl_bali_log/, /cl_numberrange_runtime/, /## 2\.7 DEWA program header \(mandatory\)/, /\*Program Name {12}: <OBJECT_NAME>/, /\*Transport Request No {4}: /, /\*& AI Development/, /\*AI Model {16}: /, /\*Human Review {12}: Pending/, /\*& Change History/, /No header, no activation/, /Never use `sy-uname`/, /\(AI: <agent>\)/, /\*\*Never release\*\* a transport/, /define view entity/, /strict \( 2 \)/, /#B00020/]) assert.match(md, rule);
+  // every line of the header template is 72 columns, closed by * in column 72
+  const tpl = /```abap\n(\*&-[\s\S]*?)\n```/.exec(md)[1].split('\n');
+  assert.ok(tpl.length > 25 && tpl.every((l) => l.length === 72 && l[0] === '*' && l[71] === '*'), 'header template 72 columns');
   assert.match(md, /_Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES \| MORO \|_\s*$/);
 });
 
@@ -359,7 +362,7 @@ test('the dewa-codereview agent file: ADT tools, read-only review, evidence, sec
   assert.match(fm[1], /^tools: \[read, search, edit, todo, "adt-mcp-server\/\*"\]$/m);
   for (const rule of [/DEWA-CODEREVIEW v1/, /never change an object during the review/, /Evidence or it is not a finding/, /\*\*Security findings are never auto-fixed\.\*\*/,
     /\*\*`CONFIRM FIX`\*\*/, /\*\*`CONFIRM REVIEW`\*\*/, /ATC/, /run_unit_tests/, /where-used/, /cl_abap_dyn_prg/, /SEC-INJ/, /PERF-DB/, /STY/, /CLEAN/, /RAP/, /SPEC – against the Technical spec/,
-    /never release or import a transport/, /SAP standard/, /\*\*EN and AR\*\*/, /not run/]) assert.match(md, rule);
+    /never release or import a transport/, /SAP standard/, /STY-HDR – DEWA program header/, /\(AI: dewa-codereview\)/, /\*\*EN and AR\*\*/, /not run/]) assert.match(md, rule);
 });
 
 test('the panel accepts the dewa-abap-change agent for Copilot Chat', async () => {

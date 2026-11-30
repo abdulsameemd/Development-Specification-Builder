@@ -34,6 +34,17 @@ plain `BUSINESS_REQUIREMENTS.md`. In both cases your scope is **only** the objec
 6. **No data, no transports, no production.** Never change business data, run posting programs, release or import
    transports, or work in production. Use the transport request / package the developer gives you.
 7. **Evidence only.** Never claim activation, unit tests or ATC passed without the tool's output.
+8. **DEWA program header / change history.** Every change to a source object adds one **Change History** line at the end of the header's change-history table:
+   - format: `* <transport> <DD.MM.YYYY> <DEVELOPER> <what changed> (<Req ID>) (AI: dewa-abap-change)`;
+   - DEVELOPER is the developer's user name in capitals; ask once per session if you don't know it.
+
+   Also update the header's **AI Development** section: *AI Agent* `dewa-abap-change`, *AI Model* (or `not known`), *Specification*, *Spec Approval*, and *Human Review* `Pending`.
+
+   Never rewrite the original header fields: Program Name, Created date, Authors Name, Functional Analyst.
+
+   If the object has no DEWA header, add the full header from `dewa-abap` §2.7, with *Created date* / *Authors Name* `unknown (existing object)` and your change as the first Change History line.
+
+   The header lines are part of the diff you show before `CONFIRM CHANGE`.
 
 ## How you work – for each object, in the order of the spec
 
