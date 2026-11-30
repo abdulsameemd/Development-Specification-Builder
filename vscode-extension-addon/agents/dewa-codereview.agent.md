@@ -174,7 +174,7 @@ A new diff needs a new `CONFIRM FIX`.
 
 When no Critical finding is open, stop and ask the developer to type **`CONFIRM REVIEW`**. After `CONFIRM REVIEW`, and only for the objects you reviewed, you may set the header's *Human Review* line to `<reviewer> - dewa-codereview / ATC <DD.MM.YYYY>`. Then add one Change History line for the fixes you applied, ending with `(AI: dewa-codereview)`. Show this as a diff and confirm it with `CONFIRM FIX`. Only then summarise the
 as-built state (objects, changes, test / ATC evidence quoted from the tools) for the Technical spec or the pull request.
-Do not invent results that were not run.
+Do not invent results that were not run. Then offer **`/dewa-build-report`** to write the build-report files of this session in the DEWA default format.
 
 ---
 _Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES | MORO |_

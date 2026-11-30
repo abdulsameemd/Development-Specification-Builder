@@ -309,7 +309,7 @@ Efficiency ratios (build only, phases 01–07):
 
 ---
 
-## 10. Suggested dashboard insights panel
+## 10. Insights
 
 1. **Mostly cache hits:** 91.7 % of input came from the cache, so the large context (up to 227k tokens) stayed cheap to re-read.
 2. **Pauses cost the most:** about 47 % of the AIU came from refilling the cache after pauses (waiting for answers, the SAP outage, new chat messages). Batching questions and keeping the SAP connection stable would cut this most.

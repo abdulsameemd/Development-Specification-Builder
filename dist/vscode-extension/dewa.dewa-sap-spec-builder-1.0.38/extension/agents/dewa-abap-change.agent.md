@@ -70,4 +70,5 @@ plain `BUSINESS_REQUIREMENTS.md`. In both cases your scope is **only** the objec
    `CONFIRM CHANGE` before you start the next object.
 
 When all objects of the spec are done, give a final list: object, change, transport, activation / unit / ATC result,
-open points.
+open points. Then offer **`/dewa-build-report`** (dashboard, as-built TS and build summary of this session in the DEWA
+default format).

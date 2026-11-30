@@ -506,5 +506,7 @@ Every new ABAP **source** artefact starts with this header: report / program, in
 - [ ] Package and transport confirmed; transport **not** released (§1.15).
 - [ ] DEWA program header complete in every source artefact: developer details, *AI Development* section and the first Change History line. Nothing invented (§2.7).
 
+**When the development is done** (all artefacts built, checked and confirmed), offer the developer **`/dewa-build-report`**: it writes the dashboard, the as-built TS and the build summary of this session in the DEWA default format (Copilot Build Reports).
+
 ---
 _Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES | MORO |_

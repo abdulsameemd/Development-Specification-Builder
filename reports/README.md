@@ -39,55 +39,30 @@ Every document of every application can be downloaded from the page as **PDF** o
 
 The build writes the same files to `dist/reports/<ID>/` and embeds them in the page. The build makes them with Playwright, so on a new machine run `npm install` and `npx playwright install chromium` once. Without Playwright the page is built without downloads, and the page says so. `npm run build:reports -- --no-files` skips them on purpose.
 
-## Add an application
+## Add an application (default format)
 
-1. Create a folder `reports/<ID>/`, e.g. `reports/AIFC26-17/`.
-2. Put the three files Copilot wrote at the end of the build into it:
+After every development, the three files always have the same **default format**. The templates are in
+[`reports/templates/`](templates/):
 
-   | File | What |
-   |---|---|
-   | `dashboard.md` | Token / AIU data pack, with **one ```json block** (keys below) |
-   | `ts-asbuilt.md` | The as-built Technical Specification |
-   | `build-summary.md` | The build summary |
-   | `report.json` *(optional)* | `{ "title", "module", "date", "developer", "system", "status", "chips": [] }` for the cover |
+| File | Template | What it holds |
+|---|---|---|
+| `dashboard.md` | [`dashboard.template.md`](templates/dashboard.template.md) | Measured tokens / AIU, the model, phases, idle gaps, tool calls, checkpoints, efficiency, and the JSON the page reads |
+| `ts-asbuilt.md` | [`ts-asbuilt.template.md`](templates/ts-asbuilt.template.md) | The lean as-built TS: 13 sections, plus Appendix A for an interface. No source code and no process tables |
+| `build-summary.md` | [`build-summary.template.md`](templates/build-summary.template.md) | Requirement, confirmed decisions, scope, SAP facts, objects, checks, open items |
 
-   A file can be missing: without `dashboard.md` the application shows only its documents.
-3. Run `npm run build:reports` (also part of `npm run build`). The build stops with a clear message when the
-   dashboard JSON is missing or invalid.
+1. At the end of the development, **in the same Copilot chat**, type **`/dewa-build-report`**.
+   - The extension installs this command (`dewa-build-report.prompt.md`) next to the agents.
+   - `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it when they finish.
+   - Copilot writes `<ID>_Token_Consumption_Dashboard.md`, `<ID>_TS_AsBuilt.md` and `<ID>_Build_Summary.md` in the
+     template format, using only facts and measured numbers from that session.
+2. Copy them into `reports/<ID>/` as `dashboard.md`, `ts-asbuilt.md` and `build-summary.md`. You can add a
+   `report.json` for the cover: `{ "title", "module", "date", "developer", "system", "status", "chips": [] }`.
+3. Run `npm run build:reports`. This builds the page and the PDF / Word downloads, and checks the format: a missing
+   or renamed section is printed as `format: reports/<ID>/ts-asbuilt.md: missing "## 10. Testing"`. Use `--strict`
+   to make that an error.
 
-## Prompts to give Copilot at the end of a build
-
-- **Build summary:** "Write `<ID>_Build_Summary.md`: the requirement, the decisions I confirmed in chat, the scope
-  (built / left out), the facts you checked in SAP, the objects created with their status, the checks run
-  (syntax, activation, ABAP Unit, ATC) with real results, and the open items for me."
-- **As-built TS:** "Update the Technical Specification to the as-built version. Keep it lean (no source code, no process tables, no repeated tables) and use these sections:
-  1. Requirement (one paragraph and the agreed scope rule);
-  2. Business Objective (4 bullets and an As-Is / To-Be text diagram);
-  3. Scope Delivered and Deviations (only real deviations and items not built);
-  4. Objects (existing reused, new with status, dependency tree);
-  5. Technical Design (report: selection screen and processing steps; class: one method table and the constants; messages and texts; interface);
-  6. Business Rules (implemented in ABAP);
-  7. Output (key columns, totals);
-  8. Authorization and Data Protection;
-  9. Performance and Clean Core (bullets);
-  10. Testing (ABAP Unit result, static checks, functional tests with the acceptance criterion each one proves);
-  11. Open Points;
-  12. Definition of Done;
-  13. Approval & Decisions (approvals, confirmed decisions, versions on one line, where the source code is);
-  14. Appendix A: interface field mapping, only for an interface.
-
-  Use only facts read in SAP or confirmed in chat, and mark open items [OPEN]. Example: `reports/AIFC26-17/ts-asbuilt.md`."
-- **Dashboard:** "From the local Copilot session store, write `<ID>_Token_Consumption_Dashboard.md`. Include:
-  - headline KPIs;
-  - consumption by phase;
-  - AIU by token type;
-  - cache re-writes after idle gaps;
-  - context growth;
-  - tool calls by tool and by group;
-  - human-in-the-loop checkpoints;
-  - insights;
-  - the model used (model, reasoning effort, assistant, request multiplier) and efficiency (AIU per SAP object and per ABAP line);
-  - all numbers measured, plus one machine-readable ```json block with the keys below."
+To change the format, edit the templates and run `node scripts/build-reports.js --prompt`. That regenerates the
+command, and a test fails if you forget.
 
 ## Dashboard JSON keys
 

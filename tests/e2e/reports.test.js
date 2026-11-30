@@ -186,3 +186,20 @@ test('js/docx.js: ```image N becomes a picture and \\pagebreak a page break; the
   assert.match(plain, /w:fill="E6F4CF"/, 'builder table header colour unchanged');
   assert.doesNotMatch(plain, /w:drawing/);
 });
+
+test('default format: AIFC26-17 follows the templates; a missing section is reported, and fails with strict', async () => {
+  assert.deepStrictEqual(reports.formatCheck(ROOT, reports.loadAll(ROOT)), []);
+  assert.strictEqual(reports.headingKey('## 4. Facts checked in SBE (these replace …)'), '4 facts');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-fmt-'));
+  fs.mkdirSync(path.join(root, 'assets'));
+  fs.copyFileSync(path.join(ROOT, 'assets/morohub-logo.png'), path.join(root, 'assets/morohub-logo.png'));
+  fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'reports/templates'), path.join(root, 'reports/templates'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'reports/X-1'));
+  fs.writeFileSync(path.join(root, 'reports/X-1/ts-asbuilt.md'), fs.readFileSync(path.join(ROOT, 'reports/AIFC26-17/ts-asbuilt.md'), 'utf8').replace(/^## 10\. Testing$/m, '## 10. Checks'));
+  const msgs = [];
+  const r = await reports.buildAll(root, path.join(root, 'out.html'), { noFiles: true, log: (m) => msgs.push(m) });
+  assert.deepStrictEqual(r.warnings, ['reports/X-1/ts-asbuilt.md: missing "## 10. Testing"']);
+  assert.ok(msgs.some((m) => /format: .*missing "## 10\. Testing"/.test(m)));
+  await assert.rejects(reports.buildAll(root, path.join(root, 'out.html'), { noFiles: true, strict: true }), /1 format problem/);
+});

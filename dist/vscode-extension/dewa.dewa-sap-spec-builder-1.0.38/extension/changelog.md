@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.38
+
+- **`/dewa-build-report`**: a new Copilot Chat command, installed with the agents. Run it at the end of a development, in the same chat. It writes the three build-report files in the DEWA default format:
+  - the dashboard: measured tokens / AIU, the model, phases, idle gaps, tool calls, efficiency, plus the JSON for the report page;
+  - the lean as-built Technical Specification;
+  - the build summary.
+
+  It uses only facts and measured numbers from the session.
+- `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer the command when the work is done.
+- The templates are in `reports/templates/`. `npm run build:reports` checks each report against them.
+
 ## 1.0.37
 
 - **DEWA program header in every ABAP artefact** (dewa-abap §2.7). Every new report, include, function group / module, class, interface, behavior pool, BAdI implementation, AMDP class and test include starts with DEWA's 72-column header:

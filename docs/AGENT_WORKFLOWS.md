@@ -271,6 +271,17 @@ The agent must not attempt to create report files inside the ADT virtual workspa
 - **Security:** findings are report-only and never auto-fixed.
 - **Performance:** recommendations; measure uncertain/high-impact changes with approved runtime or SQL analysis rather than guessing.
 
+## `/dewa-build-report`: Build Report Files After a Development
+
+This is a Copilot Chat command (prompt file `vscode-extension-addon/agents/dewa-build-report.prompt.md`), installed with the agents. `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it at the end of their work.
+
+In the same chat, it writes three files in the DEWA default format (`reports/templates/`):
+- the token / AIU dashboard, with the model;
+- the lean as-built TS;
+- the build summary.
+
+It uses only facts and measured numbers from the session. `npm run build:reports` turns them into the Copilot Build Reports page, with PDF / Word downloads, and checks the format.
+
 ## `dewa-adobeagent`: Adobe Forms and ABAP Integration
 
 Use for SFP/ADS form interfaces and objects, form context, ABAP data providers/drivers, output integration, and PDF-render troubleshooting. It owns the ABAP side and form contract. Graphical XDP layout changes belong in Adobe LiveCycle Designer.

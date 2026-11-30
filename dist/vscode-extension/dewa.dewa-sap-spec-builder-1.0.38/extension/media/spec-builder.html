@@ -19001,7 +19001,11 @@ window.APB_CONFIG = {
         while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
         i++;
         const fl = /^```mermaid/.test(l) && APB.flow ? APB.flow.fromBlock(buf) : null;
-        blocks.push(fl ? { t: 'flow', flow: fl } : { t: 'code', lines: buf });
+        const img = /^```image\s+(\d+)\s*$/.exec(l); // a picture passed in opts.pictures (Copilot Build Reports)
+        blocks.push(fl ? { t: 'flow', flow: fl } : img ? { t: 'img', n: +img[1], caption: buf.join(' ').trim() } : { t: 'code', lines: buf });
+      } else if (/^\\pagebreak\s*$/.test(l)) {
+        blocks.push({ t: 'pagebreak' });
+        i++;
       } else if (/^#{1,6}\s/.test(l)) {
         blocks.push({ t: 'h', level: /^#+/.exec(l)[0].length, text: l.replace(/^#+\s+/, '') });
         i++;
@@ -19138,9 +19142,10 @@ window.APB_CONFIG = {
       '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   }
 
-  function render(blocks, meta, images) {
+  function render(blocks, meta, images, pictures) {
     const body = [];
     let used = 0; // images are taken in document order, one per 8-step diagram part
+    const media = []; // every picture placed, in order (flow parts and opts.pictures)
     const toc = [];
     const nums = []; // one numbering instance per ordered list so each restarts at 1
     let skipping = !!meta; // the title page replaces the Markdown title and its control table
@@ -19162,15 +19167,25 @@ window.APB_CONFIG = {
           // swimlane diagram as picture(s); without images (e.g. no browser canvas) the steps as text
           const parts = Math.ceil(b.flow.steps.length / ((APB.flow && APB.flow.PER_DIAGRAM) || 8));
           if (images && images.length >= used + parts) {
-            for (let k = 0; k < parts; k++) { used++; body.push(picture(images[used - 1], used)); }
+            for (let k = 0; k < parts; k++) { used++; media.push(images[used - 1]); body.push(picture(images[used - 1], media.length)); }
           } else {
             APB.flow.textLines(b.flow.steps).forEach(function (l) { body.push(para(run({ t: l }), 'Code')); });
             body.push(para('', 'Spacer'));
           }
           break;
         }
+        case 'img':
+          if (pictures && pictures[b.n]) {
+            media.push(pictures[b.n]);
+            body.push(picture(pictures[b.n], media.length));
+            if (b.caption) body.push(textPara(b.caption, 'Caption'));
+          }
+          break;
+        case 'pagebreak':
+          body.push(para('<w:r><w:br w:type="page"/></w:r>'));
+          break;
         case 'table':
-          body.push(table(b.head, b.rows));
+          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill } : undefined));
           break;
         case 'list': {
           let numId = 1;
@@ -19184,7 +19199,7 @@ window.APB_CONFIG = {
         }
       }
     });
-    return { body: body.join(''), toc: toc, nums: nums, images: images ? images.slice(0, used) : [] };
+    return { body: body.join(''), toc: toc, nums: nums, images: media };
   }
 
   function titlePage(meta, toc) {
@@ -19206,9 +19221,9 @@ window.APB_CONFIG = {
       (tocField ? textPara('Contents', 'TOCHeading') + tocField + para('<w:r><w:br w:type="page"/></w:r>') : '');
   }
 
-  function documentXml(md, meta, images) {
+  function documentXml(md, meta, images, pictures) {
     bookmark = 0;
-    const r = render(parse(md), meta, images);
+    const r = render(parse(md), meta, images, pictures);
     const sect = '<w:sectPr>' + (meta ? '<w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>' : '') +
       '<w:pgSz w:w="' + PAGE_W + '" w:h="' + PAGE_H + '"/><w:pgMar w:top="' + MARGIN + '" w:right="' + MARGIN + '" w:bottom="' + MARGIN + '" w:left="' + MARGIN + '" w:header="567" w:footer="567" w:gutter="0"/>' +
       (meta ? '<w:titlePg/>' : '') + '</w:sectPr>';
@@ -19234,6 +19249,7 @@ window.APB_CONFIG = {
       pStyle('Code', 'Code', '<w:shd w:val="clear" w:color="auto" w:fill="F2F5EF"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="170" w:right="170"/>', '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="18"/>') +
       pStyle('TableText', 'Table Text', '<w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="18"/>') +
       pStyle('Spacer', 'Spacer', '<w:spacing w:after="80"/>', '<w:sz w:val="8"/>') +
+      pStyle('Caption', 'caption', '<w:jc w:val="center"/><w:spacing w:after="200"/>', '<w:i/><w:color w:val="56636A"/><w:sz w:val="17"/>') +
       pStyle('TOCHeading', 'TOC Heading', '<w:spacing w:after="200"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
       pStyle('TOC1', 'toc 1', '<w:spacing w:before="60" w:after="40"/>', '<w:b/>') +
       pStyle('TOC2', 'toc 2', '<w:spacing w:after="20"/><w:ind w:left="360"/>') +
@@ -19274,7 +19290,7 @@ window.APB_CONFIG = {
 
   /* opts.images: PNGs of the process flow diagrams in document order (APB.flow.pngs(md)) */
   function package_(md, meta, opts) {
-    const doc = documentXml(md, meta, opts && opts.images);
+    const doc = documentXml(md, meta, opts && opts.images, opts && opts.pictures);
     const imgs = doc.images || [];
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     const files = [

@@ -86,6 +86,80 @@ function wordWriter(root) {
 }
 
 const DOCS = ['dashboard', 'ts', 'summary'];
+
+/* ------------------------------------------------------------ the default format (reports/templates/) */
+const TEMPLATES = { dashboard: 'dashboard.template.md', ts: 'ts-asbuilt.template.md', summary: 'build-summary.template.md' };
+const FILES_OF = { dashboard: 'dashboard.md', ts: 'ts-asbuilt.md', summary: 'build-summary.md' };
+/* "## 4. Facts checked in SBE (…)" → "4 facts"; "## Appendix A – …" → "appendix a" */
+function headingKey(h) {
+  const t = h.replace(/^##\s+/, '').trim();
+  let m = /^(\d+[A-Z]?)\.?\s+([A-Za-z]+)/.exec(t);
+  if (m) return m[1] + ' ' + m[2].toLowerCase();
+  m = /^appendix\s+([A-Z])/i.exec(t);
+  return m ? 'appendix ' + m[1].toLowerCase() : t.toLowerCase();
+}
+function h2(md) { return String(md || '').replace(/\r/g, '').replace(/```[\s\S]*?```/g, '').split('\n').filter((l) => /^##\s/.test(l)); }
+/* every case file against its template → ['reports/<ID>/ts-asbuilt.md: missing "## 10. Testing"', …] */
+function formatCheck(root, cases) {
+  const out = [];
+  cases.forEach((c) => {
+    Object.keys(TEMPLATES).forEach((d) => {
+      const md = d === 'dashboard' ? c.dashboard && c.dashboard.md : c[d];
+      if (!md) return;
+      const tpl = h2(fs.readFileSync(path.join(root, 'reports', 'templates', TEMPLATES[d]), 'utf8'));
+      const have = new Set(h2(md).map(headingKey));
+      tpl.filter((h) => !/only if/i.test(h)).forEach((h) => {
+        if (!have.has(headingKey(h))) out.push('reports/' + c.id + '/' + FILES_OF[d] + ': missing "' + h.replace(/\s*<[^>]*>/g, ' …').trim() + '"');
+      });
+    });
+  });
+  return out;
+}
+
+/* vscode-extension-addon/agents/dewa-build-report.prompt.md – the /dewa-build-report command for Copilot Chat,
+   generated from the three templates (one source) */
+function promptFile(root) {
+  const tpl = (f) => fs.readFileSync(path.join(root, 'reports', 'templates', f), 'utf8').replace(/\r/g, '').trim();
+  return ['---',
+    "description: 'DEWA Copilot Build Report – after a development, write the dashboard, the as-built TS and the build summary in the DEWA default format.'",
+    "mode: 'agent'",
+    '---',
+    '',
+    '# /dewa-build-report – the three build-report files in the DEWA default format',
+    '',
+    'Run this at the **end of a development, in the same chat**, so everything below comes from this session. Write three Markdown files:',
+    '',
+    '| File | Template | Put it in the repo as |',
+    '|---|---|---|',
+    '| `<ID>_Token_Consumption_Dashboard.md` | A – Dashboard | `reports/<ID>/dashboard.md` |',
+    '| `<ID>_TS_AsBuilt.md` | B – As-built Technical Specification | `reports/<ID>/ts-asbuilt.md` |',
+    '| `<ID>_Build_Summary.md` | C – Build summary | `reports/<ID>/build-summary.md` |',
+    '',
+    '**Rules**',
+    '',
+    '1. `<ID>` is the requirement / RICEFW ID (e.g. AIFC26-17). If you do not know it, ask once before writing.',
+    '2. Use each template **exactly**: the same `#` / `##` headings in the same order, the same table headers, the same item tables. Replace every `<placeholder>`; delete the HTML comments. Delete a row or a sub-section only where the template says it is optional or it does not apply.',
+    '3. **Facts only from this session:** the specification, what you read in SAP, the answers the developer confirmed, the objects you created and the **real** results of syntax check, activation, ABAP Unit and ATC. Never invent or estimate. Anything still open is `[OPEN]`.',
+    '4. **Dashboard numbers are measured** from the Copilot session store (one row per model call) and the session event log (tool calls). If you cannot read them, say "Session store not available – no measured numbers" and leave the JSON `totals` out. Never estimate tokens or AIU.',
+    '5. Name the model you ran on and its reasoning effort in the dashboard item table, §1 and the JSON `model_info`.',
+    '6. The as-built TS stays lean: no source code, no business-process tables, no table that repeats another section.',
+    '7. Do not change anything in SAP while writing these files.',
+    '8. At the end, list the three files and tell the developer: copy them to `reports/<ID>/` with the names above and run `npm run build:reports` – the Copilot Build Reports page and its PDF / Word downloads are created from them.',
+    '',
+    '## Template A – Dashboard',
+    '',
+    '````markdown', tpl(TEMPLATES.dashboard), '````',
+    '',
+    '## Template B – As-built Technical Specification',
+    '',
+    '````markdown', tpl(TEMPLATES.ts), '````',
+    '',
+    '## Template C – Build summary',
+    '',
+    '````markdown', tpl(TEMPLATES.summary), '````',
+    ''].join('\n');
+}
+const PROMPT_FILE = 'vscode-extension-addon/agents/dewa-build-report.prompt.md';
 function docsOf(c) { return DOCS.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
 
 /* PDF + Word for every document of every case (and the combined report) → { id: { doc: { pdf: Buffer, docx: Buffer } } } */
@@ -145,7 +219,10 @@ const FILE_NAME = { dashboard: 'Dashboard', ts: 'Technical_Specification', summa
 async function buildAll(root, outFile, opts) {
   opts = opts || {};
   const log = opts.log || function () {};
-  const r = build(root, outFile);
+  const warnings = formatCheck(root, loadAll(root));
+  warnings.forEach((w) => log('format: ' + w));
+  if (opts.strict && warnings.length) throw new Error(warnings.length + ' format problem(s) – see the templates in reports/templates/');
+  const r = Object.assign(build(root, outFile), { warnings: warnings });
   if (opts.noFiles) return Object.assign(r, { files: null });
   let made;
   try {
@@ -175,10 +252,15 @@ async function buildAll(root, outFile, opts) {
 
 if (require.main === module) {
   const root = path.join(__dirname, '..');
-  buildAll(root, path.join(root, 'dist', 'Copilot-Build-Reports.html'), { noFiles: process.argv.includes('--no-files'), log: (m) => console.log(m) })
+  if (process.argv.includes('--prompt')) {
+    fs.writeFileSync(path.join(root, PROMPT_FILE), promptFile(root));
+    console.log('wrote ' + PROMPT_FILE);
+    process.exit(0);
+  }
+  buildAll(root, path.join(root, 'dist', 'Copilot-Build-Reports.html'), { noFiles: process.argv.includes('--no-files'), strict: process.argv.includes('--strict'), log: (m) => console.log(m) })
     .then((r) => console.log('wrote ' + path.relative(root, r.file) + ' (' + r.kb + ' KB) – ' + r.cases.length + ' application(s): ' + r.cases.join(', ') +
       (r.files ? ' – ' + r.files.length + ' PDF / Word files in dist/reports/' : ' – without downloads')))
     .catch((e) => { console.error('build-reports: ' + e.message); process.exit(1); });
 }
 
-module.exports = { build: build, buildAll: buildAll, makeFiles: makeFiles, loadAll: loadAll, loadCase: loadCase, dashboardData: dashboardData, wordWriter: wordWriter };
+module.exports = { formatCheck: formatCheck, headingKey: headingKey, promptFile: promptFile, PROMPT_FILE: PROMPT_FILE, build: build, buildAll: buildAll, makeFiles: makeFiles, loadAll: loadAll, loadCase: loadCase, dashboardData: dashboardData, wordWriter: wordWriter };

@@ -12,7 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const FILE = 'dewa-fs-discovery.agent.md';
-const FILES = [FILE, 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md'];
+const FILES = [FILE, 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md', 'dewa-build-report.prompt.md'];
 // the first agent keeps its original key, so existing installations are recognised
 function hashKey(file) { return file === FILE ? 'dewaSpecBuilder.agentHash' : 'dewaSpecBuilder.agentHash:' + file; }
 
