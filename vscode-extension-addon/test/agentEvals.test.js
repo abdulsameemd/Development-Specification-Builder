@@ -13,7 +13,7 @@ const AGENTS = path.join(__dirname, '..', 'agents');
 
 test('scenario files: every agent, ≥ 6 scenarios, unique ids, valid regexes, and the rules separate the good from the bad sample', () => {
   const suites = ev.loadSuites(EVALS);
-  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
+  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-codereview', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
   for (const s of suites) {
     assert.ok(s.scenarios.length >= 6, s.agent);
     const ids = s.scenarios.map((x) => x.id);

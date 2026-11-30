@@ -218,7 +218,7 @@ the model says what it would do). Rule checks decide pass or fail. The scenarios
 
 The report (pass rate per agent, failed rules, the start of each answer) opens in an editor and is saved to
 `.dewa/evals/<date>-<model>.md`. The installed copy of an agent file is tested, so your edits are what is checked.
-`dewa-abap` is installed by the extension too (9 scenarios), so it is always tested; your installed copy is what is checked.
+`dewa-abap` (9 scenarios) and `dewa-codereview` (6 scenarios) are installed by the extension too, so they are always tested; your installed copy is what is checked.
 
 **When to run it:** after Copilot offers a new model, after editing an agent file, and before rolling the extension
 out to the team.
@@ -229,6 +229,19 @@ and a bad sample answer (`samples.pass` / `samples.fail`). The unit tests check 
 ## `dewa-codereview`: Review Existing Code
 
 Use for code that already exists when the task is to inspect quality, refactor safely, modernize, or optimize. It is not the primary agent for creating a new application from scratch.
+
+The Spec Builder extension ships and installs `dewa-codereview` (agent file `vscode-extension-addon/agents/dewa-codereview.agent.md`; ADT server `adt-mcp-server`). A copy you have edited is never replaced without asking.
+- **Order of work:** it runs syntax check, ATC, ABAP Unit and where-used first, then a source scan and the check catalogue:
+  - **SEC:** injection, authorization, secrets, personal data, RFC;
+  - **PERF:** database, internal tables, RAP, jobs;
+  - **STY:** DEWA naming and modern ABAP;
+  - **CLEAN:** Clean Core / tier;
+  - **RAP**, **ROB** (robustness), **TEST**;
+  - **SPEC:** checks against the spec when the prompt starts with `DEWA-CODEREVIEW v1`.
+- **Evidence:** every finding has `object:line` evidence; results that were not run are marked *not run*.
+- **Fixes:** only after Y/N per finding and `CONFIRM FIX`. Security findings are never auto-fixed.
+- **Gate:** the review ends at `CONFIRM REVIEW`.
+- **From the builder:** use **Review the ABAP code** on the finished Technical spec, the hand-off dialog (last choice) or Ctrl K. Gate G2 applies.
 
 ### Review and Fix Flow
 

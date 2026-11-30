@@ -850,12 +850,13 @@ div.link-banner p { margin: 0 0 6px; }
       <h2 id="handoff-title">Hand over to Copilot</h2>
       <button class="icon-btn" aria-label="Close">✕</button>
     </form>
-    <p class="muted small">This specification goes to more than one agent. Work in this order: backend objects first, the Fiori app last (it needs the published service), then review the app.</p>
+    <p class="muted small">This specification goes to more than one agent. Work in this order: backend objects first, the Fiori app last (it needs the published service), then review the app and the ABAP code.</p>
     <div class="handoff-choices">
       <button type="button" class="btn btn-primary" data-action="handoff-new"><strong><span class="handoff-n">1.</span> Build new objects</strong><span class="small">dewa-abap · one artifact at a time, CONFIRM ARTEFACT</span></button>
       <button type="button" class="btn btn-ghost" data-action="handoff-change"><strong><span class="handoff-n">2.</span> Change existing objects</strong><span class="small">dewa-abap-change · diff first, CONFIRM CHANGE</span></button>
       <button type="button" class="btn btn-ghost" data-action="handoff-fiori"><strong><span class="handoff-n">3.</span> Build the Fiori app</strong><span class="small">dewa-fiori · after the service is published, CONFIRM DEPLOY</span></button>
       <button type="button" class="btn btn-ghost" data-action="handoff-fiori-review"><strong><span class="handoff-n">4.</span> Review the Fiori app</strong><span class="small">dewa-fiori-review · security, SAP standards, performance, against this spec; fixes after CONFIRM FIX</span></button>
+      <button type="button" class="btn btn-ghost" data-action="handoff-review"><strong><span class="handoff-n">5.</span> Review the ABAP code</strong><span class="small">dewa-codereview · ATC, ABAP Unit, security, performance, DEWA standards, against this spec; fixes after CONFIRM FIX</span></button>
     </div>
   </dialog>
   <dialog id="drafts-dialog" aria-labelledby="drafts-title">
@@ -16338,12 +16339,13 @@ window.APB_CONFIG = {
     const hasFiori = objs.some(function (o) { return isUi(o) && (o.status === 'new' || o.status === 'change'); });
     const hasChange = backend.some(function (o) { return o.status === 'change'; });
     const hasNew = backend.some(function (o) { return o.status === 'new'; }) || (!hasChange && !hasFiori);
-    return { hasNew: hasNew, hasChange: hasChange, hasFiori: hasFiori,
+    return { hasNew: hasNew, hasChange: hasChange, hasFiori: hasFiori, hasBackend: backend.length > 0,
       agents: [hasNew && 'dewa-abap', hasChange && 'dewa-abap-change', hasFiori && 'dewa-fiori'].filter(Boolean) };
   }
   const CHANGE_MARKER = 'DEWA-ABAP-CHANGE v1';
   const FIORI_MARKER = 'DEWA-FIORI v1';
   const FIORI_REVIEW_MARKER = 'DEWA-FIORI-REVIEW v1';
+  const CODEREVIEW_MARKER = 'DEWA-CODEREVIEW v1';
   const GENERIC_MARKER = 'DEWA-GENERIC v1';
 
   /* mode: undefined (whole spec) | 'new' (dewa-abap: new objects only) | 'change' (dewa-abap-change: changed objects only) */
@@ -16353,6 +16355,13 @@ window.APB_CONFIG = {
         'use only the names in the specification and ask me before guessing anything marked ' + TBC + '.\n\n' + build(s);
     }
     const noUi = handoff(s).hasFiori ? ' Do not build or change the Fiori/UI5 apps – they are built afterwards with dewa-fiori.' : '';
+    if (mode === 'review') {
+      return CODEREVIEW_MARKER + '\nReview the ABAP / CDS / RAP / CAP backend objects of the development specification below – not the Fiori/UI5 apps – one object at a time, ' +
+        'and check each object against the specification. Run the tool checks first (syntax check, ATC, ABAP Unit, where-used), then the full check catalogue: ' +
+        'security (SQL and code injection, authorization, secrets, personal data), performance, DEWA naming and modern ABAP, Clean Core / tier, RAP and tests. ' +
+        'Give evidence (object:line or tool output) for every finding. Do not change any object during the review; fix only the findings I accept, after CONFIRM FIX, ' +
+        'never auto-fix security findings, and stop at CONFIRM REVIEW.\n\n' + build(s);
+    }
     if (mode === 'fiori-review') {
       return FIORI_REVIEW_MARKER + '\nReview the Fiori/UI5 apps of the development specification below – only the objects of type Fiori/UI5, one app at a time – ' +
         'and check each app against the specification. Run the tool checks first (UI5 linter, manifest validation, Fiori ESLint, npm audit, build), then the full ' +
@@ -21978,10 +21987,10 @@ window.APB_CONFIG = {
       nav(true, 'Continue');
   }
 
-  /* Hand the Technical spec to a Copilot agent. mode: all | new (dewa-abap) | change (dewa-abap-change) | fiori (dewa-fiori) | fiori-review (dewa-fiori-review) */
+  /* Hand the Technical spec to a Copilot agent. mode: all | new (dewa-abap) | change (dewa-abap-change) | fiori (dewa-fiori) | fiori-review (dewa-fiori-review) | review (dewa-codereview) */
   function handOver(mode) {
     const s = S.get();
-    const agent = { change: 'dewa-abap-change', fiori: 'dewa-fiori', 'fiori-review': 'dewa-fiori-review', generic: 'agent' }[mode] || 'dewa-abap';
+    const agent = { change: 'dewa-abap-change', fiori: 'dewa-fiori', 'fiori-review': 'dewa-fiori-review', review: 'dewa-codereview', generic: 'agent' }[mode] || 'dewa-abap';
     const prompt = M.chatPrompt(s, mode === 'all' || mode === 'generic' ? undefined : mode);
     auditAdd('export', { to: H.isVscode ? 'Copilot Chat (' + agent + ')' : 'clipboard + VS Code (' + agent + ')', approval: APB.gov.status(s).state });
     if (H.isVscode) {
@@ -22114,6 +22123,7 @@ window.APB_CONFIG = {
       '<div class="gen-actions"><button type="button" class="btn btn-primary btn-lg" data-action="vscode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3 8 12l9 9 4-2V5z"/><path d="M8 12 3 8m5 4-5 4"/></svg> ' + VS_LABEL + '</button>' +
       '<button type="button" class="btn btn-ghost btn-lg" data-action="download">Download file</button>' +
       '<button type="button" class="btn btn-ghost" data-action="copy">Copy Markdown</button>' +
+      (!D.isGeneric(s) && M.handoff(s).hasBackend ? '<button type="button" class="btn btn-ghost" data-action="vscode-review" title="dewa-codereview: ATC, ABAP Unit, security, performance, DEWA standards and this spec; fixes only after CONFIRM FIX">Review the ABAP code</button>' : '') +
       '<button type="button" class="btn btn-ghost" data-action="share">Copy share link</button>' +
       '<button type="button" class="btn btn-ghost" data-action="edit">Review Details</button></div>' + approvalCardHtml(s) +
       '<div class="seg gen-seg" role="group" aria-label="Format"><button type="button" data-action="view-rendered" aria-pressed="' + !ui.raw + '">Preview</button><button type="button" data-action="view-raw" aria-pressed="' + ui.raw + '">Markdown</button></div>' +
@@ -22709,7 +22719,7 @@ window.APB_CONFIG = {
       // a Fiori app always gets the choice: build it (dewa-fiori) or review it (dewa-fiori-review)
       if (h.agents.length > 1 || h.hasFiori) {
         let n = 0;
-        [['new', h.hasNew], ['change', h.hasChange], ['fiori', h.hasFiori], ['fiori-review', h.hasFiori]].forEach(function (c) {
+        [['new', h.hasNew], ['change', h.hasChange], ['fiori', h.hasFiori], ['fiori-review', h.hasFiori], ['review', h.hasBackend]].forEach(function (c) {
           const b = $('#handoff-dialog [data-action="handoff-' + c[0] + '"]');
           b.hidden = !c[1];
           if (c[1]) b.querySelector('.handoff-n').textContent = (++n) + '.';
@@ -22725,6 +22735,14 @@ window.APB_CONFIG = {
     'handoff-change': function () { closeDialogs(); handOver('change'); },
     'handoff-fiori': function () { closeDialogs(); handOver('fiori'); },
     'handoff-fiori-review': function () { closeDialogs(); handOver('fiori-review'); },
+    'handoff-review': function () { closeDialogs(); handOver('review'); },
+    /* review the ABAP code of this spec with dewa-codereview (gate G2 like every hand-off) */
+    'vscode-review': function () {
+      const s = S.get();
+      if (isFs() || D.isGeneric(s)) { toast('The ABAP code review is for SAP Technical specs'); return; }
+      if (!M.handoff(s).hasBackend) { toast('This specification has no ABAP / CDS / RAP object to review'); return; }
+      gateGuard('G2', function () { handOver('review'); });
+    },
     'gov-approve': function () {
       const s = S.get(), kind = APB.gov.kindOf(s);
       if (!APB.gov.canApprove(kind)) { toast('Only the configured approvers can approve'); return; }
@@ -22871,6 +22889,7 @@ window.APB_CONFIG = {
       { g: 'Create', i: '⬇', t: 'Download file', run: actions.download },
       { g: 'Create', i: '⧉', t: 'Copy Markdown', run: actions.copy },
       { g: 'Create', i: '›', t: H.isVscode ? 'Open in Copilot Chat (dewa-abap)' : 'Open in VS Code (copy prompt for Copilot Chat)', run: actions.vscode },
+      { g: 'Create', i: '✓', t: 'Review the ABAP code (dewa-codereview)', run: actions['vscode-review'] },
       { g: 'Share', i: '🔗', t: 'Copy share link', run: actions.share },
       { g: 'Drafts', i: '☰', t: 'Saved drafts', run: openDrafts },
       { g: 'Drafts', i: '⬆', t: 'Upload .md file', run: actions.upload },

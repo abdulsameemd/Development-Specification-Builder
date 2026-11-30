@@ -28,6 +28,18 @@
     - background jobs without dialogs.
   - **Transports:** confirmed package and transport; never released by the agent.
 - **ADT MCP server name `adt-mcp-server`** in all DEWA agents (dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery). This matches the DEWA setup; the old `sap-abap-adt` name gave these agents no ADT tools.
+- **New: dewa-codereview, the ABAP code review agent, ships with the extension.**
+  - It reviews ABAP / CDS / RAP / CAP objects one at a time. It runs syntax check, ATC, ABAP Unit and where-used through `adt-mcp-server` first, then a source scan and a check catalogue:
+    - SEC: injection, authorization, secrets, personal data, RFC;
+    - PERF;
+    - STY: DEWA naming and modern ABAP;
+    - CLEAN: Clean Core / tier;
+    - RAP, ROB (robustness), TEST;
+    - SPEC: against this Technical spec.
+  - Every finding has evidence; results that were not run are never invented.
+  - Fixes are made only after CONFIRM FIX, security findings are never auto-fixed, and the review ends with CONFIRM REVIEW.
+  - In the builder: **Review the ABAP code** on the finished spec, as the last choice in the hand-off dialog, and in Ctrl K (`DEWA-CODEREVIEW v1`).
+  - 6 evals.
 - **3 new dewa-abap evals:** existing object → dewa-abap-change; a Report on Cloud is refused; a dynamic WHERE from user input is escaped or whitelisted.
 
 ## 1.0.35

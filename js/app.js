@@ -602,10 +602,10 @@
       nav(true, 'Continue');
   }
 
-  /* Hand the Technical spec to a Copilot agent. mode: all | new (dewa-abap) | change (dewa-abap-change) | fiori (dewa-fiori) | fiori-review (dewa-fiori-review) */
+  /* Hand the Technical spec to a Copilot agent. mode: all | new (dewa-abap) | change (dewa-abap-change) | fiori (dewa-fiori) | fiori-review (dewa-fiori-review) | review (dewa-codereview) */
   function handOver(mode) {
     const s = S.get();
-    const agent = { change: 'dewa-abap-change', fiori: 'dewa-fiori', 'fiori-review': 'dewa-fiori-review', generic: 'agent' }[mode] || 'dewa-abap';
+    const agent = { change: 'dewa-abap-change', fiori: 'dewa-fiori', 'fiori-review': 'dewa-fiori-review', review: 'dewa-codereview', generic: 'agent' }[mode] || 'dewa-abap';
     const prompt = M.chatPrompt(s, mode === 'all' || mode === 'generic' ? undefined : mode);
     auditAdd('export', { to: H.isVscode ? 'Copilot Chat (' + agent + ')' : 'clipboard + VS Code (' + agent + ')', approval: APB.gov.status(s).state });
     if (H.isVscode) {
@@ -738,6 +738,7 @@
       '<div class="gen-actions"><button type="button" class="btn btn-primary btn-lg" data-action="vscode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3 8 12l9 9 4-2V5z"/><path d="M8 12 3 8m5 4-5 4"/></svg> ' + VS_LABEL + '</button>' +
       '<button type="button" class="btn btn-ghost btn-lg" data-action="download">Download file</button>' +
       '<button type="button" class="btn btn-ghost" data-action="copy">Copy Markdown</button>' +
+      (!D.isGeneric(s) && M.handoff(s).hasBackend ? '<button type="button" class="btn btn-ghost" data-action="vscode-review" title="dewa-codereview: ATC, ABAP Unit, security, performance, DEWA standards and this spec; fixes only after CONFIRM FIX">Review the ABAP code</button>' : '') +
       '<button type="button" class="btn btn-ghost" data-action="share">Copy share link</button>' +
       '<button type="button" class="btn btn-ghost" data-action="edit">Review Details</button></div>' + approvalCardHtml(s) +
       '<div class="seg gen-seg" role="group" aria-label="Format"><button type="button" data-action="view-rendered" aria-pressed="' + !ui.raw + '">Preview</button><button type="button" data-action="view-raw" aria-pressed="' + ui.raw + '">Markdown</button></div>' +
@@ -1333,7 +1334,7 @@
       // a Fiori app always gets the choice: build it (dewa-fiori) or review it (dewa-fiori-review)
       if (h.agents.length > 1 || h.hasFiori) {
         let n = 0;
-        [['new', h.hasNew], ['change', h.hasChange], ['fiori', h.hasFiori], ['fiori-review', h.hasFiori]].forEach(function (c) {
+        [['new', h.hasNew], ['change', h.hasChange], ['fiori', h.hasFiori], ['fiori-review', h.hasFiori], ['review', h.hasBackend]].forEach(function (c) {
           const b = $('#handoff-dialog [data-action="handoff-' + c[0] + '"]');
           b.hidden = !c[1];
           if (c[1]) b.querySelector('.handoff-n').textContent = (++n) + '.';
@@ -1349,6 +1350,14 @@
     'handoff-change': function () { closeDialogs(); handOver('change'); },
     'handoff-fiori': function () { closeDialogs(); handOver('fiori'); },
     'handoff-fiori-review': function () { closeDialogs(); handOver('fiori-review'); },
+    'handoff-review': function () { closeDialogs(); handOver('review'); },
+    /* review the ABAP code of this spec with dewa-codereview (gate G2 like every hand-off) */
+    'vscode-review': function () {
+      const s = S.get();
+      if (isFs() || D.isGeneric(s)) { toast('The ABAP code review is for SAP Technical specs'); return; }
+      if (!M.handoff(s).hasBackend) { toast('This specification has no ABAP / CDS / RAP object to review'); return; }
+      gateGuard('G2', function () { handOver('review'); });
+    },
     'gov-approve': function () {
       const s = S.get(), kind = APB.gov.kindOf(s);
       if (!APB.gov.canApprove(kind)) { toast('Only the configured approvers can approve'); return; }
@@ -1495,6 +1504,7 @@
       { g: 'Create', i: '⬇', t: 'Download file', run: actions.download },
       { g: 'Create', i: '⧉', t: 'Copy Markdown', run: actions.copy },
       { g: 'Create', i: '›', t: H.isVscode ? 'Open in Copilot Chat (dewa-abap)' : 'Open in VS Code (copy prompt for Copilot Chat)', run: actions.vscode },
+      { g: 'Create', i: '✓', t: 'Review the ABAP code (dewa-codereview)', run: actions['vscode-review'] },
       { g: 'Share', i: '🔗', t: 'Copy share link', run: actions.share },
       { g: 'Drafts', i: '☰', t: 'Saved drafts', run: openDrafts },
       { g: 'Drafts', i: '⬆', t: 'Upload .md file', run: actions.upload },

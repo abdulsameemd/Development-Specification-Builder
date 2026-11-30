@@ -370,12 +370,13 @@
     const hasFiori = objs.some(function (o) { return isUi(o) && (o.status === 'new' || o.status === 'change'); });
     const hasChange = backend.some(function (o) { return o.status === 'change'; });
     const hasNew = backend.some(function (o) { return o.status === 'new'; }) || (!hasChange && !hasFiori);
-    return { hasNew: hasNew, hasChange: hasChange, hasFiori: hasFiori,
+    return { hasNew: hasNew, hasChange: hasChange, hasFiori: hasFiori, hasBackend: backend.length > 0,
       agents: [hasNew && 'dewa-abap', hasChange && 'dewa-abap-change', hasFiori && 'dewa-fiori'].filter(Boolean) };
   }
   const CHANGE_MARKER = 'DEWA-ABAP-CHANGE v1';
   const FIORI_MARKER = 'DEWA-FIORI v1';
   const FIORI_REVIEW_MARKER = 'DEWA-FIORI-REVIEW v1';
+  const CODEREVIEW_MARKER = 'DEWA-CODEREVIEW v1';
   const GENERIC_MARKER = 'DEWA-GENERIC v1';
 
   /* mode: undefined (whole spec) | 'new' (dewa-abap: new objects only) | 'change' (dewa-abap-change: changed objects only) */
@@ -385,6 +386,13 @@
         'use only the names in the specification and ask me before guessing anything marked ' + TBC + '.\n\n' + build(s);
     }
     const noUi = handoff(s).hasFiori ? ' Do not build or change the Fiori/UI5 apps – they are built afterwards with dewa-fiori.' : '';
+    if (mode === 'review') {
+      return CODEREVIEW_MARKER + '\nReview the ABAP / CDS / RAP / CAP backend objects of the development specification below – not the Fiori/UI5 apps – one object at a time, ' +
+        'and check each object against the specification. Run the tool checks first (syntax check, ATC, ABAP Unit, where-used), then the full check catalogue: ' +
+        'security (SQL and code injection, authorization, secrets, personal data), performance, DEWA naming and modern ABAP, Clean Core / tier, RAP and tests. ' +
+        'Give evidence (object:line or tool output) for every finding. Do not change any object during the review; fix only the findings I accept, after CONFIRM FIX, ' +
+        'never auto-fix security findings, and stop at CONFIRM REVIEW.\n\n' + build(s);
+    }
     if (mode === 'fiori-review') {
       return FIORI_REVIEW_MARKER + '\nReview the Fiori/UI5 apps of the development specification below – only the objects of type Fiori/UI5, one app at a time – ' +
         'and check each app against the specification. Run the tool checks first (UI5 linter, manifest validation, Fiori ESLint, npm audit, build), then the full ' +
