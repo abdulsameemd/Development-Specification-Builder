@@ -95,17 +95,24 @@ function guessId(names, texts) {
   return '';
 }
 
-/* assets: { html, css, js, docsJs, docxJs, logo (data URL) } → the one self-contained page */
-function render(cases, assets) {
+/* assets: { html, css, js, docsJs, docxJs, logo (data URL), htmlDewa, cssDewa, dewaLogo (data URL) } → the one
+   self-contained page. brand: null (MORO edition) or the DEWA edition settings (reports/brand-dewa.json). */
+function render(cases, assets, brand) {
   const safe = (s) => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-  let html = assets.html;
+  const dewa = !!(brand && brand.edition === 'dewa');
+  let html = dewa ? assets.htmlDewa : assets.html;
   html = html.split('../../assets/moro-logo.svg').join(assets.logo);
+  if (dewa) html = html.split('../../assets/dewa-logo.svg').join(assets.dewaLogo);
   html = html.replace('<link rel="stylesheet" href="report.css">', () => '<style>\n' + assets.css + '\n</style>');
-  html = html.replace('<!-- CASES -->', () => '<script>window.CBR_CASES = ' + safe(JSON.stringify(sortCases(cases))) + ';</script>\n' +
+  if (dewa) html = html.replace('<link rel="stylesheet" href="report-dewa.css">', () => '<style>\n' + assets.cssDewa + '\n</style>');
+  html = html.replace('<!-- CASES -->', () => '<script>window.CBR_CASES = ' + safe(JSON.stringify(sortCases(cases))) + ';' + (dewa ? '\nwindow.CBR_BRAND = ' + safe(JSON.stringify(brand)) + ';' : '') + '</script>\n' +
     '<script>\n' + safe(assets.docxJs) + '\n</script>\n<script>\n' + safe(assets.docsJs) + '\n</script>');
   html = html.replace('<script src="report.js"></script>', () => '<script>\n' + safe(assets.js) + '\n</script>');
   return html;
 }
 
-module.exports = { dashboardData: dashboardData, makeCase: makeCase, sortCases: sortCases, headingKey: headingKey, formatCheck: formatCheck,
+/* the two editions and their page files */
+const EDITIONS = { moro: 'Copilot-Build-Reports.html', dewa: 'Copilot-Build-Reports-DEWA.html' };
+
+module.exports = { EDITIONS: EDITIONS, dashboardData: dashboardData, makeCase: makeCase, sortCases: sortCases, headingKey: headingKey, formatCheck: formatCheck,
   classify: classify, guessId: guessId, render: render, DOCS: DOCS, FILES_OF: FILES_OF, TEMPLATES: TEMPLATES };

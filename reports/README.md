@@ -15,6 +15,22 @@ agents. Each application has three tabs:
 The page looks like the *DEWA ABAP Agent User Manual*. It needs no internet: charts are inline SVG and everything is
 in the one file. You can e-mail it, put it on a share, or print it to PDF (*Print / PDF*).
 
+## Two editions: MORO and DEWA
+
+| Edition | File | Design |
+|---|---|---|
+| MORO | `Copilot-Build-Reports.html` | Dark MORO cover, lime accents, as in the DEWA ABAP Agent User Manual |
+| DEWA | `Copilot-Build-Reports-DEWA.html` | DEWA design spec (*Skill User Guide – Design Specification*), see below |
+
+The DEWA edition:
+- **Cover:** white cover with the DEWA-green rail (version badge, vertical caption), the DEWA logo and "Dubai Electricity & Water Authority", three pillars, and Document / Released / Classification.
+- **Content:** #007560 table headers with white text, mono KPI numbers.
+- **PDF:** a header (■ name | version · month), a footer (classification | Page NN / TT) and a **Document Sign-off** page (approvers and revision history from the TS).
+
+Settings: [`brand-dewa.json`](brand-dewa.json), with fields `org`, `chain`, `eyebrow`, `classification` and `version`. The chain contains only the organisation.
+
+`npm run build:reports` writes both pages. **DEWA: Create build report page** asks *Both / DEWA / MORO* and remembers the choice.
+
 ## Downloads (PDF and Word)
 
 Every document of every application has a **Download** bar with **PDF** and **Word** buttons: one document at a time,

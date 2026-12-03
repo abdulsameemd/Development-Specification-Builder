@@ -72,6 +72,8 @@ test('a case without a dashboard shows only its documents; the build rejects a d
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-'));
   fs.mkdirSync(path.join(root, 'assets'));
   fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(root, 'assets/moro-logo.svg'));
+  fs.copyFileSync(path.join(ROOT, 'assets/dewa-logo.svg'), path.join(root, 'assets/dewa-logo.svg'));
+  fs.mkdirSync(path.join(root, 'reports'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'reports/brand-dewa.json'), path.join(root, 'reports/brand-dewa.json'));
   fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.mkdirSync(path.join(root, 'reports/DOC-ONLY'), { recursive: true });
@@ -204,6 +206,8 @@ test('default format: AIFC26-17 follows the templates; a missing section is repo
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-fmt-'));
   fs.mkdirSync(path.join(root, 'assets'));
   fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(root, 'assets/moro-logo.svg'));
+  fs.copyFileSync(path.join(ROOT, 'assets/dewa-logo.svg'), path.join(root, 'assets/dewa-logo.svg'));
+  fs.mkdirSync(path.join(root, 'reports'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'reports/brand-dewa.json'), path.join(root, 'reports/brand-dewa.json'));
   fs.mkdirSync(path.join(root, 'js')); fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(root, 'js/docx.js')); // the page carries the Word writer
   fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'reports/templates'), path.join(root, 'reports/templates'), { recursive: true });
@@ -240,6 +244,58 @@ test('layout: nothing wider than the A4 text area in print (else the browser shr
     assert.match(logo, /^data:image\/svg\+xml;base64,/, 'vector logo');
     assert.match(Buffer.from(logo.split(',')[1], 'base64').toString(), /fill="#84BD00"/, 'MORO green kept');
     await m.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test('DEWA edition: separate page with the DEWA design – cover (logo, chain, classification), print (rail cover, header, Page NN / TT, sign-off, A4 width) and Word in DEWA green', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-dewa-'));
+  const r = reports.build(ROOT, path.join(dir, 'Copilot-Build-Reports.html'));
+  assert.strictEqual(path.basename(r.dewaFile), 'Copilot-Build-Reports-DEWA.html');
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'Copilot-Build-Reports.html'), 'utf8'), /window\.CBR_BRAND = /, 'MORO edition unchanged');
+  const browser = await chromium.launch();
+  try {
+    const p = await open(browser, r.dewaFile);
+    const cover = await p.locator('#dcover').innerText();
+    assert.match(cover, /DUBAI ELECTRICITY & WATER AUTHORITY/i);
+    assert.match(cover, /Copilot Build Report[\s\S]*AIFC26-17 · Bonus Automation/);
+    assert.match(cover, /Internal Use Only/);
+    assert.doesNotMatch(cover, /Technical Services|MORO/i, 'DEWA cover: no department, no MORO');
+    assert.strictEqual(await p.locator('.dw-chain span:not(.sep)').count(), 1, 'chain = the organisation only');
+    assert.match(await p.locator('.dw-org img').getAttribute('src'), /^data:image\/svg\+xml;base64,/);
+    assert.match(Buffer.from((await p.locator('.dw-org img').getAttribute('src')).split(',')[1], 'base64').toString(), /id="dewa-paint1"/, 'the DEWA logo of the design spec');
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('th') || document.body).backgroundColor), 'rgb(0, 117, 96)', 'tables in #007560');
+
+    // Word in DEWA colours
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="dashboard|docx"]')]);
+    const word = unzipStored(fs.readFileSync(await dl.path()));
+    assert.match(word['word/document.xml'].toString(), /w:fill="007560"[\s\S]*w:color w:val="FFFFFF"/, 'green header, white text');
+    assert.match(word['word/footer1.xml'].toString(), /Dubai Electricity &amp; Water Authority  ·  Internal Use Only/);
+    assert.match(word['word/styles.xml'].toString(), /w:color="007560"/, 'DEWA green rule under Heading 1');
+
+    // print: nothing wider than the text area (210 − 2 × 16 mm), then a real PDF
+    await p.setViewportSize({ width: 672, height: 900 });
+    await p.evaluate(() => window.CBR.printDoc('AIFC26-17', ['dashboard', 'ts', 'summary']));
+    await p.emulateMedia({ media: 'print' });
+    assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('.pdoc *')].filter((el) => el.getBoundingClientRect().right > 673).length), 0, 'fits A4');
+    assert.ok(await p.locator('.pcover.dw .dw-rail .badge').count() && await p.locator('section.signoff').count(), 'rail cover and sign-off page');
+    assert.match(await p.locator('section.signoff').innerText(), /Approvers[\s\S]*Developer[\s\S]*Abdulsamee Mohammed[\s\S]*Revision History[\s\S]*1\.0[\s\S]*30-Nov/);
+    const pdf = await p.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pf = path.join(dir, 'dewa.pdf');
+    fs.writeFileSync(pf, pdf);
+    assert.match(pdf.toString('latin1'), /\/MediaBox \[0 0 594\.9\d* 841\.9\d*\]/, 'A4');
+    const txt = pdfText(pf);
+    if (txt !== null) {
+      const pg = txt.split('\f');
+      assert.doesNotMatch(pg[0], /Page 01/, 'no footer on the cover');
+      assert.match(pg[1], /Copilot Build Report · AIFC26-17/, 'header: brand chip + name');
+      assert.match(pg[1], /v1\.0 · November 2026/, 'header: version · month');
+      assert.match(pg[1], /Internal Use Only/, 'footer: classification');
+      assert.match(pg[1], /Page 02 \/ \d\d/, 'footer: Page NN / TT');
+      assert.match(pg[pg.length - 2] || pg[pg.length - 1], /Document Sign-off/, 'sign-off last');
+    }
+    assert.deepStrictEqual(p.errors, []);
   } finally {
     await browser.close();
   }

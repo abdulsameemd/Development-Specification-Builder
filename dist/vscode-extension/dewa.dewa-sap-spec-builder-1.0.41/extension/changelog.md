@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.41
+
+- **DEWA edition of the Copilot Build Reports**, a separate page `Copilot-Build-Reports-DEWA.html` in the DEWA design (*Skill User Guide – Design Specification*):
+  - **Cover:** white cover with the 18 mm DEWA-green rail (version badge, vertical caption), the DEWA logo and "Dubai Electricity & Water Authority", three pillars (Cost / Build / Outcome), and a Document / Released / Classification row.
+  - **Content:** DEWA tokens (#007560), tables with a green header and white text, mono KPI numbers, the dark code style.
+  - **PDF:** the rail cover, a header (■ name | version · month), a footer (classification | Page NN / TT) and a **Document Sign-off** page (approvers and revision history from the TS).
+  - **Word:** DEWA green headers and headings, with the organisation and classification in the footer.
+- The cover names only the organisation (no department). Organisation, classification, eyebrow and version are set in `reports/brand-dewa.json`.
+- The MORO edition (`Copilot-Build-Reports.html`) is unchanged. `npm run build:reports` writes both pages. **DEWA: Create build report page** asks **Both / DEWA / MORO** and remembers the choice (`dewaSpecBuilder.buildReportEdition`).
+
 ## 1.0.40
 
 - **Build report page – sharp MORO logo:** the logo is now a vector (`assets/moro-logo.svg`, taken from the DEWA ABAP Agent User Manual) in white and MORO green. Before, a low-resolution picture was forced to white by a filter.

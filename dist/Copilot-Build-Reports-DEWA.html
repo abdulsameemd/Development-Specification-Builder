@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copilot Build Report – DEWA</title>
+<style>
+/* Copilot Build Reports – styled after the DEWA ABAP Agent User Manual (MORO dark cover, lime accent, numbered
+   section pills, green table headers, tinted callouts, dark "bottom line" box). Data colours: DEWA #007560 /
+   #FFC600 / #B00020 / #6F6F6F. */
+:root {
+  --lime: #84BD00; --lime-d: #6A9A00; --lime-t: #F1F8E3; --dark: #121416; --dark2: #1C1F22; --ink: #1D2125; --muted: #5F666D;
+  --line: #E3E6E8; --bg: #F6F7F8; --green: #007560; --amber: #FFC600; --red: #B00020; --grey: #6F6F6F; --blue: #2F7FB6; --blue-t: #E6F0F8;
+  --font: "Segoe UI", "DejaVu Sans", "Noto Sans", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 14.5px; line-height: 1.55; }
+code { font-family: var(--mono); font-size: .88em; background: #EEF0F2; border: 1px solid #E1E4E7; border-radius: 4px; padding: 0 .3em; }
+mark { background: #FFF2BF; color: #6B5300; padding: 0 .2em; border-radius: 3px; }
+
+/* cover */
+.cover { position: relative; background: var(--dark); color: #fff; overflow: hidden; border-left: 14px solid var(--lime); }
+.cover::before { content: ""; position: absolute; right: -140px; top: -120px; width: 620px; height: 520px; background: #1A1F17; border-radius: 120px; transform: rotate(35deg); }
+.cover::after { content: ""; position: absolute; right: 70px; top: 40px; width: 160px; height: 160px; border: 1px solid #3B4236; border-radius: 50%; }
+.cover-in { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 34px 48px 30px; }
+.cover-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: flex; flex-direction: column; gap: 4px; }
+.brand img { height: 30px; width: auto; display: block; } /* vector MORO logo (assets/moro-logo.svg), white + MORO green for dark backgrounds */
+.brand span { color: var(--lime); font-size: 10px; letter-spacing: .22em; font-weight: 700; }
+.kit { border: 1px solid #3B4236; border-radius: 999px; padding: 6px 14px; font-size: 11px; font-weight: 700; letter-spacing: .08em; display: inline-flex; align-items: center; gap: 8px; }
+.kit i, .eyebrow i, .foot i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+.eyebrow { margin: 46px 0 6px; color: var(--lime); font-weight: 700; letter-spacing: .14em; font-size: 12px; display: flex; align-items: center; gap: 10px; }
+.eyebrow i { width: 28px; height: 3px; border-radius: 2px; }
+.cover h1 { margin: 0; font-size: 46px; line-height: 1.05; font-weight: 800; }
+.cover h1 span { color: var(--lime); }
+.lead { max-width: 760px; color: #C6CBD0; margin: 14px 0 10px; }
+.cover-case { font-size: 18px; font-weight: 700; margin: 18px 0 10px; }
+.cc-id { color: var(--dark); background: var(--lime); border-radius: 6px; padding: 2px 9px; margin-right: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid #4E6B12; background: #23301A; color: #CDE79A; border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 700; }
+.chip.dark { background: transparent; border-color: #555; color: #fff; }
+.cover-panel { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 22px; background: #1A1D20; border: 1px solid #2B2F33; border-radius: 10px; }
+.cover-panel div { padding: 14px 20px; border-left: 1px solid #2B2F33; }
+.cover-panel div:first-child { border-left: 0; }
+.cover-panel h5 { margin: 0 0 4px; color: var(--lime); font-size: 10.5px; letter-spacing: .14em; }
+.cover-panel p { margin: 0; color: #E6E9EB; font-size: 13px; }
+.cover-panel code { background: #2A2E32; border-color: #3A3F44; color: #fff; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: 270px 1fr; max-width: 1400px; margin: 0 auto; gap: 0; }
+.rail { padding: 22px 16px; border-right: 1px solid var(--line); background: #fff; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; }
+.rail h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: .14em; color: var(--lime-d); }
+.case-list { display: flex; flex-direction: column; gap: 6px; }
+.case { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: inherit; color: inherit; }
+.case:hover { border-color: var(--lime); }
+.case.on { border-color: var(--lime); box-shadow: inset 4px 0 0 var(--lime); background: var(--lime-t); }
+.cid { font-weight: 800; font-size: 13px; }
+.ctl { font-size: 12.5px; }
+.cmeta { font-size: 11.5px; color: var(--muted); }
+.rail-foot { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.btn { font: inherit; font-weight: 700; border: 1px solid var(--lime-d); background: var(--lime); color: var(--dark); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.content { min-width: 0; padding: 0 34px 30px; }
+.tabs { display: flex; gap: 6px; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 0 10px; border-bottom: 2px solid var(--line); }
+.tabs button { font: inherit; font-weight: 700; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.tabs button[aria-selected="true"] { background: var(--dark); color: #fff; border-color: var(--dark); }
+.tn { background: var(--lime); color: var(--dark); border-radius: 5px; padding: 0 6px; font-size: 12px; }
+.foot { display: flex; justify-content: space-between; color: #8B9298; font-size: 12px; border-top: 1px solid var(--line); margin-top: 30px; padding-top: 12px; }
+.foot span:first-child { display: inline-flex; gap: 8px; align-items: center; }
+.empty { padding: 40px; color: var(--muted); }
+
+/* manual-style section heads */
+h2.sec { display: flex; align-items: center; gap: 12px; font-size: 24px; margin: 30px 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line); position: relative; }
+h2.sec::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 46px; height: 3px; background: var(--lime); }
+.pill { background: var(--lime); color: var(--dark); font-size: 14px; font-weight: 800; border-radius: 7px; padding: 3px 9px; min-width: 38px; text-align: center; }
+.doc h3, .ct { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--lime-d); margin: 22px 0 8px; }
+.doc h4 { margin: 16px 0 6px; font-size: 15px; }
+.doc h1 { font-size: 26px; margin: 18px 0 10px; }
+
+/* tables */
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; margin: 10px 0 16px; background: #fff; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--lime); color: var(--dark); text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 9px 12px; white-space: nowrap; }
+td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #FAFBFB; }
+.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* callouts, code */
+.callout { margin: 12px 0; border-left: 5px solid var(--blue); background: var(--blue-t); border-radius: 0 9px 9px 0; padding: 4px 16px; }
+pre.code { background: #23272B; color: #E8EAEC; border-radius: 9px; padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; }
+pre.code code { background: none; border: 0; padding: 0; color: inherit; }
+details.fold { border: 1px solid var(--line); border-radius: 9px; background: #fff; margin: 10px 0; }
+details.fold > summary, details.datapack > summary { cursor: pointer; padding: 9px 14px; font-weight: 700; color: var(--lime-d); }
+details.fold pre.code { margin: 0; border-radius: 0 0 9px 9px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+
+/* docs */
+.docwrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 26px; align-items: start; }
+.toc { position: sticky; top: 70px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; max-height: calc(100vh - 90px); overflow: auto; }
+.toc h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; color: var(--lime-d); }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { padding: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+.doc { min-width: 0; }
+.doc h2.sec { scroll-margin-top: 70px; }
+
+/* dashboard */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; }
+.kpi { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--green); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
+.kpi.hero { background: var(--dark); color: #fff; border-top-color: var(--lime); }
+.kpi.hero .kl, .kpi.hero .ks { color: #B9C0C6; }
+.kpi.ok { border-top-color: var(--green); }
+.kpi.warn { border-top-color: var(--amber); }
+.kpi.bad { border-top-color: var(--red); }
+.kl { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.kv { font-size: 26px; font-weight: 800; line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.ks { font-size: 12px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+.grid2.tools { grid-template-columns: 1fr 1.4fr; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px 12px; min-width: 0; }
+.card .ct { margin-top: 10px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: #E9ECEE; }
+.chart .ax { font-size: 11px; fill: #6B7279; }
+.chart .ax.sub { font-size: 10px; fill: #9AA0A6; }
+.chart .val { font-size: 11px; fill: var(--ink); font-weight: 700; }
+.chart .lg { font-size: 12px; fill: var(--ink); }
+.chart .ctr { font-size: 22px; font-weight: 800; fill: var(--ink); }
+.chart .mark { stroke: var(--amber); stroke-width: 2; stroke-dasharray: 4 3; }
+.note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.sw.g { background: var(--green); } .sw.n { background: var(--grey); } .sw.a { background: var(--amber); margin-left: 0; }
+.insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ins { display: flex; gap: 12px; background: var(--lime-t); border-left: 5px solid var(--lime); border-radius: 0 10px 10px 0; padding: 10px 14px; }
+.ins p { margin: 0; }
+.in { background: var(--lime); color: var(--dark); font-weight: 800; border-radius: 50%; width: 24px; height: 24px; flex: none; display: grid; place-items: center; font-size: 12px; }
+.bottom { margin: 16px 0; background: linear-gradient(135deg, var(--dark), #24361A); color: #E6E9EB; border: 1px solid #3B4A2A; border-radius: 10px; padding: 14px 20px; }
+.bottom h4 { margin: 0 0 4px; color: var(--lime); letter-spacing: .14em; font-size: 13px; }
+.bottom p { margin: 0; }
+details.datapack { margin-top: 24px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+details.datapack .doc { padding: 0 16px 10px; }
+
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 1fr; }
+  .rail { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .grid2, .grid2.tools, .insights, .docwrap { grid-template-columns: minmax(0, 1fr); }
+  .toc { position: static; }
+  .cover-panel { grid-template-columns: 1fr; }
+  .content { padding: 0 14px 20px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs button { padding: 6px 10px; font-size: 13px; }
+  .cover-in { padding: 26px 20px 24px; }
+  .cover h1 { font-size: 34px; }
+  .dlh { margin-left: 0; }
+}
+@media print {
+  body { background: #fff; font-size: 12px; }
+  .rail, .tabs, .toc, .rail-foot { display: none !important; }
+  .layout { display: block; }
+  .cover { page-break-after: always; min-height: 96vh; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  th, .pill, .kpi.hero, .bottom, .ins, .tn, pre.code { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  details.fold, details.datapack { display: block; }
+  details > summary { display: none; }
+  details:not([open]) > *:not(summary) { display: block; }
+  h2.sec { page-break-after: avoid; }
+  .card, .kpi, .tw, .ins { page-break-inside: avoid; }
+}
+
+/* download bar */
+.dl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--lime); border-radius: 0 10px 10px 0; padding: 9px 14px; margin: 14px 0 4px; }
+.dl.off { color: var(--muted); font-size: 13px; border-left-color: var(--amber); }
+.dll { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--lime-d); }
+.dlg { display: inline-flex; align-items: center; gap: 6px; }
+.dlg b { margin-right: 2px; font-size: 13px; }
+.dlb { font: inherit; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 4px 11px; cursor: pointer; border: 1px solid; }
+.dlb.pdf { background: #FBEAEC; color: var(--red); border-color: #E9B7BE; }
+.dlb.docx { background: #E6F0F8; color: #1F5F8F; border-color: #B5D0E6; }
+.dlb:hover { filter: brightness(.95); }
+
+/* ===================================================== print layout for the PDF files (body.print) */
+body.print { background: #fff; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.print .pcover { height: 297mm; width: 210mm; background: var(--dark); color: #fff; position: relative; overflow: hidden; border-left: 7mm solid var(--lime); page-break-after: always; break-after: page; }
+body.print .pcover::before { content: ""; position: absolute; right: -60mm; top: -40mm; width: 150mm; height: 160mm; background: #1A1F17; border-radius: 30mm; transform: rotate(35deg); }
+body.print .pcover::after { content: ""; position: absolute; right: 22mm; top: 22mm; width: 42mm; height: 42mm; border: 1px solid #3B4236; border-radius: 50%; }
+body.print .pc-in { position: relative; z-index: 1; height: 100%; padding: 16mm 16mm 12mm 14mm; display: flex; flex-direction: column; }
+body.print .pc-mid { margin-top: auto; margin-bottom: 14mm; }
+body.print .pcover h1 { font-size: 34pt; line-height: 1.05; margin: 0 0 4mm; font-weight: 800; }
+body.print .pcover h1 span { color: var(--lime); }
+body.print .pcover .lead { color: #C6CBD0; font-size: 11pt; }
+body.print .pcover .cover-case { font-size: 13pt; margin: 6mm 0 4mm; }
+body.print .pcover .cover-panel { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+body.print .pc-foot { display: flex; justify-content: space-between; color: #8B9298; font-size: 8.5pt; border-top: 1px solid #2B2F33; margin-top: 8mm; padding-top: 3mm; }
+body.print .pc-foot span:first-child { display: inline-flex; gap: 6px; align-items: center; }
+body.print .pc-foot i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
+body.print .pdoc { break-before: page; }
+body.print .pcover + .pdoc { break-before: auto; }
+body.print .pdoc-head { display: flex; align-items: center; gap: 4mm; border-bottom: 2px solid var(--line); padding-bottom: 3mm; margin-bottom: 5mm; position: relative; }
+body.print .pdoc-head::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 18mm; height: 3px; background: var(--lime); }
+body.print .pdoc-head .pill { font-size: 14pt; padding: 2mm 3mm; }
+body.print .pdoc-head p { margin: 0; color: var(--muted); font-size: 9pt; letter-spacing: .04em; }
+body.print .pdoc-head h1 { margin: 0; font-size: 21pt; }
+body.print .ptoc { border: 1px solid var(--line); border-radius: 8px; padding: 3mm 5mm; margin-bottom: 6mm; break-inside: avoid; }
+body.print .ptoc h4 { margin: 0 0 2mm; font-size: 8pt; letter-spacing: .14em; color: var(--lime-d); text-transform: uppercase; }
+body.print .ptoc ol { margin: 0; padding-left: 0; list-style: none; columns: 2; column-gap: 10mm; font-size: 9pt; }
+body.print .ptoc li { padding: .6mm 0; break-inside: avoid; }
+body.print h2.sec { font-size: 15pt; margin: 7mm 0 3.5mm; break-after: avoid; page-break-after: avoid; }
+body.print .pill { font-size: 10pt; padding: 1mm 2.2mm; min-width: 9mm; }
+body.print .doc h3, body.print .ct { font-size: 9pt; margin: 5mm 0 2mm; break-after: avoid; }
+body.print .doc h4 { font-size: 10.5pt; break-after: avoid; }
+body.print .doc h1 { font-size: 16pt; }
+body.print p, body.print li { orphans: 3; widows: 3; }
+body.print .tw { overflow: visible; border-radius: 6px; margin: 2mm 0 4mm; }
+body.print table { table-layout: auto; font-size: 8.5pt; }
+body.print thead { display: table-header-group; }
+body.print tr { break-inside: avoid; page-break-inside: avoid; }
+body.print th { font-size: 7.5pt; padding: 1.8mm 2.2mm; white-space: normal; }
+body.print td { padding: 1.6mm 2.2mm; overflow-wrap: break-word; }
+body.print td code, body.print th code { overflow-wrap: anywhere; }
+body.print .r { white-space: nowrap; }
+body.print pre.code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; font-size: 7.4pt; line-height: 1.35; padding: 3mm 4mm; border-radius: 6px; }
+body.print .callout { break-inside: avoid; }
+body.print .kpis { grid-template-columns: repeat(5, 1fr); gap: 2.5mm; }
+body.print .kpi { padding: 2.5mm 3mm; break-inside: avoid; }
+body.print .kv { font-size: 15pt; }
+body.print .kl { font-size: 6.5pt; }
+body.print .ks { font-size: 7.5pt; }
+body.print .grid2, body.print .grid2.tools { grid-template-columns: 1fr; gap: 3mm; }
+body.print .card { break-inside: avoid; padding: 1mm 4mm 3mm; }
+body.print .card .chart { max-height: 92mm; width: auto; max-width: 100%; margin: 0 auto; }
+body.print .insights { grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+body.print .ins { break-inside: avoid; padding: 2.5mm 3.5mm; font-size: 9pt; }
+body.print .bottom { break-inside: avoid; }
+body.print svg.chart[aria-label="AIU by token type"], body.print svg.chart[aria-label="Tool calls by group"] { max-height: 64mm; }
+
+/* model & session strip (dashboard) */
+.model { display: flex; flex-wrap: wrap; align-items: stretch; background: var(--dark); color: #E6E9EB; border-radius: 10px; margin-bottom: 12px; overflow: hidden; border: 1px solid #2B2F33; }
+.model > div { padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #2B2F33; }
+.model .mdl { background: #23301A; border-left: 0; border-right: 3px solid var(--lime); }
+.model .kl { color: var(--lime); }
+.model .mname { font-size: 18px; font-weight: 800; color: #fff; font-family: var(--mono); }
+.model .mi span:last-child { font-size: 13px; }
+body.print .model { margin-bottom: 3mm; break-inside: avoid; }
+body.print .model > div { padding: 2mm 3.5mm; }
+body.print .model .mname { font-size: 12pt; }
+body.print .model .mi span:last-child { font-size: 8.5pt; }
+
+.dlh { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+.dlb:disabled { opacity: .6; cursor: progress; }
+.cbr-off { position: absolute; left: -10000px; top: 0; width: 680px; }
+
+/* print: nothing may be wider than the A4 text area – otherwise the browser shrinks every page (white band on the
+   cover, narrow pages). Numbers may wrap in print; wide tables get a smaller font. */
+body.print table { width: 100%; max-width: 100%; }
+body.print .r { white-space: normal; }
+body.print .pdash table { font-size: 7.4pt; }
+body.print .pdash th, body.print .pdash td { padding: 1.3mm 1.5mm; }
+body.print .pdash th { font-size: 6.6pt; letter-spacing: .04em; }
+body.print svg.chart { max-width: 100%; }
+body.print .pc-in img { height: 9mm; }
+/* long SAP names (ZCO_…->METHOD, `[TO BE CONFIRMED]`) must wrap instead of widening the page */
+.doc p, .doc li, .doc h1, .doc h2, .doc h3, .doc h4, .callout, .ins p, .bottom p, .note { overflow-wrap: anywhere; }
+h2.sec .st { flex: 1; min-width: 0; }
+h2.sec .pill { flex: none; }
+
+</style>
+<style>
+/* Copilot Build Reports – DEWA edition. Design: "Skill User Guide – Design Specification" (DEWA tokens, white cover
+   with the green rail, DEWA logo, #007560 table headers, Page NN / TT footer). Loaded after report.css; everything is
+   scoped to body.dewa so the MORO edition is unchanged. */
+body.dewa {
+  --primary: #007560; --primary-variant: #004937; --primary-tint: #D9EAE7; --primary-tint-soft: #E5F1EF;
+  --accent-blue: #0B7BC1; --accent-blue-tint: #DAEBF6; --accent-orange: #E26D5A; --accent-bronze: #A2511A;
+  --error: #B00020; --error-tint: #F3D9DE; --warn-bg: #FCF5E7;
+  --grey-100: #EFEFF1; --grey-150: #F2F3F3; --grey-200: #D7D7DF; --grey-300: #BDBDBD; --grey-600: #6F6F6F; --grey-700: #4D4D4D; --grey-900: #222222;
+  /* map the shared variables of report.css onto the DEWA tokens */
+  --lime: #007560; --lime-d: #004937; --lime-t: #E5F1EF; --dark: #222222; --ink: #222222; --muted: #6F6F6F; --line: #EFEFF1; --bg: #E9EAEC;
+  --green: #007560; --grey: #6F6F6F; --blue: #0B7BC1; --blue-t: #DAEBF6;
+  --font: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, "Cascadia Mono", monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- cover (spec §6.A.2) ----------------------------------------------------------------------------------- */
+body.dewa .dcover { position: relative; background: #fff; max-width: 1400px; margin: 24px auto 0; min-height: 520px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 28px rgba(0,0,0,.10); overflow: hidden; }
+.dw-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 68px; background: var(--primary); }
+.dw-rail .badge { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: 42px; height: 42px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; color: var(--primary); font-weight: 800; font-size: 13px; }
+.dw-rail .vt { position: absolute; bottom: 40px; left: 50%; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); color: rgba(255,255,255,.85); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; white-space: nowrap; }
+.dw-body { position: relative; margin-left: 68px; padding: 48px 56px 36px; display: flex; flex-direction: column; min-height: 520px; }
+.dw-org { display: inline-flex; gap: 14px; align-items: center; color: var(--grey-900); font-size: 14px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; }
+.dw-org img { width: 42px; height: 42px; display: block; }
+.dw-body h1 { margin: 30px 0 10px; font-size: 52px; line-height: 1; letter-spacing: -0.02em; color: var(--grey-900); font-weight: 700; }
+.dw-body h1 .em { color: var(--primary); display: block; font-size: .62em; letter-spacing: -0.01em; margin-top: 8px; }
+.dw-eyebrow { display: inline-flex; gap: 10px; align-items: center; color: var(--grey-600); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin-top: 4px; }
+.dw-eyebrow .pip { width: 24px; height: 1.5px; background: var(--primary); display: inline-block; }
+.dw-sub { color: var(--grey-900); font-size: 17px; font-weight: 500; max-width: 760px; margin: 22px 0 0; }
+.dw-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; padding: 12px 16px; border: 1px solid var(--grey-200); border-left: 3px solid var(--primary); background: var(--grey-100); border-radius: 6px; font-size: 13px; color: var(--grey-600); font-weight: 500; align-self: flex-start; }
+.dw-chain .sep { color: var(--grey-300); font-weight: 400; }
+.dw-chain .current { color: var(--primary); font-weight: 700; }
+.dw-pillars { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dw-pillar { border: 1px solid var(--grey-200); border-radius: 10px; padding: 14px 14px 16px; background: #fff; }
+.dw-pillar .pi { width: 30px; height: 30px; border-radius: 8px; background: var(--primary-tint); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-weight: 800; font-family: var(--mono); font-size: 12px; }
+.dw-pillar h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--grey-900); }
+.dw-pillar p { margin: 0; color: var(--grey-600); font-size: 12px; line-height: 1.45; }
+.dw-meta { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--grey-100); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; color: var(--grey-600); font-size: 12px; }
+.dw-meta .stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dw-meta .vbig { color: var(--grey-900); font-weight: 700; font-size: 14px; letter-spacing: .03em; }
+
+/* ---- page chrome --------------------------------------------------------------------------------------------- */
+body.dewa .layout { margin-top: 16px; }
+body.dewa .rail { background: #fff; }
+body.dewa .rail h4, body.dewa .toc h4, body.dewa .dll { color: var(--primary); }
+body.dewa .case.on { border-color: var(--primary); box-shadow: inset 4px 0 0 var(--primary); background: var(--primary-tint-soft); }
+body.dewa .case:hover { border-color: var(--primary); }
+body.dewa .btn { background: var(--primary); border-color: var(--primary-variant); color: #fff; }
+body.dewa .tabs { background: var(--bg); }
+body.dewa .tabs button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+body.dewa .tn { background: var(--primary-tint); color: var(--primary-variant); font-family: var(--mono); }
+body.dewa .tabs button[aria-selected="true"] .tn { background: rgba(255,255,255,.22); color: #fff; }
+body.dewa .dl { border-left-color: var(--primary); }
+body.dewa .dlb.pdf { background: var(--error-tint); color: var(--error); border-color: #E7B4BD; }
+body.dewa .dlb.docx { background: var(--accent-blue-tint); color: #0A4F7A; border-color: #A9CDE6; }
+body.dewa .foot { color: var(--grey-600); }
+
+/* section numbers (spec §6.A.6: 34×34 rounded square in primary, white numeral) and headings */
+body.dewa .pill { background: var(--primary); color: #fff; font-family: var(--mono); border-radius: 6px; }
+body.dewa h2.sec { letter-spacing: -0.005em; border-bottom-color: var(--grey-100); }
+body.dewa h2.sec::after { background: var(--primary); }
+body.dewa .doc h3, body.dewa .ct { color: var(--primary); letter-spacing: .18em; }
+
+/* tables (spec §6.B.1): solid primary header, white uppercase labels, zebra rows */
+body.dewa .tw { border-color: var(--grey-100); }
+body.dewa th { background: var(--primary); color: #fff; font-weight: 600; letter-spacing: .06em; }
+body.dewa tbody tr:nth-child(even) td { background: #FAFAFB; }
+body.dewa td { border-top-color: var(--grey-100); }
+body.dewa td code, body.dewa p code, body.dewa li code { background: var(--grey-150); border-color: var(--grey-200); }
+
+/* callouts (§6.B.2 info), code (§6.B.3 dark), KPIs (§6.B.6, mono numerals) */
+body.dewa .callout { border-left-color: var(--accent-blue); background: var(--accent-blue-tint); color: #0A4F7A; }
+body.dewa pre.code { background: #0F1A18; color: #E8F1EE; border: 1px solid #08332A; }
+body.dewa mark { background: var(--warn-bg); color: #7B5A0F; }
+body.dewa .kpi { border-top-color: var(--primary); }
+body.dewa .kpi.hero { background: var(--primary); border-top-color: var(--primary-variant); }
+body.dewa .kpi.hero .kl, body.dewa .kpi.hero .ks { color: rgba(255,255,255,.8); }
+body.dewa .kv { font-family: var(--mono); color: var(--primary); }
+body.dewa .kpi.hero .kv { color: #fff; }
+body.dewa .kpi.warn { border-top-color: #C28B14; }
+body.dewa .kpi.bad { border-top-color: var(--error); }
+body.dewa .model { background: var(--primary-variant); border-color: var(--primary-variant); }
+body.dewa .model > div { border-left-color: rgba(255,255,255,.14); }
+body.dewa .model .mdl { background: #00392B; border-right-color: #fff; }
+body.dewa .model .kl { color: #B7DDD5; }
+body.dewa .ins { background: var(--primary-tint-soft); border-left-color: var(--primary); }
+body.dewa .in { background: var(--primary); color: #fff; }
+body.dewa .bottom { background: var(--primary-variant); border-color: var(--primary-variant); }
+body.dewa .bottom h4 { color: #B7DDD5; }
+body.dewa .sw.g { background: var(--primary); }
+
+@media screen and (max-width: 980px) {
+  body.dewa .dcover { margin: 0; border-radius: 0; min-height: 0; }
+  .dw-rail { width: 14px; }
+  .dw-rail .badge, .dw-rail .vt { display: none; }
+  .dw-body { margin-left: 14px; padding: 28px 20px 24px; min-height: 0; }
+  .dw-body h1 { font-size: 36px; }
+  .dw-pillars { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===================================================== DEWA print layout (body.print.dewa) – spec §3 / §8 */
+body.print.dewa { background: #fff; }
+body.print.dewa .pcover.dw { height: 297mm; width: 210mm; background: #fff; border-left: 0; page-break-after: always; break-after: page; position: relative; overflow: hidden; }
+body.print.dewa .pcover.dw::before, body.print.dewa .pcover.dw::after { display: none; }
+body.print.dewa .pcover.dw .dw-rail { width: 18mm; }
+body.print.dewa .pcover.dw .dw-rail .badge { top: 18mm; width: 11mm; height: 11mm; font-size: 10pt; }
+body.print.dewa .pcover.dw .dw-rail .vt { bottom: 14mm; font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-body { position: absolute; left: 30mm; right: 18mm; top: 0; bottom: 0; margin: 0; padding: 22mm 0 18mm; min-height: 0; }
+body.print.dewa .pcover.dw .dw-org { font-size: 11pt; }
+body.print.dewa .pcover.dw h1 { font-size: 44pt; margin: 16mm 0 4mm; }
+body.print.dewa .pcover.dw .dw-sub { font-size: 13pt; margin-top: 10mm; }
+body.print.dewa .pcover.dw .dw-chain { margin-top: 10mm; font-size: 10pt; }
+body.print.dewa .pcover.dw .dw-pillars { margin-top: auto; }
+body.print.dewa .pcover.dw .dw-pillar h4 { font-size: 11pt; }
+body.print.dewa .pcover.dw .dw-pillar p { font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-meta { margin-top: 8mm; padding-top: 6mm; font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-meta .vbig { font-size: 11pt; }
+body.print.dewa .pdoc-head .pill { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; border-radius: 6px; }
+body.print.dewa .pdoc-head h1 { font-size: 22pt; letter-spacing: -0.01em; }
+body.print.dewa .pdoc-head::after { background: var(--primary); }
+body.print.dewa .ptoc h4 { color: var(--primary); }
+body.print.dewa .signoff h2.sec { margin-top: 0; }
+.signoff .so-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 6mm; }
+.signoff .so-meta div { border: 1px solid var(--grey-200); border-radius: 8px; padding: 8px 12px; }
+.signoff .so-meta span { display: block; font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--grey-600); }
+.signoff .so-meta b { font-size: 11pt; color: var(--grey-900); }
+body.print.dewa * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+</style>
+</head>
+<body class="dewa">
+  <!-- DEWA edition (design spec: Skill User Guide – Design Specification). The cover is filled by report.js. -->
+  <header class="dcover" id="dcover"><img class="dlogo-src" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjY4IDY3MSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBhcmlhLWxhYmVsPSJERVdBIj4KICA8cGF0aCBkPSJNMTAuMTEyNCAzMDUuNTY5QzEwLjExMjQgMjk4LjU4NSAxMC42MTc5IDI5MS43MTMgMTEuMDY3MyAyODQuODQxQzE1LjkzNTQgMjE3LjgxNCA0NC41NDM3IDE1NC43NDMgOTEuNzI1MiAxMDcuMDE3QzE3NC4zMDggMjMuNjg2MyAzMDAuMTg0IDEuMzQ4MDYgNDA2LjI2OSA1MS4xOTc1QzQxNy45OTQgNTMuMTA5MyA0MjkuNjAyIDU1LjY4NTcgNDQxLjAzNyA1OC45MTQzQzM5NS4yOTMgMzAuMDIzNiAzNDIuMzE5IDE0LjczMSAyODguMjU5IDE0LjgxMDRDMTI4LjYwNiAxNS4zMDc0IC0wLjQzMjg2NiAxNDUuNDY3IDAuMDAyMDgwNjUgMzA1LjU2OUMtMC4zMDU0NTYgMzg2Ljg2NSAzMy40OTE3IDQ2NC41NDQgOTMuMTI5NSA1MTkuNjExQzg2LjkwMDIgNTA5LjI2MyA4MS4yNzM5IDQ5OC41NjIgNzYuMjc4OSA0ODcuNTYxQzMzLjM2NDMgNDM2LjcwNiA5LjkwODEgMzcyLjE5IDEwLjExMjQgMzA1LjU2OVoiIGZpbGw9InVybCgjZGV3YS1wYWludDApIi8+CiAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik02OS44OTc0IDIzOC42NTdDMTE4LjU5MSAxMjIuMjc1IDIzMi40NzQgNDYuODMzNCAzNTguMzI4IDQ3LjU4NjFDNDQwLjUyOCA0Ny44MjQ4IDUxOS4yNjUgODAuODExMyA1NzcuMjA1IDEzOS4yODRDNjM1LjE0NSAxOTcuNzU3IDY2Ny41MzggMjc2LjkyMyA2NjcuMjU1IDM1OS4zNTVDNjY3LjIwNyA0ODUuNTY3IDU5MS4yNTcgNTk5LjI4OSA0NzQuODk1IDY0Ny4zODFDMzU4LjUzMyA2OTUuNDczIDIyNC43MzUgNjY4LjQzOSAxMzYuMDI0IDU3OC45MTFDNDcuMzEyNCA0ODkuMzgzIDIxLjIwMzQgMzU1LjA0IDY5Ljg5NzQgMjM4LjY1N1pNMTA0LjAyOCA0MDcuODI5QzE0MS42MzEgNDk3Ljc3OCAyMjkuNjE4IDU1Ni4xMDYgMzI2Ljg3NiA1NTUuNTU5QzQ1OS4xMzMgNTU1LjA5MyA1NjYuMDE1IDQ0Ny4yNzkgNTY1LjcwNCAzMTQuNjQ5QzU2NS42OCAyMTcuMTE1IDUwNy4wMDEgMTI5LjIyNCA0MTcuMDg2IDkyLjA0M0MzMjcuMTcxIDU0Ljg2MTkgMjIzLjc3MSA3NS43MzEyIDE1NS4yIDE0NC45Qzg2LjYyOTIgMjE0LjA2OCA2Ni40MjUxIDMxNy44OCAxMDQuMDI4IDQwNy44MjlaIiBmaWxsPSJ1cmwoI2Rld2EtcGFpbnQxKSIvPgogIDxwYXRoIGQ9Ik01NzYuODk5IDMwNS42MjRDNTc2Ljk0NiAyMDUuNDgxIDUyNS42OTkgMTEyLjMzMiA0NDEuMTk2IDU4Ljk2OUM0MjkuNjQ5IDU1Ljc0NjkgNDE3LjkyOCA1My4xODkzIDQwNi4wOSA1MS4zMDg2QzQzNS41MzQgNjUuMTQ1NSA0NjIuMzUyIDg0LjAxNDggNDg1LjM0NCAxMDcuMDcyQzUwMy4yMzEgMTI1LjI2OSA1MTguNjA4IDE0NS43ODUgNTMxLjA2NSAxNjguMDc0QzU5Mi4zMDIgMjc3Ljc5MSA1NzMuNTk4IDQxNC45MjMgNDg1LjIzMiA1MDQuMTJDNDMzLjE4MyA1NTYuNjgzIDM2Mi4zNjkgNTg2LjI0MyAyODguNTAyIDU4Ni4yNDNDMjE0LjYzNCA1ODYuMjQzIDE0My44MiA1NTYuNjgzIDkxLjc3MTQgNTA0LjEyQzg2LjQ5MTUgNDk4Ljg4MSA4MS42MDQ5IDQ5My4zMDUgNzYuODMwNiA0ODcuNjE2QzgxLjgyNTYgNDk4LjYxNyA4Ny40NTE5IDUwOS4zMTggOTMuNjgxMSA1MTkuNjY2QzE0Ni43MDcgNTY5LjA2OCAyMTYuNDMzIDU5Ni40ODEgMjg4LjgxIDU5Ni4zODNDNDQ4LjQyMyA1OTUuODU1IDU3Ny4zOTYgNDY1LjY4NiA1NzYuODk5IDMwNS42MjRWMzA1LjYyNFoiIGZpbGw9InVybCgjZGV3YS1wYWludDIpIi8+CiAgPHBhdGggZD0iTTE0My4xNjUgOTQuNjc5NUMxOTYuNTI4IDQwLjc0MzYgMjY5LjE1NyAxMC40MDcgMzQ0LjkyMiAxMC40MDdDNDIwLjY4NyAxMC40MDcgNDkzLjMxNiA0MC43NDM2IDU0Ni42NzkgOTQuNjc5NUM1NjQuOTkxIDExMy4zMzcgNTgwLjc2MSAxMzQuMzQxIDU5My41OCAxNTcuMTQ2QzYwNC45MjggMTcwLjYwMyA2MTUuMTQ4IDE4NC45NzggNjI0LjEzNiAyMDAuMTIzQzU3Ny4xNCA2Mi44MTYyIDQzNy44NTkgLTIwLjEyMDIgMjk1LjE0NyA0LjIyMzgzQzE1Mi40MzUgMjguNTY3OSA0OC4zMzIxIDE1My4wMjEgNDkuMjUxMiAyOTguMTg4QzQ5LjI1MTIgMzA4Ljk0NyA0OS44NjkgMzE5LjM2NyA1MC44OCAzMjkuNzg4QzUyLjU1NDQgMzExLjkyNyA1NS43ODcyIDI5NC4yNDggNjAuNTQxIDI3Ni45NTNDNjUuNDUyNiAyMDguMjQgOTQuNzY3NCAxNDMuNTY5IDE0My4xNjUgOTQuNjc5NVY5NC42Nzk1WiIgZmlsbD0idXJsKCNkZXdhLXBhaW50MykiLz4KICA8cGF0aCBkPSJNMzQ0LjY4OSA1OTYuMzIyQzQ0MC42NCA1OTUuNjcgNTMwLjM5NiA1NDguNjc3IDU4NS43NzYgNDcwLjA5N0M2NDEuMTU3IDM5MS41MTcgNjU1LjM3MiAyOTAuOTg1IDYyMy45NTggMjAwLjA2M0M2MTQuOTcxIDE4NC45MTggNjA0Ljc1MSAxNzAuNTQzIDU5My40MDMgMTU3LjA4NkM2NTYuMDg3IDI2OS41ODQgNjM2Ljk1OSA0MTAuMTAzIDU0Ni41MDIgNTAxLjYzN0M0OTMuMTY5IDU1NS42MjkgNDIwLjUyOSA1ODYuMDA0IDM0NC43NDUgNTg2LjAwNEMyNjguOTYxIDU4Ni4wMDQgMTk2LjMyMSA1NTUuNjI5IDE0Mi45ODcgNTAxLjYzN0M4OS4yOTE0IDQ0Ny42MTggNTkuMjIyMyAzNzQuNDAxIDU5LjQwODggMjk4LjEyOEM1OS40MDg4IDI5MS4wMzEgNTkuODAxOSAyODMuOTM0IDYwLjM2MzYgMjc2Ljg5M0M1NS42MDk3IDI5NC4xODggNTIuMzc3IDMxMS44NjcgNTAuNzAyNiAzMjkuNzI4QzY2LjMwMDMgNDgwLjkwNiAxOTMuMTMxIDU5NS45MiAzNDQuNjg5IDU5Ni4zMjJWNTk2LjMyMloiIGZpbGw9InVybCgjZGV3YS1wYWludDQpIi8+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImRld2EtcGFpbnQwIiB4MT0iNTAyLjA1NiIgeTE9IjEyOC45MjkiIHgyPSIyMDIuODEzIiB5Mj0iLTYzLjI3OTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0ZFRjZGNSIvPjxzdG9wIG9mZnNldD0iMC4wNyIgc3RvcC1jb2xvcj0iI0ZERUZGMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuMTciIHN0b3AtY29sb3I9IiNGQkRCRTEiLz48c3RvcCBvZmZzZXQ9IjAuMjkiIHN0b3AtY29sb3I9IiNGOEJBQzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQyIiBzdG9wLWNvbG9yPSIjRjM4REE2Ii8+PHN0b3Agb2Zmc2V0PSIwLjU3IiBzdG9wLWNvbG9yPSIjRUQ1MzdBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC43MyIgc3RvcC1jb2xvcj0iI0U1MEQ0NiIvPjxzdG9wIG9mZnNldD0iMC43NiIgc3RvcC1jb2xvcj0iI0U0MDAzQyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZGV3YS1wYWludDEiIHgxPSI0Ni4zMzk5IiB5MT0iMzM5Ljc2NyIgeDI9IjQ3NS4zMjkiIHkyPSI3ODAuMTQxIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGNUY5RUQiLz48c3RvcCBvZmZzZXQ9IjAuMjQiIHN0b3AtY29sb3I9IiM5OEM0NDkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjMzIiBzdG9wLWNvbG9yPSIjOTFDMDRBIi8+PHN0b3Agb2Zmc2V0PSIwLjQ3IiBzdG9wLWNvbG9yPSIjN0VCNTRDIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC42MyIgc3RvcC1jb2xvcj0iIzVFQTM1MCIvPjxzdG9wIG9mZnNldD0iMC44MiIgc3RvcC1jb2xvcj0iIzMzOEE1NiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDZENUMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImRld2EtcGFpbnQyIiB4MT0iNTQuMDY2IiB5MT0iLTEzMC45MjYiIHgyPSI1NC4wNjYiIHkyPSI3MzAuODA3IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IndoaXRlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOTdDMzQ3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkZXdhLXBhaW50MyIgeDE9IjY5OC42MiIgeTE9IjI1Mi42MTgiIHgyPSI2ODIuODIiIHkyPSItMjAuNDU3MyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjRUFGMEZBIi8+PHN0b3Agb2Zmc2V0PSIwLjE1IiBzdG9wLWNvbG9yPSIjRTZFRUY5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC4yOCIgc3RvcC1jb2xvcj0iI0RDRThGNiIvPjxzdG9wIG9mZnNldD0iMC40MSIgc3RvcC1jb2xvcj0iI0M5REVGMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTMiIHN0b3AtY29sb3I9IiNCMEQwRUEiLz48c3RvcCBvZmZzZXQ9IjAuNjUiIHN0b3AtY29sb3I9IiM4RkJFRTEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjc3IiBzdG9wLWNvbG9yPSIjNjZBOEQ2Ii8+PHN0b3Agb2Zmc2V0PSIwLjg5IiBzdG9wLWNvbG9yPSIjMzc4RUM5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwNzBCQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZGV3YS1wYWludDQiIHgxPSIxNzUuNzYyIiB5MT0iMTQ1Ljg4OCIgeDI9IjE3NS43NjIiIHkyPSI1ODAuOTExIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IndoaXRlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQzdEQzlBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KPC9zdmc+Cg==" alt="" hidden></header>
+  <div class="layout">
+    <aside class="rail">
+      <h4>Applications</h4>
+      <div id="case-list" class="case-list"></div>
+      <div class="rail-foot">
+        <button type="button" class="btn" data-action="print">Print</button>
+        <p>Add an application: run <code>/dewa-build-report</code> in Copilot, then <b>DEWA: Create build report page</b> in VS Code.</p>
+      </div>
+    </aside>
+    <div class="content">
+      <nav id="tabs" class="tabs" role="tablist" aria-label="Report"></nav>
+      <main id="main"></main>
+      <footer class="foot dfoot"><span id="dfoot-cls"></span><span>Copilot Build Reports · DEWA</span></footer>
+    </div>
+  </div>
+  <script>window.CBR_CASES = [{"id":"AIFC26-17","meta":{"title":"Bonus Automation – AI data push ALV report","date":"2026-11-30","model":"claude-opus-5.5","module":"HCM","developer":"Abdulsamee Mohammed · SAP Technical Services | MORO","system":"SBE · package ZHCM · transport `SBEK9C1B2S` (not released)","status":"Developed – pending functional test & approval (TS v1.0 as-built)","chips":["HCM","ALV report","ABAP class","Message class","Proxy payload (n8n AI)","dewa-abap"]},"dashboard":{"md":"# AIFC26-17 Bonus AI: token consumption dashboard (data pack)\n\n> **Prompt for Claude:** Build a one-page interactive dashboard (HTML + Chart.js, or React + Recharts) from the data below. Suggested layout: KPI cards (row 1), AIU by phase as a bar chart plus a token-type donut (row 2), a context-growth line chart with idle-gap markers (row 3), a tool-call breakdown as a horizontal bar chart (row 4), and an insights panel (row 5). Use the DEWA colours: primary `#007560`, warning `#FFC600`, error `#B00020`, neutral `#6F6F6F`. The JSON block in §9 holds every number in machine-readable form.\n\n| Item | Value |\n|---|---|\n| Deliverable | ALV report `ZHR_BONUS_AI_VALIDATE` + class `ZCL_HR_BONUS_AI_VALIDATE` + message class `ZHR_BONUS_AI` + proxy payload, transport `SBEK9C1B2S` |\n| Session | `0929b329-3657-49fe-a888-0f1ac1c637cd` |\n| Assistant | AI assistant using Copilot SDK in VS Code |\n| Model | `claude-opus-5.5` (reasoning effort: medium) for every call |\n| Data source | Local Copilot session store (`assistant_usage_events`, one row per model call) and the session event log (`events.jsonl`, tool calls). Figures are measured, not estimated. |\n| Window | 30-Nov-2026, 13:32:56 → 15:17:51 Gulf Standard Time (09:32:56 → 11:17:51 UTC) |\n\n**What \"AIU\" is:** the session store records each call's cost as `total_nano_aiu`; this file divides it by 10⁹ to give AIU. Each call's own price breakdown uses these rates per 1 million tokens:\n\n| Token type | AIU per 1M tokens |\n|---|---|\n| Fresh (uncached) input | 400 |\n| Cache read | 20 |\n| Cache write | 500 |\n| Output | 2,000 |\n\nThe rates reproduce the session total exactly (§3).\n\n---\n\n## 1. Headline KPIs\n\n| KPI | Whole session | Build only (phases 01–07) |\n|---|---:|---:|\n| Model | **claude-opus-5.5** (reasoning effort: medium) | same |\n| Model calls | **90** | 81 |\n| User-initiated requests | **4** | 2 |\n| Agent-initiated calls (tool-loop steps) | 86 | 79 |\n| Input tokens processed (all, incl. cached) | **14,559,707** | 12,889,731 |\n| ‣ cache read | 13,348,257 | — |\n| ‣ cache write | 1,211,262 | — |\n| ‣ fresh, uncached input | 188 | — |\n| Output tokens | **88,207** | 76,658 |\n| Reasoning tokens (reported separately) | 21,159 | 19,105 |\n| Total AIU | **1,049.09** | **826.16** |\n| Cache hit ratio (cache read ÷ input) | **91.7 %** | — |\n| Peak context size (one call) | **226,800 tokens** | 226,800 |\n| Model time (sum of call durations) | **910 s (15.2 min)** | 790.7 s |\n| Wall-clock time | 1 h 44 m 55 s | 1 h 32 m 04 s |\n| Average time to first token | 3.72 s | — |\n| Request multiplier | 15 | 15 |\n| Tool calls started / completed / failed | **131 / 129 / 4** | — |\n| SAP objects created | 3 (+1 transport) | 3 (+1 transport) |\n| ABAP Unit tests | 6 / 6 passed | 6 / 6 passed |\n\n\"Build only\" means phases 01–07 in §2: everything up to and including the report activation and ATC fixes. It excludes the summary file and this dashboard.\n\n---\n\n## 2. Consumption by phase\n\n| # | Phase | Start (GST) | End (GST) | Calls | Input tokens | Output tokens | Cache read | Cache write | Reasoning | AIU | % of AIU | Model sec |\n|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n| 01 | Initial request (search interrupted by user) | 13:32:56 | 13:32:56 | 1 | 32,377 | 324 | 0 | 32,373 | 90 | 16.84 | 1.6 % | 4.2 |\n| 02 | Locate attachments, confirm files, read TS + DEWA agent | 13:34:34 | 13:36:35 | 9 | 529,699 | 2,883 | 443,602 | 86,077 | 587 | 57.68 | 5.5 % | 47.1 |\n| 03 | SAP discovery (FM, proxy, DDIC, rule tables) + scope confirmation | 13:40:08 | 13:54:23 | 22 | 2,681,451 | 10,620 | 2,532,629 | 148,778 | 1,401 | 146.30 | 13.9 % | 136.9 |\n| 04 | Transport request + message class `ZHR_BONUS_AI` | 14:03:55 | 14:10:57 | 7 | 1,083,677 | 11,864 | 924,010 | 159,653 | 10,581 | 122.04 | 11.6 % | 127.6 |\n| 05 | Class + report coding (local drafts, refactor from FORMs to classes, during the SAP connection outage) | 14:11:50 | 14:24:00 | 11 | 1,978,050 | 34,718 | 1,767,146 | 210,882 | 5,100 | 210.23 | 20.0 % | 271.0 |\n| 06 | Class create, upload, syntax check, activate, ABAP Unit | 14:54:02 | 15:02:03 | 20 | 4,136,223 | 12,575 | 3,919,299 | 216,884 | 637 | 211.99 | 20.2 % | 141.5 |\n| 07 | Report create, LDB PNP, text pool, activate, ATC + fixes | 15:02:55 | 15:05:00 | 11 | 2,448,254 | 3,674 | 2,438,318 | 9,914 | 423 | 61.08 | 5.8 % | 62.4 |\n| 08 | Build summary markdown | 15:12:42 | 15:14:04 | 4 | 726,886 | 7,134 | 541,698 | 185,178 | 207 | 117.69 | 11.2 % | 65.2 |\n| 09 | This dashboard file (captured up to the data query) | 15:16:59 | 15:17:51 | 5 | 943,090 | 4,415 | 781,555 | 161,523 | 2,133 | 105.23 | 10.0 % | 54.0 |\n| | **Total** | | | **90** | **14,559,707** | **88,207** | **13,348,257** | **1,211,262** | **21,159** | **1,049.09** | **100 %** | **910.0** |\n\nPhase boundaries are set from call timestamps matched to the chat steps. Phase 09 excludes the few calls made after the data query, such as writing this file.\n\n### Grouped view (for a stacked or donut chart)\n\n| Work type | Phases | AIU | % |\n|---|---|---:|---:|\n| Understanding (spec + agent rules + SAP discovery) | 01–03 | 220.82 | 21.0 % |\n| Building in SAP (create, code, activate, test, ATC) | 04–07 | 605.34 | 57.7 % |\n| Documentation (summary + dashboard) | 08–09 | 222.92 | 21.2 % |\n\n---\n\n## 3. AIU by token type\n\n| Token type | Tokens | Rate (AIU / 1M) | AIU | % of AIU |\n|---|---:|---:|---:|---:|\n| Cache read | 13,348,257 | 20 | 266.97 | 25.4 % |\n| Cache write | 1,211,262 | 500 | 605.63 | 57.7 % |\n| Output | 88,207 | 2,000 | 176.41 | 16.8 % |\n| Fresh input | 188 | 400 | 0.08 | 0.0 % |\n| **Total** | | | **1,049.09** | **100 %** |\n\n**Takeaway:** cache writes are 8 % of the tokens but 58 % of the AIU.\n\n---\n\n## 4. Cache re-writes after idle gaps\n\nWhen a step paused for more than about 5 minutes (waiting for your answer, `CONFIRM ARTEFACT`, or the SAP connection), the prompt cache expired. The next call then rewrote the whole context into the cache.\n\n| Call id | Time (GST) | Reason for the gap | Context rewritten (tokens) | AIU of that single call |\n|---:|---|---|---:|---:|\n| 189 | 13:48:28 | Waiting for your choice of TS and agent file | 102,998 | 52 |\n| 208 | 14:03:55 | Waiting for the scope, package and names answers | 146,096 | 75 |\n| 220 | 14:22:28 | SAP host unreachable (DNS lookup failure, then SSL handshake errors) | 182,317 | 98 |\n| 226 | 14:54:02 | Waiting for the SAP connection to come back | 196,762 | 98 |\n| 1st call of phase 08 | 15:12:42 | New chat message (summary request) | 177,845 | 90 |\n| 1st call of phase 09 | 15:16:59 | New chat message (dashboard request) | 154,255 | 78 |\n| | | **Total** | **960,273** | **≈ 491 (≈ 47 % of session AIU)** |\n\n**Takeaway:** about half of the AIU came from the cache refilling after pauses, not from the work itself.\n\n---\n\n## 5. Context growth (line chart: x = call sequence, y = input tokens)\n\nSample points, every few calls, plus the peaks:\n\n| Call # (seq) | Time (GST) | Context (input tokens) | Phase |\n|---:|---|---:|---|\n| 1 | 13:32:56 | 32,377 | 01 |\n| 2 | 13:34:34 | 35,378 | 02 |\n| 7 | 13:36:09 | 75,258 | 02 (TS + agent loaded) |\n| 10 | 13:36:35 | 86,079 | 02 |\n| 14 | 13:48:28 | 103,000 | 03 (FM source loaded) |\n| 18 | 13:48:52 | 117,117 | 03 |\n| 25 | 13:52:36 | 135,388 | 03 |\n| 30 | 13:53:59 | 144,230 | 03 |\n| 33 | 14:03:55 | 146,098 | 04 |\n| 36 | 14:06:17 | 158,883 | 04 |\n| 41 | 14:12:20 | 167,206 | 05 |\n| 43 | 14:13:50 | 179,412 | 05 |\n| 45 | 14:22:28 | 182,319 | 05 |\n| 50 | 14:24:00 | 188,416 | 05 |\n| 51 | 14:54:02 | 196,764 | 06 |\n| 60 | 15:01:07 | 207,156 | 06 |\n| 70 | 15:02:03 | 216,886 | 06 |\n| 76 | 15:03:32 | 222,033 | 07 |\n| 81 | 15:05:00 | 226,800 | 07 (peak) |\n| 82 | 15:12:42 | 177,849 | 08 (context compacted) |\n| 86 | 15:14:04 | 185,180 | 08 |\n| 87 | 15:16:59 | 185,630 | 09 |\n| 90 | 15:17:51 | ~190,000 | 09 |\n\n---\n\n## 6. Tool calls\n\n### 6.1 By tool (131 started, 129 completed, 4 failed)\n\n| Tool | Calls | Group |\n|---|---:|---|\n| ADT `abap_object_read_file` | 41 | SAP read |\n| `powershell` | 8 | Local |\n| `view` | 7 | Local |\n| ADT `abap_repository_search_object` | 7 | SAP read |\n| ADT `abap_object_edit_file` | 7 | SAP write |\n| `session_store_sql` | 6 | Telemetry |\n| `tool_search_tool` | 6 | Orchestration |\n| `create` (local file) | 5 | Local |\n| `ask_user` | 5 | Human-in-the-loop |\n| ADT `abap_object_activate` | 5 | SAP write |\n| `edit` (local file) | 4 | Local |\n| ADT `abap_object_create` | 4 | SAP write |\n| `grep` | 3 | Local |\n| ADT `abap_atc_run_get_result` | 3 | SAP quality |\n| ADT `abap_object_get_creatable_type_detail` | 3 | SAP read |\n| ADT `abap_object_validate_creation` | 3 | SAP write |\n| ADT `abap_unit_run_tests` | 2 | SAP quality |\n| ADT `abap_atc_run_start` | 2 | SAP quality |\n| ADT `abap_object_check` | 2 | SAP quality |\n| ADT `abap_object_list_file_uris` | 2 | SAP read |\n| ADT `abap_destination_list` | 1 | SAP read |\n| ADT `abap_transport_get_request` | 1 | SAP transport |\n| ADT `abap_transport_create_request` | 1 | SAP transport |\n| ADT `abap_repository_list_creatable_types` | 1 | SAP read |\n| ADT `abap_object_get_aff_specification` | 1 | SAP read |\n| `add_artifact_or_reference` | 1 | Orchestration |\n\n### 6.2 By group (donut)\n\n| Group | Calls |\n|---|---:|\n| SAP read (ADT) | 56 |\n| SAP write (ADT) | 19 |\n| SAP quality: check, ABAP Unit, ATC (ADT) | 9 |\n| SAP transport (ADT) | 2 |\n| Local files / shell | 27 |\n| Human-in-the-loop (`ask_user`) | 5 |\n| Telemetry / orchestration | 13 |\n| **Total** | **131** |\n\nADT MCP server calls: **86 of 131 (66 %)**.\n\n### 6.3 Failures and interruptions\n\n| Tool | Cause | Impact |\n|---|---|---|\n| `grep` (first request) | Interrupted by the user (new instructions) | None |\n| ADT `abap_object_create` (class) | `UnknownHostException` for the SAP host | Retried after the SAP connection recovered; created OK |\n| ADT `abap_repository_search_object` × 2 | `SSLHandshakeException` | Retried; OK |\n| ADT `abap_object_activate` (message class) | Message classes cannot be activated (no activation needed) | Report activated separately; no impact |\n\n---\n\n## 7. Human-in-the-loop checkpoints\n\n| # | Time (GST) | Question | Answer |\n|---|---|---|---|\n| 1 | 13:36 | Which TS / agent / BBP files | `TS_AIFC26-17_V0.2 (1).md`, `dewa-abap.agent.md`, no BBP |\n| 2 | 13:54 | Approval, selection approach, response handling, names, package | Proceed; LDB PNP; show AI fields; TS names; ZHCM |\n| 3 | 14:04 | Transport | New: SBEK9C1B2S |\n| 4 | 14:10 | Artefact gate 1 (message class) | `CONFIRM ARTEFACT` |\n| 5 | 15:02 | Artefact gate 2 (class) | `CONFIRM ARTEFACT` |\n\n---\n\n## 8. Output delivered for the consumption\n\n| Output | Size |\n|---|---|\n| `ZCL_HR_BONUS_AI_VALIDATE` (main source) | ≈ 340 lines |\n| `ZCL_HR_BONUS_AI_VALIDATE` (test classes) | ≈ 150 lines, 6 tests |\n| `ZHR_BONUS_AI_VALIDATE` (report) | 222 lines |\n| `ZHR_BONUS_AI` (message class) | 5 messages |\n| Text pool | 7 text symbols |\n| Proxy payload mapping | 12 tables, ≈ 110 fields |\n| `AIFC26-17_Build_Summary.md` | 185 lines |\n\nEfficiency ratios (build only, phases 01–07):\n\n| Ratio | Value |\n|---|---:|\n| AIU per SAP object | ≈ 275 |\n| AIU per line of ABAP delivered (≈ 712 lines) | ≈ 1.16 |\n| Output tokens per line of ABAP | ≈ 108 |\n\n---\n\n## 9. Machine-readable data (JSON)\n\n```json\n{\n  \"project\": \"AIFC26-17 Bonus AI - ALV report + proxy payload\",\n  \"session_id\": \"0929b329-3657-49fe-a888-0f1ac1c637cd\",\n  \"model\": \"claude-opus-5.5\",\n  \"model_info\": { \"model\": \"claude-opus-5.5\", \"reasoning_effort\": \"medium\", \"assistant\": \"AI assistant using Copilot SDK in VS Code\", \"request_multiplier\": 15 },\n  \"timezone\": \"GST (UTC+4)\",\n  \"window\": { \"start\": \"2026-11-30T13:32:56+04:00\", \"end\": \"2026-11-30T15:17:51+04:00\" },\n  \"aiu_rates_per_million\": { \"fresh_input\": 400, \"cache_read\": 20, \"cache_write\": 500, \"output\": 2000 },\n  \"totals\": {\n    \"calls\": 90, \"user_calls\": 4, \"agent_calls\": 86,\n    \"input_tokens\": 14559707, \"cache_read\": 13348257, \"cache_write\": 1211262, \"fresh_input\": 188,\n    \"output_tokens\": 88207, \"reasoning_tokens\": 21159,\n    \"aiu\": 1049.09, \"cache_hit_ratio\": 0.917, \"peak_context\": 226800,\n    \"model_seconds\": 910.0, \"wall_clock_minutes\": 104.9, \"avg_ttft_ms\": 3724,\n    \"tool_calls_started\": 131, \"tool_calls_completed\": 129, \"tool_calls_failed\": 4,\n    \"sap_objects\": 3, \"unit_tests_passed\": 6, \"unit_tests_total\": 6\n  },\n  \"efficiency\": { \"aiu_per_sap_object\": 275, \"abap_lines\": 712, \"aiu_per_abap_line\": 1.16, \"output_tokens_per_abap_line\": 108 },\n  \"human_checkpoints\": 5,\n  \"build_only\": { \"phases\": \"01-07\", \"calls\": 81, \"input_tokens\": 12889731, \"output_tokens\": 76658, \"aiu\": 826.16 },\n  \"phases\": [\n    { \"id\": \"01\", \"name\": \"Initial request\", \"start\": \"13:32:56\", \"end\": \"13:32:56\", \"calls\": 1, \"input\": 32377, \"output\": 324, \"cache_read\": 0, \"cache_write\": 32373, \"reasoning\": 90, \"aiu\": 16.84, \"model_sec\": 4.2 },\n    { \"id\": \"02\", \"name\": \"Read TS + DEWA agent\", \"start\": \"13:34:34\", \"end\": \"13:36:35\", \"calls\": 9, \"input\": 529699, \"output\": 2883, \"cache_read\": 443602, \"cache_write\": 86077, \"reasoning\": 587, \"aiu\": 57.68, \"model_sec\": 47.1 },\n    { \"id\": \"03\", \"name\": \"SAP discovery + scope\", \"start\": \"13:40:08\", \"end\": \"13:54:23\", \"calls\": 22, \"input\": 2681451, \"output\": 10620, \"cache_read\": 2532629, \"cache_write\": 148778, \"reasoning\": 1401, \"aiu\": 146.30, \"model_sec\": 136.9 },\n    { \"id\": \"04\", \"name\": \"Transport + message class\", \"start\": \"14:03:55\", \"end\": \"14:10:57\", \"calls\": 7, \"input\": 1083677, \"output\": 11864, \"cache_read\": 924010, \"cache_write\": 159653, \"reasoning\": 10581, \"aiu\": 122.04, \"model_sec\": 127.6 },\n    { \"id\": \"05\", \"name\": \"Class + report coding\", \"start\": \"14:11:50\", \"end\": \"14:24:00\", \"calls\": 11, \"input\": 1978050, \"output\": 34718, \"cache_read\": 1767146, \"cache_write\": 210882, \"reasoning\": 5100, \"aiu\": 210.23, \"model_sec\": 271.0 },\n    { \"id\": \"06\", \"name\": \"Class create/activate/ABAP Unit\", \"start\": \"14:54:02\", \"end\": \"15:02:03\", \"calls\": 20, \"input\": 4136223, \"output\": 12575, \"cache_read\": 3919299, \"cache_write\": 216884, \"reasoning\": 637, \"aiu\": 211.99, \"model_sec\": 141.5 },\n    { \"id\": \"07\", \"name\": \"Report create/activate/ATC\", \"start\": \"15:02:55\", \"end\": \"15:05:00\", \"calls\": 11, \"input\": 2448254, \"output\": 3674, \"cache_read\": 2438318, \"cache_write\": 9914, \"reasoning\": 423, \"aiu\": 61.08, \"model_sec\": 62.4 },\n    { \"id\": \"08\", \"name\": \"Build summary .md\", \"start\": \"15:12:42\", \"end\": \"15:14:04\", \"calls\": 4, \"input\": 726886, \"output\": 7134, \"cache_read\": 541698, \"cache_write\": 185178, \"reasoning\": 207, \"aiu\": 117.69, \"model_sec\": 65.2 },\n    { \"id\": \"09\", \"name\": \"Token dashboard .md\", \"start\": \"15:16:59\", \"end\": \"15:17:51\", \"calls\": 5, \"input\": 943090, \"output\": 4415, \"cache_read\": 781555, \"cache_write\": 161523, \"reasoning\": 2133, \"aiu\": 105.23, \"model_sec\": 54.0 }\n  ],\n  \"aiu_by_token_type\": { \"cache_read\": 266.97, \"cache_write\": 605.63, \"output\": 176.41, \"fresh_input\": 0.08 },\n  \"cache_rewrites_after_idle\": [\n    { \"call\": 189, \"time\": \"13:48:28\", \"reason\": \"Waiting for file choice\", \"tokens\": 102998, \"aiu\": 52 },\n    { \"call\": 208, \"time\": \"14:03:55\", \"reason\": \"Waiting for scope answers\", \"tokens\": 146096, \"aiu\": 75 },\n    { \"call\": 220, \"time\": \"14:22:28\", \"reason\": \"SAP host unreachable\", \"tokens\": 182317, \"aiu\": 98 },\n    { \"call\": 226, \"time\": \"14:54:02\", \"reason\": \"Waiting for SAP connection\", \"tokens\": 196762, \"aiu\": 98 },\n    { \"call\": \"08-first\", \"time\": \"15:12:42\", \"reason\": \"New message: summary\", \"tokens\": 177845, \"aiu\": 90 },\n    { \"call\": \"09-first\", \"time\": \"15:16:59\", \"reason\": \"New message: dashboard\", \"tokens\": 154255, \"aiu\": 78 }\n  ],\n  \"context_growth\": [\n    [1, 32377], [2, 35378], [7, 75258], [10, 86079], [14, 103000], [18, 117117], [25, 135388],\n    [30, 144230], [33, 146098], [36, 158883], [41, 167206], [43, 179412], [45, 182319],\n    [50, 188416], [51, 196764], [60, 207156], [70, 216886], [76, 222033], [81, 226800],\n    [82, 177849], [86, 185180], [87, 185630]\n  ],\n  \"tool_groups\": { \"sap_read\": 56, \"sap_write\": 19, \"sap_quality\": 9, \"sap_transport\": 2, \"local\": 27, \"human_in_loop\": 5, \"telemetry_orchestration\": 13 },\n  \"tools\": {\n    \"abap_object_read_file\": 41, \"powershell\": 8, \"view\": 7, \"abap_repository_search_object\": 7,\n    \"abap_object_edit_file\": 7, \"session_store_sql\": 6, \"tool_search_tool\": 6, \"create\": 5, \"ask_user\": 5,\n    \"abap_object_activate\": 5, \"edit\": 4, \"abap_object_create\": 4, \"grep\": 3, \"abap_atc_run_get_result\": 3,\n    \"abap_object_get_creatable_type_detail\": 3, \"abap_object_validate_creation\": 3, \"abap_unit_run_tests\": 2,\n    \"abap_atc_run_start\": 2, \"abap_object_check\": 2, \"abap_object_list_file_uris\": 2, \"abap_destination_list\": 1,\n    \"abap_transport_get_request\": 1, \"abap_transport_create_request\": 1, \"abap_repository_list_creatable_types\": 1,\n    \"abap_object_get_aff_specification\": 1, \"add_artifact_or_reference\": 1\n  },\n  \"insights\": [\n    \"91.7% of input tokens were served from the prompt cache; only 188 tokens were fresh input.\",\n    \"Cache writes are 8% of tokens but 58% of AIU.\",\n    \"About 47% of AIU (~491) came from rebuilding the cache after idle gaps (user answers, SAP outage, new chat messages).\",\n    \"Writing the code (phase 05) and deploying + testing the class (phase 06) took 40% of AIU.\",\n    \"66% of tool calls went to the SAP ADT MCP server; 41 were source/DDIC reads, which replaced guesses in the TS with facts from the system.\",\n    \"The SAP connection outage (14:10-14:54) added two full cache rewrites (~196 AIU).\"\n  ]\n}\n```\n\n---\n\n## 10. Insights\n\n1. **Mostly cache hits:** 91.7 % of input came from the cache, so the large context (up to 227k tokens) stayed cheap to re-read.\n2. **Pauses cost the most:** about 47 % of the AIU came from refilling the cache after pauses (waiting for answers, the SAP outage, new chat messages). Batching questions and keeping the SAP connection stable would cut this most.\n3. **Coding and deployment are the core cost:** phases 05 and 06 (coding, then deploying and testing the class) took 40 % of the AIU.\n4. **Checking SAP first:** 56 SAP read calls confirmed the real FM and proxy signatures. This found two wrong TS assumptions before any code was written.\n5. **Quality checks:** syntax check and activation passed; ABAP Unit 6 / 6; ATC has no errors and 9 priority-2 warnings (CL_SALV_TABLE \"internal API\" usage) still open. 4 tool failures, all retried successfully or with no impact.\n","data":{"project":"AIFC26-17 Bonus AI - ALV report + proxy payload","session_id":"0929b329-3657-49fe-a888-0f1ac1c637cd","model":"claude-opus-5.5","model_info":{"model":"claude-opus-5.5","reasoning_effort":"medium","assistant":"AI assistant using Copilot SDK in VS Code","request_multiplier":15},"timezone":"GST (UTC+4)","window":{"start":"2026-11-30T13:32:56+04:00","end":"2026-11-30T15:17:51+04:00"},"aiu_rates_per_million":{"fresh_input":400,"cache_read":20,"cache_write":500,"output":2000},"totals":{"calls":90,"user_calls":4,"agent_calls":86,"input_tokens":14559707,"cache_read":13348257,"cache_write":1211262,"fresh_input":188,"output_tokens":88207,"reasoning_tokens":21159,"aiu":1049.09,"cache_hit_ratio":0.917,"peak_context":226800,"model_seconds":910,"wall_clock_minutes":104.9,"avg_ttft_ms":3724,"tool_calls_started":131,"tool_calls_completed":129,"tool_calls_failed":4,"sap_objects":3,"unit_tests_passed":6,"unit_tests_total":6},"efficiency":{"aiu_per_sap_object":275,"abap_lines":712,"aiu_per_abap_line":1.16,"output_tokens_per_abap_line":108},"human_checkpoints":5,"build_only":{"phases":"01-07","calls":81,"input_tokens":12889731,"output_tokens":76658,"aiu":826.16},"phases":[{"id":"01","name":"Initial request","start":"13:32:56","end":"13:32:56","calls":1,"input":32377,"output":324,"cache_read":0,"cache_write":32373,"reasoning":90,"aiu":16.84,"model_sec":4.2},{"id":"02","name":"Read TS + DEWA agent","start":"13:34:34","end":"13:36:35","calls":9,"input":529699,"output":2883,"cache_read":443602,"cache_write":86077,"reasoning":587,"aiu":57.68,"model_sec":47.1},{"id":"03","name":"SAP discovery + scope","start":"13:40:08","end":"13:54:23","calls":22,"input":2681451,"output":10620,"cache_read":2532629,"cache_write":148778,"reasoning":1401,"aiu":146.3,"model_sec":136.9},{"id":"04","name":"Transport + message class","start":"14:03:55","end":"14:10:57","calls":7,"input":1083677,"output":11864,"cache_read":924010,"cache_write":159653,"reasoning":10581,"aiu":122.04,"model_sec":127.6},{"id":"05","name":"Class + report coding","start":"14:11:50","end":"14:24:00","calls":11,"input":1978050,"output":34718,"cache_read":1767146,"cache_write":210882,"reasoning":5100,"aiu":210.23,"model_sec":271},{"id":"06","name":"Class create/activate/ABAP Unit","start":"14:54:02","end":"15:02:03","calls":20,"input":4136223,"output":12575,"cache_read":3919299,"cache_write":216884,"reasoning":637,"aiu":211.99,"model_sec":141.5},{"id":"07","name":"Report create/activate/ATC","start":"15:02:55","end":"15:05:00","calls":11,"input":2448254,"output":3674,"cache_read":2438318,"cache_write":9914,"reasoning":423,"aiu":61.08,"model_sec":62.4},{"id":"08","name":"Build summary .md","start":"15:12:42","end":"15:14:04","calls":4,"input":726886,"output":7134,"cache_read":541698,"cache_write":185178,"reasoning":207,"aiu":117.69,"model_sec":65.2},{"id":"09","name":"Token dashboard .md","start":"15:16:59","end":"15:17:51","calls":5,"input":943090,"output":4415,"cache_read":781555,"cache_write":161523,"reasoning":2133,"aiu":105.23,"model_sec":54}],"aiu_by_token_type":{"cache_read":266.97,"cache_write":605.63,"output":176.41,"fresh_input":0.08},"cache_rewrites_after_idle":[{"call":189,"time":"13:48:28","reason":"Waiting for file choice","tokens":102998,"aiu":52},{"call":208,"time":"14:03:55","reason":"Waiting for scope answers","tokens":146096,"aiu":75},{"call":220,"time":"14:22:28","reason":"SAP host unreachable","tokens":182317,"aiu":98},{"call":226,"time":"14:54:02","reason":"Waiting for SAP connection","tokens":196762,"aiu":98},{"call":"08-first","time":"15:12:42","reason":"New message: summary","tokens":177845,"aiu":90},{"call":"09-first","time":"15:16:59","reason":"New message: dashboard","tokens":154255,"aiu":78}],"context_growth":[[1,32377],[2,35378],[7,75258],[10,86079],[14,103000],[18,117117],[25,135388],[30,144230],[33,146098],[36,158883],[41,167206],[43,179412],[45,182319],[50,188416],[51,196764],[60,207156],[70,216886],[76,222033],[81,226800],[82,177849],[86,185180],[87,185630]],"tool_groups":{"sap_read":56,"sap_write":19,"sap_quality":9,"sap_transport":2,"local":27,"human_in_loop":5,"telemetry_orchestration":13},"tools":{"abap_object_read_file":41,"powershell":8,"view":7,"abap_repository_search_object":7,"abap_object_edit_file":7,"session_store_sql":6,"tool_search_tool":6,"create":5,"ask_user":5,"abap_object_activate":5,"edit":4,"abap_object_create":4,"grep":3,"abap_atc_run_get_result":3,"abap_object_get_creatable_type_detail":3,"abap_object_validate_creation":3,"abap_unit_run_tests":2,"abap_atc_run_start":2,"abap_object_check":2,"abap_object_list_file_uris":2,"abap_destination_list":1,"abap_transport_get_request":1,"abap_transport_create_request":1,"abap_repository_list_creatable_types":1,"abap_object_get_aff_specification":1,"add_artifact_or_reference":1},"insights":["91.7% of input tokens were served from the prompt cache; only 188 tokens were fresh input.","Cache writes are 8% of tokens but 58% of AIU.","About 47% of AIU (~491) came from rebuilding the cache after idle gaps (user answers, SAP outage, new chat messages).","Writing the code (phase 05) and deploying + testing the class (phase 06) took 40% of AIU.","66% of tool calls went to the SAP ADT MCP server; 41 were source/DDIC reads, which replaced guesses in the TS with facts from the system.","The SAP connection outage (14:10-14:54) added two full cache rewrites (~196 AIU)."]}},"ts":"# SAP Development Specification (As-Built)\n\nProject: TS-HR-AIFC26-17 · Bonus Automation – AI Data Push ALV Report\n\nThis is the **post-development** version of the technical specification. It describes what is implemented and active in SAP **SBE** on 30-Nov-2026, with facts read from the system instead of the design assumptions in TS v0.2. Open items are marked **[OPEN]** (Section 11).\n\nSource: FS-HR-AIFC26-17 v0.1, TS-HR-AIFC26-17 v0.2 (design), RICEFW items R-01 (report) and I-01 (interface). Built with the DEWA ABAP agent rules (`dewa-abap.agent.md`).\n\n| Document ID | Version | Status | Module | Author | Date |\n|---|---|---|---|---|---|\n| TS-HR-AIFC26-17 | 1.0 (As-Built) | Developed – pending functional test & approval | HCM | Abdulsamee Mohammed (SAP Technical Services) | 2026-11-30 |\n\n| System | Package | Transport request | Transport status |\n|---|---|---|---|\n| SBE (development) | ZHCM – HCM Developments | SBEK9C1B2S – \"HR: AIFC26-17 Bonus AI validation report + proxy payload\" | Modifiable (not released) |\n\n## 1. Requirement\n\nExecutable ALV report **ZHR_BONUS_AI_VALIDATE** on logical database **PNP**. It calls the existing function module **ZHR_BONUS_DATA** for the bonus year and the selected employees and shows the output as an ALV list. When **\"Push data to AI through proxy\"** (`P_AI`) is ticked, it also builds one payload per employee, sends it through the existing proxy **ZCO_SI_O_N8N_AI_AGENT_OB → BONUS_AUTOMATION**, and shows the push status and the AI response per row.\n\n**Agreed scope rule (requester, 30-Nov-2026):** the report does **not** calculate bonus and does **not** compare or classify the SAP result against the AI result. Bonus rules BR-01 to BR-13 are evaluated only by the AI agent. The report only reads, transports and displays data.\n\n## 2. Business Objective\n\n- One report for HR that shows the bonus program output and, on request, sends each employee's full bonus data set to the AI agent (n8n) for an independent check **before** the six-level HR/FI approval.\n- The AI only advises: SAP data, case status, workflow ZHR_BONUS_APPL and IT0267 are not changed.\n- **Users:** HR Executive (runs and pushes to AI); HR Manager, HR Senior Manager and FI roles (display only).\n- **Output:** ALV with Excel export; with the push, the AI status, recommendations, confidence score and overall recommendation per employee.\n\n```text\nAs-Is :  ZHR_BONUS ─► manual check ─► 6-level approval ─► IT0267\nTo-Be :  ZHR_BONUS_AI_VALIDATE ─► [ALV review] ─(Push to AI)─► n8n AI agent ─► AI recommendation in ALV\n                                                    └────────► 6-level approval (unchanged) ─► IT0267\n```\n\n## 3. Scope Delivered and Deviations from TS v0.2\n\n| TS v0.2 item | As-built | Reason |\n|---|---|---|\n| Radio buttons R_ALL / R_CONF / R_EXCP, error 006 | **Not built** | Depend on classification, which is out of scope (requester) |\n| COMPARE_CLASSIFY, WRITE_LOG, table ZHR_BONUS_AI_LOG, domain ZHR_BONUS_AI_RESULT | **Not built** | No bonus or validation logic and no audit of a classification in SAP (requester) |\n| BUILD_PAYLOAD returns a JSON string; /UI2/CL_JSON | Returns the **typed proxy structure**; no JSON | The proxy takes a typed structure (read in SAP) |\n| CALL_AI | Method **PUSH** | Same purpose |\n| ALV validation columns (result, AI amount, difference, rule IDs) | **AI response fields** as returned (status, message, executed on, recommendations, confidence, overall) | The response has no recalculated amounts; requester chose to show it as returned |\n| ZHR_BONUS_DATA \"one PERNR per call\" (open question 1) | PERNR **range**, packages of 1,000 | FM signature read in SAP |\n| CX_AI_APPLICATION_FAULT | Not caught | Only CX_AI_SYSTEM_FAULT is declared on BONUS_AUTOMATION |\n| Transaction ZHR_BONUS_AIVAL | **[OPEN]** | ADT cannot create transactions (SE93) |\n\n## 4. Objects\n\n**Existing – reused, not changed**\n\n| Type | Name | Used for |\n|---|---|---|\n| Function module | ZHR_BONUS_DATA (FG ZHR_BONUS) | Bonus output: `IV_BONUSYR`, `IT_PERNR` (SEL_PERNR range), `IT_ENTITLEMENT` → `ET_DATA` (ZHR_S_BONUS_INFO) |\n| Structures | ZHR_S_BONUS_INFO, ZHR_S_BENTLMNT | ALV row; entitlement range |\n| Tables | ZHR_BONUS_CRVAL, ZHR_BONUS_EXP, ZHR_BONUS_LOG | Rule data for the payload (read only) |\n| Logical database | PNP | Person selection, P_ORGIN check, infotypes 0000, 0001, 0002, 0008, 0034, 0267, 2001, 2002 |\n| Proxy | ZCO_SI_O_N8N_AI_AGENT_OB | `BONUS_AUTOMATION( output ZMTO_BONUS_AUTOMATION_REQ → input ZMTO_BONUS_AUTOMATION_RESP ) RAISING CX_AI_SYSTEM_FAULT` |\n| Standard | CL_SALV_TABLE, CX_AI_SYSTEM_FAULT | ALV output; proxy fault |\n\n**New – package ZHCM, transport SBEK9C1B2S**\n\n| # | Type | Name | Status in SBE |\n|---|---|---|---|\n| 1 | Message class | ZHR_BONUS_AI | Saved (EN) |\n| 2 | Class + ABAP Unit test include | ZCL_HR_BONUS_AI_VALIDATE (`LTC_BUILD_PAYLOAD`) | **Active**; ABAP Unit 6/6 passed |\n| 3 | Executable program + text pool | ZHR_BONUS_AI_VALIDATE (text symbols B01, C01–C06) | **Active** |\n| 4 | Transaction | ZHR_BONUS_AIVAL | **[OPEN]** – not created |\n\n```text\n[Transaction ZHR_BONUS_AIVAL] [OPEN]\n└── Report ZHR_BONUS_AI_VALIDATE [new]\n    ├── LDB PNP · message class ZHR_BONUS_AI [new] · CL_SALV_TABLE\n    └── Class ZCL_HR_BONUS_AI_VALIDATE [new]\n        ├── FM ZHR_BONUS_DATA [existing – no change]\n        ├── Tables ZHR_BONUS_CRVAL / _EXP / _LOG [read only]\n        └── Proxy ZCO_SI_O_N8N_AI_AGENT_OB->BONUS_AUTOMATION ─► default logical port ─► n8n AI agent\n```\n\n## 5. Technical Design (as built)\n\n### 5.1 Report ZHR_BONUS_AI_VALIDATE\n\nExecutable program, LDB **PNP**, application P, message class ZHR_BONUS_AI. Thin report: the event blocks call a local class `LCL_REPORT`; all data logic is in ZCL_HR_BONUS_AI_VALIDATE. No FORM routines. DEWA program header with change history.\n\n| Selection field | Type | Reference | Note |\n|---|---|---|---|\n| PNP standard (PERNR, STAT2, PERSG, PERSK, …) | Select-options | PNP | Person selection |\n| P_GJAHR | Parameter | GJAHR | Mandatory – error 001 if blank |\n| S_ENTIT | Select-option | ZHR_S_BONUS_INFO-ENTITLMNT | Entitlement |\n| P_AI | Checkbox | – | Push data to AI through proxy (default off) |\n\n**Processing**\n\n1. START-OF-SELECTION: the PNP periods are set to 01.01.–31.12. of P_GJAHR.\n2. GET PERNR: collect the PERNR (P_ORGIN already checked by PNP); with P_AI also buffer IT0000/0001/0002/0008/0034/0267/2001/2002.\n3. END-OF-SELECTION: `READ_BONUS_DATA`. No rows → message 002, stop (no push, no ALV).\n4. With P_AI: `READ_RULE_TABLES` once, then per row `BUILD_PAYLOAD` + `PUSH`. Success → green light and the AI fields; failure → red light and message 003 in the row; the run continues. At the end message 004 (sent / failed).\n5. ALV (`CL_SALV_TABLE`): all standard functions, optimized columns, totals on FULL_AMT, AMT1, ABS_DED, FINAL_AMT; the 6 AI columns are hidden without P_AI.\n6. No database update and no COMMIT WORK anywhere.\n\n### 5.2 Class ZCL_HR_BONUS_AI_VALIDATE\n\nPUBLIC, FINAL. Reads the bonus output, builds the I-01 payload and calls the proxy – no calculation, no comparison, no database writes.\n\n| Method | Signature | Purpose |\n|---|---|---|\n| CONSTRUCTOR | `iv_gjahr`, optional `iv_logical_port`, optional `io_proxy` (test injection) | Bonus year → period 01.01.–31.12. |\n| READ_BONUS_DATA | `it_pernr`, `it_entitlement` → `rt_data` (TT_BONUS) | Calls ZHR_BONUS_DATA in packages of 1,000 PERNRs |\n| READ_RULE_TABLES | `it_pernr` | Reads CRVAL / EXP / LOG once per run (FOR ALL ENTRIES after the empty check) |\n| GET_EMPLOYEE_RULES | `iv_pernr` → `rs_rules` | The buffered rule rows of one employee |\n| BUILD_PAYLOAD | `iv_pernr`, `is_bonus`, `is_infotypes`, `is_rules` → `rs_request` (ZMTO_BONUS_AUTOMATION_REQ) | Header + 12 tables (Section 6, Appendix A); empty tables stay empty |\n| PUSH | `is_request` → `rs_result` (ok, message, response row) | Calls BONUS_AUTOMATION; catches CX_AI_SYSTEM_FAULT, never stops the run |\n\nConstants: payload header `Bonus` / `SAP_HR` / `YYYYMMDD` / `HHMMSS`; CRVAL active `X`; hiring = first STAT2 `3`; FM package 1,000. Values are sent as strings: dates YYYYMMDD, NUMC with leading zeros, amounts with a decimal point.\n\n### 5.3 Messages and texts\n\n| No. | Text (EN) | Used |\n|---|---|---|\n| 001 | Enter the bonus year | Selection screen (E) |\n| 002 | No bonus data found for the selection | No FM output (S shown as E) |\n| 003 | AI push failed for &1: &2 | Per employee, in the ALV column |\n| 004 | &1 employee(s) sent to AI, &2 failed | After the push (S) |\n| 005 | Proxy could not be created: &1 | Reserved |\n\nText symbols: B01 \"Bonus Selection\"; C01–C06 the AI column texts. Selection texts and Arabic translations are **[OPEN]**.\n\n### 5.4 Interface I-01 – ZCO_SI_O_N8N_AI_AGENT_OB->BONUS_AUTOMATION (existing, use only)\n\n| Attribute | Value |\n|---|---|\n| Direction / technology | Outbound SAP → n8n AI agent, synchronous ABAP consumer proxy (SOAP) |\n| Granularity | One call per employee |\n| Configuration | Default logical port in SOAMANAGER – no endpoint, user or credentials in code **[OPEN – verify]** |\n| Errors | CX_AI_SYSTEM_FAULT per employee, non-blocking |\n\n## 6. Business Rules (implemented in ABAP)\n\n| ID | Rule |\n|---|---|\n| BR-P01 | PA0000: records from the hiring date (first STAT2 = 3) onwards, including EOS actions after 31 Dec |\n| BR-P02 | PA0001, PA0002, PA0034, PA0267, PA2001, PA2002: records overlapping the bonus year |\n| BR-P03 | PA0008: the record valid on 31 Dec |\n| BR-P04 | ZHR_BONUS_CRVAL: ACTIVE = X, employee group, PERSK_L ≤ PERSK ≤ PERSK_H, valid on 31 Dec |\n| BR-P05 / P06 | ZHR_BONUS_EXP / ZHR_BONUS_LOG: employee and bonus year |\n| BR-P07 / P08 | One ZHR_BONUS_DATA row; always 12 tables, empty ones sent empty |\n| BR-P09 / P10 | No FM output → message 002, nothing sent; one proxy failure does not stop the run |\n| BR-15 | No P_ORGIN authorization → the employee is not read, shown or sent (LDB PNP) |\n\nBR-01 to BR-13 (eligibility, service, absence, rating, probation, exception factor, …) are evaluated by the AI agent only; BR-14 (classification) is out of scope.\n\n## 7. Output\n\nALV of all ZHR_S_BONUS_INFO fields – bonus year, personnel number, case status, name, position, org unit, employee group and grade, date of joining, basic salary, entitlement, EOS action and date, service period, absence days and deduction, final amount, rating, probation, eligibility, approval level and status – plus, only with P_AI: **AI Push Status** (green / red light), **AI Push Message**, **AI Executed On**, **AI Recommendations**, **AI Confidence Score**, **AI Overall Recommendation**.\n\n- Totals on FULL_AMT, AMT1, ABS_DED, FINAL_AMT; sort, filter, layout and Excel export.\n- Background run (SM36): the ALV goes to the spool. No table is written.\n\n## 8. Authorization and Data Protection\n\n| Object | Where | Status |\n|---|---|---|\n| S_TCODE = ZHR_BONUS_AIVAL | Transaction start | **[OPEN]** once the transaction exists |\n| P_ORGIN (P_PERNR if active), infotypes as in Section 4, read | LDB PNP, per person and infotype | Implemented |\n| Push to AI (P_AI) | No separate check | **[OPEN]** – decide whether only HR Executive may push |\n\nPersonal data (name, date of birth, gender, marital status, nationality, salary) goes only to the approved AI agent through the configured logical port. It is not written to logs, messages or dumps; message 003 carries only the PERNR and the fault text.\n\n## 9. Performance and Clean Core\n\n- ZHR_BONUS_DATA in packages of 1,000 PERNRs; rule tables read once per run; no SELECT in the employee loop; hashed / sorted lookup tables.\n- One synchronous proxy call per employee: runtime ≈ employees × AI response time → run the full population in background; set the timeout in SOAMANAGER.\n- On-premise classic report (DEWA rule §1.12); LDB PNP, the custom FM and SALV are the justified Tier 3 parts (SALV reported by ATC as internal API, priority 2).\n- No modification of SAP standard or existing Z objects; modern ABAP (no FORM/PERFORM, obsolete statements or `SELECT *`); no hard-coded endpoints or credentials.\n\n## 10. Testing\n\n**ABAP Unit – `LTC_BUILD_PAYLOAD`: 6 / 6 passed**\n\n| ID | Test | Proves |\n|---|---|---|\n| U-01 | HEADER_AND_EMPTY_TABLES | Header constants, 8-digit EMPLOYEE_ID, empty tables stay empty, FM values passed through |\n| U-02 | YEAR_OVERLAP_FILTER | Records outside the bonus year excluded (BR-P02) |\n| U-03 | IT0008_VALID_ON_31_DEC | Only the IT0008 record valid on 31.12. (BR-P03) |\n| U-04 | IT0000_FROM_HIRING | Pre-hire records excluded, EOS included (BR-P01) |\n| U-05 | CRITERIA_BY_GRADE_BAND | CRVAL filter by group, grade band, validity (BR-P04) |\n| U-06 | LOG_FOR_YEAR_ONLY | Log of other years excluded (BR-P06) |\n\n**Static checks:** syntax check and activation OK. ATC: class 0 findings; report 0 errors, **9 × priority 2 \"Usage of internal API\"** (SALV) – exemption requested 30-Nov-2026, approval pending.\n\n**Functional and integration test – [OPEN]**\n\n| ID | Scenario | Expected | Acceptance |\n|---|---|---|---|\n| T-01 | Bonus year only, P_AI off | All authorized employees with bonus output; AI columns hidden; no proxy call | AC-1, AC-6 |\n| T-02 | Bonus year blank | Error 001 | AC-2 |\n| T-03 | No bonus data | Message 002; no ALV, no push | AC-3 |\n| T-04 | Entitlement filter | Only matching rows | – |\n| T-05 | P_AI, sample employee | One request with 12 tables per Appendix A; green; AI fields filled | AC-4 |\n| T-06 | P_AI, port missing / AI down | All rows red with 003; run completes; summary 004 | AC-5 |\n| T-07 | User without P_ORGIN for an org unit | Those employees not shown or sent | BR-15 |\n| T-08 | Leaver during the year | Included; EOS record in the payload | – |\n| T-09 | Excel export | Equals the screen, with totals | AC-6 |\n| T-10 | ZHR_BONUS_DATA, case status, IT0267 before / after | No change | AC-7 |\n| T-11 | Background run, full population, P_AI | Completes; ALV in spool | – |\n\n## 11. Open Points\n\n| # | Item | Owner |\n|---|---|---|\n| 1 | Create transaction ZHR_BONUS_AIVAL (SE93) on SBEK9C1B2S | ABAP team |\n| 2 | Selection texts P_GJAHR, S_ENTIT, P_AI | ABAP team |\n| 3 | Arabic translations of ZHR_BONUS_AI and the text symbols (SE63) | ABAP team |\n| 4 | Approve the ATC exemption for the 9 SALV priority-2 findings, then re-run ATC | ATC approver |\n| 5 | Verify the default logical port, endpoint and timeout of the proxy in SOAMANAGER | Integration team |\n| 6 | Decide whether only HR Executive may use P_AI | HR BPO / Security |\n| 7 | Run T-01 to T-11 and record evidence | HR / ABAP / Integration |\n| 8 | Functional Analyst name in the program header | HR BPO / ABAP team |\n| 9 | Future scope (classification, audit table, list choices, history) – separate change request | Requester |\n\n## 12. Definition of Done\n\n- [x] Class, report and text pool activated; syntax clean\n- [x] ABAP Unit 6 / 6 passed\n- [ ] ATC clean – 9 priority-2 exemptions awaiting approval\n- [x] Authorization through LDB PNP; S_TCODE after the transaction exists\n- [x] Messages and error handling (ZHR_BONUS_AI)\n- [ ] Acceptance criteria passed (functional test pending)\n- [x] Package ZHCM, transport SBEK9C1B2S; this document updated\n- [ ] Transport released (developer step, after test sign-off)\n\n## 13. Approval & Decisions\n\n| Role | Name | Date | Decision |\n|---|---|---|---|\n| Developer | Abdulsamee Mohammed | 2026-11-30 | Developed |\n| Technical lead | [ ] | [ ] | Pending |\n| Functional / HR BPO | [ ] | [ ] | Pending |\n\n**Decisions confirmed by the requester (30-Nov-2026):** ALV only on ZHR_BONUS_DATA, payload and push only with P_AI, no bonus logic in SAP (D-1); proceed although TS v0.2 was not approved (D-2); selection and authorization through LDB PNP (D-3); show the AI response as returned (D-4); object names as in TS v0.2, package ZHCM (D-5); default logical port (D-6); new transport SBEK9C1B2S (D-7).\n\n**Versions:** 0.1 (26-Nov) first draft from the FS · 0.2 (27-Nov) open questions answered · **1.0 (30-Nov) as-built** – scope reduced to ALV + payload + push; FM and proxy signatures from SAP.\n\n**Source code:** the active version in SBE (transport SBEK9C1B2S), with the DEWA program header and change history. It is not copied into this document.\n\n## Appendix A – Interface field mapping (I-01)\n\nAll target fields are strings. Header: EMPLOYEE_ID = PERNR (8 digits), PAYLOAD_TYPE `Bonus`, SOURCE_SYSTEM `SAP_HR`, DATE_FORMAT `YYYYMMDD`, TIME_FORMAT `HHMMSS`, ATTACHMENTS empty.\n\n| Request table | Source | Rule | Fields |\n|---|---|---|---|\n| CODE_0000 | P0000 | BR-P01 | PERNR, MASSN, MASSG, BEGDA, ENDDA, STAT2 |\n| CODE_0001 | P0001 | BR-P02 | PERNR, BEGDA, ENDDA, ENAME, PERSG, ORGEH, PLANS |\n| CODE_0002 | P0002 | BR-P02 | PERNR, BEGDA, ENDDA, VORNA, NACHN, GBDAT, GESCH, FAMST, NATIO |\n| CODE_0008 | P0008 | BR-P03 | PERNR, BEGDA, ENDDA, TRFAR, TRFGB, TRFGR, LGART01/BETRG01 ← LGA01/BET01, LGART02/BETRG02 ← LGA02/BET02, ANZ01, ANZ02 |\n| CODE_0034 | P0034 | BR-P02 | PERNR, BEGDA, ENDDA, DAT34, FUNKT |\n| CODE_0267 | P0267 | BR-P02 | PERNR, BEGDA, ENDDA, SUBTY, BETRG, WAERS |\n| CODE_2001 / CODE_2002 | P2001 / P2002 | BR-P02 | PERNR, AWART, SUBTY, BEGDA, ENDDA, KALTG |\n| CODE_CRITERIA | ZHR_BONUS_CRVAL | BR-P04 | PERSG, PERSK_L, PERSK_H, CRITERIA, VALUE, ELIGIBLE, ACTIVE, BEGDA, ENDDA |\n| CODE_BONUS | ZHR_S_BONUS_INFO (FM row) | BR-P07 | PERNR, GJAHR, DOJ, BAS_AMT, ENTITLMNT, AMT1, ABS_DAYS, ABS_DED, ABSDAYS_AUTH, ABSDAYS_UNAUTH, EOS_MASSN, EOS_MASSG, EOS_DATE, FULL_AMT, FINAL_AMT, APR_RATING, PROB_STATUS, ELIGIBILITY, SERVICE_PERIOD, PERSG, PERSK, STATUS |\n| CODE_EXCEPTION | ZHR_BONUS_EXP | BR-P05 | PERNR, BONUS_YEAR ← GJAHR, ENTITLEMENT_FACTOR ← ENTITLMNT |\n| CODE_LOG | ZHR_BONUS_LOG | BR-P06 | GJAHR, PERNR, ERDAT, ERTIME, ERNAM, CHBY_PR, STATUS, COMMENTS |\n\n**Response** `CODE_BONUS` (first row) → ALV: EXECUTED_TIME_STAMP → AI Executed On · AI_RECOMENDATIONS → AI Recommendations · AI_CONFIDENCE_SCORE → AI Confidence Score · AI_OVERAL_RECOMENDATIONS → AI Overall Recommendation.\n","summary":"# AIFC26-17 Bonus AI: build summary\n\n| Item | Value |\n|---|---|\n| Date | 30-Nov-2026 |\n| System | SBE |\n| Package | ZHCM |\n| Transport | **SBEK9C1B2S**: \"HR: AIFC26-17 Bonus AI validation report + proxy payload\" (not released) |\n| Source spec | `TS_AIFC26-17_V0.2 (1).md` (TS-HR-AIFC26-17) |\n| Build rules | `dewa-abap.agent.md` (DEWA ABAP agent) |\n\n## 1. Requirement (as given in chat)\n\n> Generate the ALV report based only on the existing FM `ZHR_BONUS_DATA`, and build the payload required for the proxy. This logic runs only when \"Push data to AI through proxy\" is selected. Do not include the bonus logic meant for the AI. No bonus calculation.\n\n## 2. Decisions you confirmed in chat\n\n| # | Question | Your answer |\n|---|---|---|\n| 1 | Which TS file to use | `C:\\Users\\abdulsamee.mohammed\\Downloads\\TS_AIFC26-17_V0.2 (1).md` |\n| 2 | Which DEWA ABAP agent file to use | `...\\Development-Specification-Builder\\dewa-abap.agent.md` |\n| 3 | Also read the Bonus BBP (AIFC26-17-Bonus- BBP V0.2)? | No |\n| 4 | Proceed even though the TS is \"not approved yet\" | **Yes, proceed** |\n| 5 | Selection / authorization approach | **LDB PNP** (as per TS): P_ORGIN checked by PNP, PERNRs passed to the FM |\n| 6 | Proxy response handling | **Show the AI response fields and push status in the ALV** (display only, no comparison) |\n| 7 | Object names | `ZHR_BONUS_AI_VALIDATE` / `ZCL_HR_BONUS_AI_VALIDATE` / `ZHR_BONUS_AI` (as per TS) |\n| 8 | Package | `ZHCM` |\n| 9 | Logical port | Blank (default logical port in SOAMANAGER) |\n| 10 | Transport | **Create a new request**, description \"HR: AIFC26-17 Bonus AI validation report + proxy payload\" → `SBEK9C1B2S` |\n| 11 | Artefact gate after the message class | `CONFIRM ARTEFACT` |\n| 12 | Artefact gate after the class | `CONFIRM ARTEFACT` |\n\n## 3. Scope\n\n**In scope (built)**\n\n- ALV of the `ZHR_BONUS_DATA` output for the bonus year and the PNP-selected (authorized) employees.\n- When **Push to AI** (`P_AI`) is ticked:\n  - build one payload per employee (header + 12 tables, TS §7 step 6);\n  - call proxy `ZCO_SI_O_N8N_AI_AGENT_OB->BONUS_AUTOMATION`;\n  - show the push status and the AI response fields as returned.\n\n**Out of scope (left out on your instruction: no bonus calculation or validation logic)**\n\n- `COMPARE_CLASSIFY`: no comparison of SAP and AI values, no tolerance or confidence threshold.\n- Confirmation / Exception / All list choices (`R_ALL`, `R_CONF`, `R_EXCP`) and error 006.\n- Audit table `ZHR_BONUS_AI_LOG` and method `WRITE_LOG`.\n- Domain / data element `ZHR_BONUS_AI_RESULT` (C / E / N).\n- Validation history display (P-01).\n\n## 4. Facts checked in SBE (these replace the TS's `[TO BE CONFIRMED]` items)\n\n### 4.1 FM `ZHR_BONUS_DATA` (function group ZHR_BONUS)\n\n```abap\nFUNCTION zhr_bonus_data\n  IMPORTING VALUE(iv_bonusyr) TYPE gjahr\n  TABLES    it_pernr       LIKE sel_pernr          OPTIONAL\n            it_persg       LIKE persg_range        OPTIONAL\n            it_persk       LIKE persk_range        OPTIONAL\n            it_entitlement LIKE zhr_s_bentlmnt     OPTIONAL\n            it_orgeh       LIKE cchrs_orgeh_range  OPTIONAL\n            et_data        LIKE zhr_s_bonus_info\n            et_data_rej    LIKE zhr_s_bonus_info   OPTIONAL.\n```\n\n- It takes a **PERNR range**, so many PERNRs can go in one call. The report calls it in packages of 1,000 PERNRs. (TS open question 1 said \"one pernr per call\"; the real signature allows a range.)\n- The FM applies the entitlement filter itself, so `S_ENTIT` is passed straight to `IT_ENTITLEMENT`.\n- Output line type: `ZHR_S_BONUS_INFO` (PERNR, ENAME, DESIG, ORGDIV, PERSG/EGRP, PERSK/ESGRP, DOJ, BAS_AMT, ENTITLMNT, FULL_AMT, EOS_*, SERVICE_PERIOD, AMT1, ABS*, ABS_DED, FINAL_AMT, APR_RATING, PROB_STATUS, ELIGIBILITY, REMARKS, STATUS, …).\n\n### 4.2 Proxy `ZCO_SI_O_N8N_AI_AGENT_OB`\n\n```abap\nMETHODS bonus_automation\n  IMPORTING output TYPE zmto_bonus_automation_req\n  EXPORTING input  TYPE zmto_bonus_automation_resp\n  RAISING   cx_ai_system_fault.\n```\n\n- **Synchronous.** It takes a **typed structure**, not a JSON string, so no `/UI2/CL_JSON` is needed.\n- Its only declared exception is `CX_AI_SYSTEM_FAULT`.\n\n**Request `ZDTO_BONUS_AUTOMATION_REQ`** (all fields are `string`)\n\n| Proxy field | Source | Fields |\n|---|---|---|\n| EMPLOYEE_ID, PAYLOAD_TYPE, SOURCE_SYSTEM, DATE_FORMAT, TIME_FORMAT, ATTACHMENTS | Header | PERNR (8 digits), `Bonus`, `SAP_HR`, `YYYYMMDD`, `HHMMSS`, empty |\n| CODE_0000 | PA0000 | PERNR, MASSN, MASSG, BEGDA, ENDDA, STAT2 |\n| CODE_0001 | PA0001 | PERNR, BEGDA, ENDDA, ENAME, PERSG, ORGEH, PLANS |\n| CODE_0002 | PA0002 | PERNR, BEGDA, ENDDA, VORNA, NACHN, GBDAT, GESCH, FAMST, NATIO |\n| CODE_0008 | PA0008 | PERNR, BEGDA, ENDDA, TRFAR, TRFGB, TRFGR, LGART01/BETRG01, LGART02/BETRG02, ANZ01, ANZ02 |\n| CODE_0034 | PA0034 | PERNR, BEGDA, ENDDA, DAT34, FUNKT |\n| CODE_0267 | PA0267 | PERNR, BEGDA, ENDDA, SUBTY, BETRG, WAERS |\n| CODE_2001 | PA2001 | PERNR, AWART, SUBTY, BEGDA, ENDDA, KALTG |\n| CODE_2002 | PA2002 | PERNR, AWART, SUBTY, BEGDA, ENDDA, KALTG |\n| CODE_CRITERIA | ZHR_BONUS_CRVAL | PERSG, PERSK_L, PERSK_H, CRITERIA, VALUE, ELIGIBLE, ACTIVE, BEGDA, ENDDA |\n| CODE_BONUS | ZHR_BONUS_DATA (FM row) | PERNR, GJAHR, DOJ, BAS_AMT, ENTITLMNT, AMT1, ABS_DAYS, ABS_DED, ABSDAYS_AUTH, ABSDAYS_UNAUTH, EOS_MASSN, EOS_MASSG, EOS_DATE, FULL_AMT, FINAL_AMT, APR_RATING, PROB_STATUS, ELIGIBILITY, SERVICE_PERIOD, PERSG, PERSK, STATUS |\n| CODE_EXCEPTION | ZHR_BONUS_EXP | PERNR, BONUS_YEAR (from GJAHR), ENTITLEMENT_FACTOR (from ENTITLMNT) |\n| CODE_LOG | ZHR_BONUS_LOG | GJAHR, PERNR, ERDAT, ERTIME, ERNAM, CHBY_PR, STATUS, COMMENTS |\n\n**Response `ZDTO_BONUS_AUTOMATION_RESP-CODE_BONUS`:** the same fields as CODE_BONUS, plus `EXECUTED_TIME_STAMP`, `AI_RECOMENDATIONS`, `AI_CONFIDENCE_SCORE` and `AI_OVERAL_RECOMENDATIONS`.\n\n## 5. Objects created\n\n| # | Object | Type | Status |\n|---|---|---|---|\n| 1 | `ZHR_BONUS_AI` | Message class | Saved on SBEK9C1B2S |\n| 2 | `ZCL_HR_BONUS_AI_VALIDATE` | Global class + ABAP Unit test include | Active; unit tests 6/6 passed |\n| 3 | `ZHR_BONUS_AI_VALIDATE` | Executable program, LDB **PNP**, application P | Active; text symbols active |\n\n### 5.1 Message class `ZHR_BONUS_AI`\n\n| No. | Text | Used in |\n|---|---|---|\n| 001 | Enter the bonus year | Selection screen |\n| 002 | No bonus data found for the selection | After the FM call (shown with error styling, no push) |\n| 003 | AI push failed for &1: &2 | Per employee, shown in the ALV column \"AI Push Message\" |\n| 004 | &1 employee(s) sent to AI, &2 failed | Summary after the push |\n| 005 | Proxy could not be created: &1 | Reserved |\n\n### 5.2 Class `ZCL_HR_BONUS_AI_VALIDATE`\n\n| Method | Purpose |\n|---|---|\n| `CONSTRUCTOR( iv_gjahr, iv_logical_port, io_proxy )` | Bonus year, optional logical port, optional proxy instance (for tests) |\n| `READ_BONUS_DATA( it_pernr, it_entitlement ) → tt_bonus` | Calls `ZHR_BONUS_DATA` in packages of 1,000 PERNRs |\n| `READ_RULE_TABLES( it_pernr )` | Reads CRVAL (active, valid on 31 Dec), EXP and LOG (bonus year) **once per run** with FOR ALL ENTRIES (checks the PERNR list isn't empty first) |\n| `GET_EMPLOYEE_RULES( iv_pernr ) → ty_rules` | Returns the buffered rule rows for one employee |\n| `BUILD_PAYLOAD( iv_pernr, is_bonus, is_infotypes, is_rules ) → ZMTO_BONUS_AUTOMATION_REQ` | Builds the header and the 12 tables; empty tables stay empty |\n| `PUSH( is_request ) → ty_push_result` | Calls `BONUS_AUTOMATION` and catches `CX_AI_SYSTEM_FAULT`; returns `ok`, `message` and the response row. The run never stops on a proxy error. |\n\n**Payload filters (TS §7 step 6)**\n\n| Table | Rule |\n|---|---|\n| PA0000 | Records from the hiring date (first STAT2 = 3 record) onwards (TS open question 6: \"only from hiring\") |\n| PA0001, PA0002, PA0034, PA0267, PA2001, PA2002 | Records overlapping the bonus year |\n| PA0008 | Record valid on 31 Dec of the bonus year |\n| ZHR_BONUS_CRVAL | ACTIVE = X, PERSG = employee group, PERSK_L ≤ PERSK ≤ PERSK_H, valid on 31 Dec |\n| ZHR_BONUS_DATA | The FM row for the employee |\n| ZHR_BONUS_EXP, ZHR_BONUS_LOG | Employee and bonus year |\n\n**ABAP Unit tests (`ltc_build_payload`): all passed**\n\n1. `header_and_empty_tables`: header constants, 8-digit employee ID, empty tables, FM values passed through.\n2. `year_overlap_filter`: IT0001 / IT2001 records outside the year are excluded.\n3. `it0008_valid_on_31_dec`: only the IT0008 record valid on 31 Dec is sent.\n4. `it0000_from_hiring`: IT0000 history before hiring is excluded; the EOS action after hiring is included.\n5. `criteria_by_grade_band`: the CRVAL filter by group, grade band and validity.\n6. `log_for_year_only`: the bonus log is filtered to the bonus year.\n\n### 5.3 Report `ZHR_BONUS_AI_VALIDATE`\n\n- **Selection screen:** PNP standard (PERNR, employment status, employee group/subgroup, …) + `P_GJAHR` (bonus year, error 001 if blank) + `S_ENTIT` (entitlement) + `P_AI` (Push to AI, unticked by default).\n- **START-OF-SELECTION:** the PNP period is set to 01.01.–31.12. of `P_GJAHR`.\n- **GET PERNR:** collects the PERNRs that pass the P_ORGIN check. When `P_AI` is ticked, it also buffers IT0000/0001/0002/0008/0034/0267/2001/2002.\n- **END-OF-SELECTION:**\n  1. FM `ZHR_BONUS_DATA` (via the class). If it returns nothing, message 002 and stop: no push.\n  2. If `P_AI` is ticked: build the payload and push per employee, then show message 004.\n  3. ALV with `CL_SALV_TABLE`: all standard functions (sort, filter, Excel export), optimized column widths, totals on FULL_AMT, AMT1, ABS_DED and FINAL_AMT.\n- **Extra ALV columns** (hidden when `P_AI` is not ticked): AI Push Status (green/red icon), AI Push Message, AI Executed On, AI Recommendations, AI Confidence Score, AI Overall Recommendation.\n- **Design:** thin report with a local class `lcl_report` (no FORM/PERFORM); all logic is in `ZCL_HR_BONUS_AI_VALIDATE`.\n- **No writes** to ZHR_BONUS_DATA, infotypes, the workflow or IT0267.\n\n## 6. Checks run\n\n| Check | Result |\n|---|---|\n| Syntax check: class and report | OK |\n| Activation: class, report, text pool | OK |\n| ABAP Unit: `ZCL_HR_BONUS_AI_VALIDATE` | **PASSED** (6/6) |\n| ATC: class | 0 findings (after adding `##NO_TEXT` to the technical payload constants) |\n| ATC: report | **9 × priority 2 \"Usage of internal API\"** (CL_SALV_TABLE, CL_SALV_COLUMNS_TABLE, IF_SALV_C_AGGREGATION, CX_SALV_*) |\n\n## 7. Open items (for you)\n\n1. **ATC exemption:** the 9 priority-2 findings come from `CL_SALV_TABLE`, which the TS and DEWA rules require for classic on-premise reports. Request an exemption or accept them.\n2. **Transaction `ZHR_BONUS_AIVAL`:** create it in SE93 (report transaction for `ZHR_BONUS_AI_VALIDATE`). ADT can't create transactions.\n3. **Selection texts:** maintain them in SE38 → Goto → Text elements for `P_GJAHR`, `S_ENTIT` and `P_AI`.\n4. **Arabic texts:** translate message class `ZHR_BONUS_AI` and the report text symbols in SE63.\n5. **SOAMANAGER:** check the default logical port for `ZCO_SI_O_N8N_AI_AGENT_OB`.\n6. **First test run:** confirm that employees who left during the bonus year are still selected (PNP period = bonus year).\n7. **TS approval:** TS v0.2 is still \"not approved\". Update the TS to match the real FM and proxy signatures (§4) and the reduced scope (§3).\n8. **Transport `SBEK9C1B2S`:** not released. Releasing it is your step.\n"}];
+window.CBR_BRAND = {"edition":"dewa","org":"Dubai Electricity & Water Authority","chain":["Dubai Electricity & Water Authority"],"eyebrow":"Agent Development Kit","classification":"Internal Use Only","version":"1.0"};</script>
+<script>
+/* Minimal, dependency-free Word (.docx) writer. It renders the Markdown subset the generators produce
+   (headings, paragraphs, bullet/numbered lists, tables, code blocks, **bold**, `code`, _italic_) into
+   WordprocessingML and packs it into a ZIP (store method), so export works offline and from file://.
+   With meta, the document gets a title page, a table of contents, a header and "Page X of Y" footer. */
+(function (APB) {
+  'use strict';
+
+  const TBC = '[TO BE CONFIRMED]';
+  const PAGE_W = 11906, PAGE_H = 16838, MARGIN = 1134, TEXT_W = PAGE_W - 2 * MARGIN; // A4, 2 cm margins (twips)
+
+  /* --------------------------------------------------------------- Markdown */
+  function cells(line) {
+    return line.replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map(function (c) { return c.trim(); });
+  }
+
+  function parse(md) {
+    const lines = md.split('\n');
+    const blocks = [];
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        const fl = /^```mermaid/.test(l) && APB.flow ? APB.flow.fromBlock(buf) : null;
+        const img = /^```image\s+(\d+)\s*$/.exec(l); // a picture passed in opts.pictures (Copilot Build Reports)
+        blocks.push(fl ? { t: 'flow', flow: fl } : img ? { t: 'img', n: +img[1], caption: buf.join(' ').trim() } : { t: 'code', lines: buf });
+      } else if (/^\\pagebreak\s*$/.test(l)) {
+        blocks.push({ t: 'pagebreak' });
+        i++;
+      } else if (/^#{1,6}\s/.test(l)) {
+        blocks.push({ t: 'h', level: /^#+/.exec(l)[0].length, text: l.replace(/^#+\s+/, '') });
+        i++;
+      } else if (/^\|/.test(l) && /^\|\s*:?-{2,}/.test(lines[i + 1] || '')) {
+        const head = cells(l);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        blocks.push({ t: 'table', head: head, rows: rows });
+      } else if (/^\s*([-*]|\d+\.)\s/.test(l)) {
+        const ordered = /^\d+\./.test(l);
+        const items = [];
+        while (i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i])) {
+          const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(lines[i]);
+          if (m[1].length >= 2 && items.length) items[items.length - 1].sub.push(m[2]); else items.push({ text: m[2], sub: [] });
+          i++;
+        }
+        blocks.push({ t: 'list', ordered: ordered, items: items });
+      } else if (/^\s*$/.test(l)) {
+        i++;
+      } else {
+        const buf = [];
+        while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|\||\s*([-*]|\d+\.)\s)/.test(lines[i])) buf.push(lines[i++]);
+        if (!buf.length) buf.push(lines[i++]);
+        blocks.push({ t: 'p', lines: buf });
+      }
+    }
+    return blocks;
+  }
+
+  /* **bold**, `code`, _italic_ and [TO BE CONFIRMED] → runs */
+  function runsOf(text) {
+    const out = [];
+    const re = /\*\*([^*]+)\*\*|`([^`]+)`|(^|\s)_([^_]+)_(?=\s|$)|\[TO BE CONFIRMED\]/g;
+    let last = 0, m;
+    text = String(text).replace(/\\\|/g, '|');
+    while ((m = re.exec(text))) {
+      const lead = m[3] || '';
+      if (m.index + lead.length > last) out.push({ t: text.slice(last, m.index + lead.length) });
+      if (m[1] !== undefined) out.push({ t: m[1], b: true });
+      else if (m[2] !== undefined) out.push({ t: m[2], code: true });
+      else if (m[4] !== undefined) out.push({ t: m[4], i: true });
+      else out.push({ t: TBC, hl: true, b: true });
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push({ t: text.slice(last) });
+    return out.filter(function (r) { return r.t !== ''; });
+  }
+
+  /* ------------------------------------------------------------------- XML */
+  function x(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+
+  function run(r, extra) {
+    const pr = (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') +
+      (r.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="18"/><w:shd w:val="clear" w:color="auto" w:fill="F2F5EF"/>' : '') +
+      (r.hl ? '<w:highlight w:val="yellow"/>' : '') + (extra || '');
+    return '<w:r>' + (pr ? '<w:rPr>' + pr + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + x(r.t) + '</w:t></w:r>';
+  }
+
+  function para(content, style, ppr) {
+    return '<w:p><w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (ppr || '') + '</w:pPr>' + content + '</w:p>';
+  }
+
+  function textPara(text, style, ppr, rpr) {
+    return para(runsOf(text).map(function (r) { return run(r, rpr); }).join(''), style, ppr);
+  }
+
+  let bookmark = 0;
+  function heading(text, level, toc) {
+    const style = 'Heading' + Math.min(level, 3);
+    const id = 'h' + (++bookmark);
+    if (toc && level <= 2) toc.push({ text: text, level: level, id: id });
+    return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr><w:bookmarkStart w:id="' + bookmark + '" w:name="_' + id + '"/>' +
+      runsOf(text).map(function (r) { return run(r); }).join('') + '<w:bookmarkEnd w:id="' + bookmark + '"/></w:p>';
+  }
+
+  /* Column widths by content: short columns (IDs, dates, Yes/No) stay narrow, long text (details, descriptions) gets
+     the room – instead of equal columns. Every column keeps at least ~1.6 cm. */
+  function contentWidths(head, rows) {
+    if (head.length < 2 || !rows.length) return null;
+    const MIN = 900;
+    const weight = head.map(function (h, i) {
+      const lens = rows.map(function (r) { return String(r[i] == null ? '' : r[i]).replace(/\*\*|`/g, '').length; });
+      const avg = lens.reduce(function (a, b) { return a + b; }, 0) / lens.length;
+      const max = Math.max.apply(null, lens.concat([String(h).length]));
+      return Math.max(4, Math.min(60, avg * 0.7 + Math.min(max, 60) * 0.3));
+    });
+    // never narrower than the longest word of the column (no "Unchang-ed"), within reason
+    const minW = head.map(function (h, i) {
+      const words = [String(h)].concat(rows.map(function (r) { return String(r[i] == null ? '' : r[i]); })).join(' ').replace(/\*\*|`/g, '').split(/[\s/]+/);
+      const longest = Math.min(22, Math.max.apply(null, words.map(function (x) { return x.length; })));
+      return Math.max(MIN, Math.min(2600, longest * 110 + 220));
+    });
+    const sum = weight.reduce(function (a, b) { return a + b; }, 0);
+    const w = weight.map(function (x, i) { return Math.max(minW[i], Math.floor(TEXT_W * x / sum)); });
+    // too wide in total: take the excess from the columns that have more than their minimum
+    let over = w.reduce(function (a, b) { return a + b; }, 0) - TEXT_W;
+    for (let guard = 0; over > 0 && guard < 20; guard++) {
+      const spare = w.map(function (x, i) { return Math.max(0, x - minW[i]); });
+      const total = spare.reduce(function (a, b) { return a + b; }, 0);
+      if (!total) break;
+      w.forEach(function (x, i) { const cut = Math.min(spare[i], Math.ceil(over * spare[i] / total)); w[i] -= cut; });
+      over = w.reduce(function (a, b) { return a + b; }, 0) - TEXT_W;
+    }
+    return w;
+  }
+
+  function table(head, rows, opts) {
+    opts = opts || {};
+    const n = Math.max(head.length, 1);
+    const colW = Math.floor(TEXT_W / n);
+    function cell(text, isHead, w) {
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="' + (opts.headFill || 'E6F4CF') + '"/>' : '') + '</w:tcPr>' +
+        textPara(text, 'TableText', '', isHead ? '<w:b/>' + (opts.headColor ? '<w:color w:val="' + opts.headColor + '"/>' : '') : '') + '</w:tc>';
+    }
+    const widths = opts.widths || contentWidths(head, rows) || head.map(function () { return colW; });
+    return '<w:tbl><w:tblPr><w:tblStyle w:val="SpecTable"/><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>' +
+      '<w:tblGrid>' + widths.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>' +
+      (opts.noHead ? '' : '<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>' + head.map(function (h, i) { return cell(h, true, widths[i]); }).join('') + '</w:tr>') +
+      rows.map(function (r) {
+        return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + head.map(function (_, i) { return cell(r[i] == null ? '' : r[i], opts.keyCol && i === 0, widths[i]); }).join('') + '</w:tr>';
+      }).join('') + '</w:tbl>' + para('', 'Spacer');
+  }
+
+  /* An image (PNG) as an inline picture, scaled to the text width at most. */
+  const EMU_PX = 9525, EMU_TWIP = 635;
+  function picture(img, n) {
+    let cx = img.w * EMU_PX, cy = img.h * EMU_PX;
+    const max = TEXT_W * EMU_TWIP;
+    if (cx > max) { cy = Math.round(cy * max / cx); cx = max; }
+    return '<w:p><w:pPr><w:spacing w:after="120"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="Process flow ' + n + '"/>' +
+      '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:nvPicPr><pic:cNvPr id="' + n + '" name="flow' + n + '.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdFlow' + n + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  }
+
+  function render(blocks, meta, images, pictures) {
+    const body = [];
+    let used = 0; // images are taken in document order, one per 8-step diagram part
+    const media = []; // every picture placed, in order (flow parts and opts.pictures)
+    const toc = [];
+    const nums = []; // one numbering instance per ordered list so each restarts at 1
+    let skipping = !!meta; // the title page replaces the Markdown title and its control table
+    blocks.forEach(function (b) {
+      if (skipping) { if (b.t === 'h' && b.level === 2) skipping = false; else return; }
+      switch (b.t) {
+        case 'h':
+          if (b.level === 1) body.push(textPara(b.text, 'Title'));
+          else body.push(heading(b.text, b.level - 1, toc));
+          break;
+        case 'p':
+          body.push(para(b.lines.map(function (l, i) { return (i ? '<w:r><w:br/></w:r>' : '') + runsOf(l).map(function (r) { return run(r); }).join(''); }).join('')));
+          break;
+        case 'code':
+          b.lines.forEach(function (l) { body.push(para(run({ t: l || ' ' }), 'Code')); });
+          body.push(para('', 'Spacer'));
+          break;
+        case 'flow': {
+          // swimlane diagram as picture(s); without images (e.g. no browser canvas) the steps as text
+          const parts = Math.ceil(b.flow.steps.length / ((APB.flow && APB.flow.PER_DIAGRAM) || 8));
+          if (images && images.length >= used + parts) {
+            for (let k = 0; k < parts; k++) { used++; media.push(images[used - 1]); body.push(picture(images[used - 1], media.length)); }
+          } else {
+            APB.flow.textLines(b.flow.steps).forEach(function (l) { body.push(para(run({ t: l }), 'Code')); });
+            body.push(para('', 'Spacer'));
+          }
+          break;
+        }
+        case 'img':
+          if (pictures && pictures[b.n]) {
+            media.push(pictures[b.n]);
+            body.push(picture(pictures[b.n], media.length));
+            if (b.caption) body.push(textPara(b.caption, 'Caption'));
+          }
+          break;
+        case 'pagebreak':
+          body.push(para('<w:r><w:br w:type="page"/></w:r>'));
+          break;
+        case 'table':
+          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill, headColor: meta.headColor } : undefined));
+          break;
+        case 'list': {
+          let numId = 1;
+          if (b.ordered) { nums.push(nums.length + 3); numId = nums[nums.length - 1]; }
+          b.items.forEach(function (it) {
+            const cb = /^\[( |x)\]\s/.exec(it.text);
+            body.push(textPara(cb ? '☐ ' + it.text.slice(4) : it.text, 'ListParagraph', '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="' + numId + '"/></w:numPr>'));
+            it.sub.forEach(function (sub) { body.push(textPara(sub, 'ListParagraph', '<w:numPr><w:ilvl w:val="1"/><w:numId w:val="1"/></w:numPr>')); });
+          });
+          break;
+        }
+      }
+    });
+    return { body: body.join(''), toc: toc, nums: nums, images: media };
+  }
+
+  function titlePage(meta, toc) {
+    const rows = [['Document ID', meta.docId || TBC], ['Version', meta.version || TBC], ['Status', meta.status || TBC], [meta.moduleLabel || 'Module', meta.module || TBC], ['Author', meta.author || TBC], ['Date', meta.date || '']];
+    const tocBody = toc.map(function (t) {
+      return '<w:p><w:pPr><w:pStyle w:val="TOC' + t.level + '"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + TEXT_W + '"/></w:tabs></w:pPr>' +
+        '<w:hyperlink w:anchor="_' + t.id + '" w:history="1">' + run({ t: t.text }) + '</w:hyperlink></w:p>';
+    });
+    const tocField = tocBody.length
+      ? '<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>' +
+        tocBody.join('') + '<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'
+      : '';
+    return para('', 'Spacer', '<w:spacing w:before="2400"/>') +
+      textPara(meta.kind || 'Specification', 'Subtitle') +
+      textPara(meta.title || 'Specification', 'Title') +
+      para('', 'Spacer') +
+      table(['Field', 'Value'], rows, { noHead: true, keyCol: true, widths: [2600, TEXT_W - 2600], headFill: meta.keyFill }) +
+      para('<w:r><w:br w:type="page"/></w:r>') +
+      (tocField ? textPara('Contents', 'TOCHeading') + tocField + para('<w:r><w:br w:type="page"/></w:r>') : '');
+  }
+
+  function documentXml(md, meta, images, pictures) {
+    bookmark = 0;
+    const r = render(parse(md), meta, images, pictures);
+    const sect = '<w:sectPr>' + (meta ? '<w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>' : '') +
+      '<w:pgSz w:w="' + PAGE_W + '" w:h="' + PAGE_H + '"/><w:pgMar w:top="' + MARGIN + '" w:right="' + MARGIN + '" w:bottom="' + MARGIN + '" w:left="' + MARGIN + '" w:header="567" w:footer="567" w:gutter="0"/>' +
+      (meta ? '<w:titlePg/>' : '') + '</w:sectPr>';
+    return { xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' +
+      (meta ? titlePage(meta, r.toc) : '') + r.body + sect + '</w:body></w:document>', nums: r.nums, images: r.images };
+  }
+
+  /* meta.accent (optional, Copilot Build Reports DEWA edition): colour of subtitles / heading 2 and the heading 1 rule */
+  function stylesXml(meta) {
+    function pStyle(id, name, ppr, rpr, extra) {
+      return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/>' + (extra || '') + '<w:qFormat/>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + (rpr ? '<w:rPr>' + rpr + '</w:rPr>' : '') + '</w:style>';
+    }
+    const green = (meta && meta.accent) || '3F6A00';
+    const rule = (meta && meta.accent) || '84BD00';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault>' +
+      '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      pStyle('Title', 'Title', '<w:spacing w:after="240"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="52"/>') +
+      pStyle('Subtitle', 'Subtitle', '<w:spacing w:after="120"/>', '<w:caps/><w:color w:val="' + green + '"/><w:spacing w:val="20"/><w:sz w:val="24"/><w:b/>') +
+      pStyle('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="' + rule + '"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
+      pStyle('Heading2', 'heading 2', '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>', '<w:b/><w:color w:val="' + green + '"/><w:sz w:val="25"/>') +
+      pStyle('Heading3', 'heading 3', '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="2"/>', '<w:b/><w:sz w:val="22"/>') +
+      pStyle('ListParagraph', 'List Paragraph', '<w:spacing w:after="60"/><w:ind w:left="720"/><w:contextualSpacing/>') +
+      pStyle('Code', 'Code', '<w:shd w:val="clear" w:color="auto" w:fill="F2F5EF"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="170" w:right="170"/>', '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="18"/>') +
+      pStyle('TableText', 'Table Text', '<w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="18"/>') +
+      pStyle('Spacer', 'Spacer', '<w:spacing w:after="80"/>', '<w:sz w:val="8"/>') +
+      pStyle('Caption', 'caption', '<w:jc w:val="center"/><w:spacing w:after="200"/>', '<w:i/><w:color w:val="56636A"/><w:sz w:val="17"/>') +
+      pStyle('TOCHeading', 'TOC Heading', '<w:spacing w:after="200"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
+      pStyle('TOC1', 'toc 1', '<w:spacing w:before="60" w:after="40"/>', '<w:b/>') +
+      pStyle('TOC2', 'toc 2', '<w:spacing w:after="20"/><w:ind w:left="360"/>') +
+      pStyle('Header', 'header', '<w:jc w:val="right"/><w:spacing w:after="0"/>', '<w:color w:val="56636A"/><w:sz w:val="16"/>') +
+      pStyle('Footer', 'footer', '<w:jc w:val="center"/><w:spacing w:after="0"/>', '<w:color w:val="56636A"/><w:sz w:val="16"/>') +
+      '<w:style w:type="table" w:styleId="SpecTable"><w:name w:val="Spec Table"/><w:tblPr><w:tblBorders>' +
+      ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="C9D3D7"/>'; }).join('') +
+      '</w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
+      '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="141A1D"/></w:rPr></w:style>' +
+      '</w:styles>';
+  }
+
+  function numberingXml(nums) {
+    function lvl(i, fmt, text, ind) {
+      return '<w:lvl w:ilvl="' + i + '"><w:start w:val="1"/><w:numFmt w:val="' + fmt + '"/><w:lvlText w:val="' + text + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' + ind + '" w:hanging="360"/></w:pPr>' +
+        (fmt === 'bullet' ? '<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr>' : '') + '</w:lvl>';
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>' + lvl(0, 'bullet', '', 720) + lvl(1, 'bullet', 'o', 1440).replace('Symbol', 'Courier New').replace('Symbol', 'Courier New') + '</w:abstractNum>' +
+      '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>' + lvl(0, 'decimal', '%1.', 720) + lvl(1, 'lowerLetter', '%2.', 1440) + '</w:abstractNum>' +
+      '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>' +
+      nums.map(function (id) { return '<w:num w:numId="' + id + '"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>'; }).join('') +
+      '</w:numbering>';
+  }
+
+  function headerXml(meta) {
+    const t = [meta.docId, meta.version && 'Version ' + meta.version, meta.title].filter(Boolean).join('  ·  ');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' + para(run({ t: t }), 'Header') + '</w:hdr>';
+  }
+
+  function footerXml(meta) {
+    function field(code) {
+      return '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      para(run({ t: (meta.footerText || meta.kind || 'Specification') + '  ·  Page ' }) + field('PAGE') + run({ t: ' of ' }) + field('NUMPAGES'), 'Footer') + '</w:ftr>';
+  }
+
+  /* opts.images: PNGs of the process flow diagrams in document order (APB.flow.pngs(md)) */
+  function package_(md, meta, opts) {
+    const doc = documentXml(md, meta, opts && opts.images, opts && opts.pictures);
+    const imgs = doc.images || [];
+    const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        (imgs.length ? '<Default Extension="png" ContentType="image/png"/>' : '') +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+        '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' +
+        '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
+        (meta ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : '') +
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
+      ['docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+        '<dc:title>' + x((meta && meta.title) || 'Specification') + '</dc:title><dc:subject>' + x((meta && meta.kind) || '') + '</dc:subject><dc:creator>' + x((meta && meta.author) || '') + '</dc:creator>' +
+        '<dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + now + '</dcterms:modified></cp:coreProperties>'],
+      ['docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>SAP Specification Builder</Application></Properties>'],
+      ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '<Relationship Id="rIdNumbering" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' +
+        '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>' +
+        (meta ? '<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' : '') +
+        imgs.map(function (im, i) { return '<Relationship Id="rIdFlow' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/flow' + (i + 1) + '.png"/>'; }).join('') +
+        '</Relationships>'],
+      ['word/document.xml', doc.xml],
+      ['word/styles.xml', stylesXml(meta)],
+      ['word/numbering.xml', numberingXml(doc.nums)],
+      // updateFields: Word refreshes the table of contents (page numbers) when the file is opened
+      ['word/settings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' + (meta ? '<w:updateFields w:val="true"/>' : '') + '<w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>']
+    ];
+    if (meta) files.push(['word/header1.xml', headerXml(meta)], ['word/footer1.xml', footerXml(meta)]);
+    imgs.forEach(function (im, i) { files.push(['word/media/flow' + (i + 1) + '.png', im.png]); });
+    return zip(files);
+  }
+
+  /* ------------------------------------------------------------------- ZIP */
+  const CRC_TABLE = (function () {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  /* files: [[name, string | Uint8Array]] → Uint8Array (no compression; Word reads stored entries fine). */
+  function zip(files) {
+    const enc = new TextEncoder();
+    const d = new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    files.forEach(function (f) {
+      const name = enc.encode(f[0]);
+      const data = typeof f[1] === 'string' ? enc.encode(f[1]) : f[1];
+      const crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+      local.setUint16(10, time, true); local.setUint16(12, date, true); local.setUint32(14, crc, true);
+      local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), name, data);
+      const cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true); cen.setUint16(10, 0, true);
+      cen.setUint16(12, time, true); cen.setUint16(14, date, true); cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+      cen.setUint16(28, name.length, true); cen.setUint16(30, 0, true); cen.setUint16(32, 0, true); cen.setUint16(34, 0, true); cen.setUint16(36, 0, true);
+      cen.setUint32(38, 0, true); cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    const cenSize = central.reduce(function (n, p) { return n + p.length; }, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cenSize, true); end.setUint32(16, offset, true);
+    const all = parts.concat(central, [new Uint8Array(end.buffer)]);
+    const out = new Uint8Array(all.reduce(function (n, p) { return n + p.length; }, 0));
+    let pos = 0;
+    all.forEach(function (p) { out.set(p, pos); pos += p.length; });
+    return out;
+  }
+
+  APB.docx = { fromMarkdown: package_, parse: parse, runsOf: runsOf, zip: zip, crc32: crc32 };
+})(window.APB = window.APB || {});
+
+</script>
+<script>
+/* Word (.docx) content for the Copilot Build Reports downloads: the dashboard as Markdown (tables from the JSON,
+   charts as pictures via ```image N fences), the Markdown of the TS / summary prepared for the Word title page,
+   and the title-page meta. The .docx itself is written by the builder's js/docx.js (DEWA Word format).
+   Runs in the report page (window.CBRDocs, Word made on click) and in Node (scripts/build-reports.js --files). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CBRDocs = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+
+const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'Copilot Build Report' };
+/* the dashboard charts, in the order the Word document shows them (aria-label of the page's SVG) */
+const CHARTS = [
+  ['AIU by phase', 'AIU by phase – green: build phases, grey: other work'],
+  ['AIU by token type', 'AIU by token type'],
+  ['Context growth', 'Context per model call; amber markers: the prompt cache was re-written after a pause'],
+  ['Tool calls by group', 'Tool calls by group'],
+  ['Tool calls by tool', 'Tool calls by tool']
+];
+
+function num(n, d) { if (n == null || isNaN(n)) return '–'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function pct(x) { return x == null ? '–' : (x * 100).toFixed(1) + ' %'; }
+function cell(t) { return String(t == null ? '' : t).replace(/\|/g, '\\|').replace(/\n/g, ' '); }
+function table(head, rows) { return ['| ' + head.map(cell).join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|'].concat(rows.map((r) => '| ' + r.map(cell).join(' | ') + ' |')).join('\n'); }
+const TOKEN = { cache_read: 'Cache read', cache_write: 'Cache write', output: 'Output', fresh_input: 'Fresh input' };
+const GROUP = { sap_read: 'SAP read (ADT)', sap_write: 'SAP write (ADT)', sap_quality: 'SAP check / unit / ATC', sap_transport: 'SAP transport', local: 'Local files / shell', human_in_loop: 'Human-in-the-loop', telemetry_orchestration: 'Telemetry / orchestration' };
+
+/* the dashboard JSON → Markdown with chart pictures; charts: the aria-labels that exist on the page */
+function dashboardMd(c, charts) {
+  const d = c.dashboard.data, t = d.totals || {}, b = d.build_only || {};
+  const pic = (label) => { const k = charts.indexOf(label); const cap = (CHARTS.find((x) => x[0] === label) || [])[1] || label; return k < 0 ? '' : '```image ' + k + '\n' + cap + '\n```'; };
+  const out = ['# Dashboard – ' + c.id, ''];
+  const mi = d.model_info || {}, eff = d.efficiency || {};
+  out.push('## 1. Headline KPIs', '', table(['KPI', 'Value', 'Note'], [].concat(mi.model || d.model ? [['Model', mi.model || d.model, [mi.reasoning_effort ? 'reasoning effort ' + mi.reasoning_effort : '', mi.assistant || '', mi.request_multiplier != null ? 'request multiplier ' + mi.request_multiplier : ''].filter(Boolean).join(', ')]] : []).concat([
+    ['Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + b.phases + ')' : '') : ''],
+    ['Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user, ' + num(t.agent_calls) + ' by the agent' : ''],
+    ['Input tokens', num(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : ''],
+    ['Output tokens', num(t.output_tokens), t.reasoning_tokens != null ? num(t.reasoning_tokens) + ' reasoning' : ''],
+    ['Cache hit ratio', pct(t.cache_hit_ratio), 'cache read ÷ input'],
+    ['Peak context', num(t.peak_context), 'tokens in one call'],
+    ['Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', t.wall_clock_minutes != null ? 'wall clock ' + Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : ''],
+    ['Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed, ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '')]
+  ].concat(t.sap_objects != null ? [['SAP objects', num(t.sap_objects), 'created']] : [])
+    .concat(t.unit_tests_total != null ? [['ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed']] : [])
+    .concat(eff.aiu_per_sap_object != null ? [['Efficiency', num(eff.aiu_per_sap_object) + ' AIU per SAP object', eff.aiu_per_abap_line != null ? num(eff.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (eff.abap_lines ? ' (' + num(eff.abap_lines) + ' lines)' : '') : '']] : [])
+    .concat(d.human_checkpoints != null ? [['Questions to the developer', num(d.human_checkpoints), 'human-in-the-loop checkpoints']] : []))), '');
+  if (d.phases || d.aiu_by_token_type) {
+    out.push('## 2. Where the AIU went', '', pic('AIU by phase'), '');
+    if (d.aiu_by_token_type) {
+      out.push(pic('AIU by token type'), '', table(['Token type', 'AIU', '% of AIU'].concat(d.aiu_rates_per_million ? ['AIU per 1M tokens'] : []),
+        Object.keys(d.aiu_by_token_type).map((k) => [TOKEN[k] || k, num(d.aiu_by_token_type[k], 2), t.aiu ? (d.aiu_by_token_type[k] / t.aiu * 100).toFixed(1) + ' %' : ''].concat(d.aiu_rates_per_million ? [num(d.aiu_rates_per_million[k])] : []))), '');
+    }
+  }
+  if ((d.context_growth || []).length) {
+    out.push('## 3. Context growth and idle gaps', '', pic('Context growth'), '');
+    if ((d.cache_rewrites_after_idle || []).length) {
+      out.push(table(['Time', 'Reason for the gap', 'Context re-written (tokens)', 'AIU'], d.cache_rewrites_after_idle.map((m) => [m.time, m.reason, num(m.tokens), num(m.aiu)])), '');
+    }
+  }
+  if (d.tool_groups || d.tools) {
+    out.push('## 4. Tool calls', '', pic('Tool calls by group'), '');
+    if (d.tool_groups) out.push(table(['Group', 'Calls'], Object.keys(d.tool_groups).map((k) => [GROUP[k] || k, num(d.tool_groups[k])])), '');
+    out.push(pic('Tool calls by tool'), '');
+  }
+  if ((d.phases || []).length) {
+    out.push('\\pagebreak', '', '## 5. Consumption by phase', '', table(['#', 'Phase', 'Start', 'End', 'Calls', 'Input', 'Output', 'Cache write', 'AIU', '% AIU'],
+      d.phases.map((p) => [p.id, p.name, p.start || '', p.end || '', num(p.calls), num(p.input), num(p.output), num(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])
+        .concat([['', '**Total**', '', '', '**' + num(t.calls) + '**', '**' + num(t.input_tokens) + '**', '**' + num(t.output_tokens) + '**', '**' + num(t.cache_write) + '**', '**' + num(t.aiu, 2) + '**', '**100 %**']])), '');
+  }
+  if ((d.insights || []).length) out.push('## 6. Insights', '', d.insights.map((x, k) => (k + 1) + '. ' + x).join('\n'), '');
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/* Markdown written by Copilot → ready for the Word title page: js/docx.js skips everything before the first "## "
+   (the title page replaces it), so keep the intro under "## Overview" and drop a plain "Contents" list (Word has its own) */
+function wordMd(md) {
+  let lines = String(md || '').replace(/\r/g, '').split('\n');
+  const c = lines.findIndex((l) => /^\s*(\*\*)?contents(\*\*)?\s*:?\s*$/i.test(l));
+  if (c >= 0) { let e = c + 1; while (e < lines.length && !/^##\s/.test(lines[e])) e++; lines.splice(c, e - c); }
+  const h1 = lines.findIndex((l) => /^#\s/.test(l));
+  const h2 = lines.findIndex((l) => /^##\s/.test(l));
+  const intro = lines.slice(h1 + 1, h2 < 0 ? lines.length : h2).filter((l) => l.trim() && !/^---\s*$/.test(l));
+  if (intro.length) lines.splice(h1 + 1, 0, '', '## Overview', '');
+  return lines.filter((l) => !/^---\s*$/.test(l)).join('\n');
+}
+
+/* the TS control table (first table with a "Document ID" column) → { docId, version, status, module, author, date } */
+function controlTable(md) {
+  const lines = String(md || '').replace(/\r/g, '').split('\n');
+  for (let i = 0; i < lines.length - 2; i++) {
+    if (/^\|.*Document ID/i.test(lines[i]) && /^\|\s*:?-{2,}/.test(lines[i + 1])) {
+      const head = lines[i].split('|').slice(1, -1).map((x) => x.trim().toLowerCase());
+      const row = lines[i + 2].split('|').slice(1, -1).map((x) => x.trim());
+      const get = (k) => { const j = head.findIndex((h) => h.indexOf(k) === 0); return j >= 0 ? row[j] : ''; };
+      return { docId: get('document id'), version: get('version'), status: get('status'), module: get('module'), author: get('author'), date: get('date') };
+    }
+  }
+  return {};
+}
+
+/* brand (optional): the DEWA edition (reports/brand-dewa.json) – DEWA green table headers with white text, DEWA
+   green headings, the classification in the footer */
+function metaFor(c, doc, brand) {
+  const m = c.meta || {}, ct = controlTable(c.ts);
+  const dewa = !!(brand && brand.edition === 'dewa');
+  const author = (m.developer || ct.author || '').split('·')[0].trim();
+  return {
+    kind: doc === 'all' ? 'Copilot Build Report' : 'Copilot Build Report · ' + DOC_LABEL[doc],
+    title: c.id + ' – ' + m.title,
+    docId: doc === 'ts' && ct.docId ? ct.docId : c.id + (doc === 'all' ? '' : '-' + { dashboard: 'DASH', ts: 'TS', summary: 'SUM' }[doc]),
+    version: doc === 'ts' && ct.version ? ct.version : '1.0',
+    status: m.status || ct.status || '',
+    module: m.module || ct.module || '',
+    author: author,
+    date: m.date || ct.date || '',
+    headFill: dewa ? '007560' : '84BD00',
+    headColor: dewa ? 'FFFFFF' : undefined,
+    keyFill: dewa ? 'D9EAE7' : undefined,
+    accent: dewa ? '007560' : undefined,
+    footerText: dewa ? (brand.org || 'Dubai Electricity & Water Authority') + '  ·  ' + (brand.classification || 'Internal Use Only') : undefined
+  };
+}
+
+/* one level down: "## x" → "### x" (for the combined document, where each document is a "## " section) */
+function demote(md) { return md.replace(/^(#{1,5})\s/gm, '#$1 '); }
+
+function combinedMd(c, charts) {
+  const parts = [];
+  if (c.dashboard && c.dashboard.data) parts.push('## Dashboard\n\n' + demote(dashboardMd(c, charts).replace(/^# .*\n/, '')));
+  if (c.ts) parts.push('## Technical Specification\n\n' + demote(wordMd(c.ts).replace(/^# .*\n/m, '')));
+  if (c.summary) parts.push('## Build Summary\n\n' + demote(wordMd(c.summary).replace(/^# .*\n/m, '')));
+  return '# ' + c.id + '\n\n' + parts.join('\n\n\\pagebreak\n\n');
+}
+
+return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, DOC_LABEL: DOC_LABEL };
+});
+
+</script>
+  <script>
+/* Copilot Build Reports – one page for every application built with GitHub Copilot.
+   Cases are bundled by scripts/build-reports.js as window.CBR_CASES = [{ id, meta, dashboard, ts, summary }];
+   dashboard = { md, data } (data = the JSON block of the dashboard data pack), ts / summary = Markdown.
+   Everything is drawn from the data: no case is hard-coded, missing data hides its chart. Vanilla JS, inline SVG. */
+(function () {
+  'use strict';
+  const CASES = window.CBR_CASES || [];
+  /* edition: MORO (default) or DEWA (window.CBR_BRAND from reports/brand-dewa.json, design spec "Skill User Guide") */
+  const BRAND = window.CBR_BRAND || null;
+  const DEWA = !!(BRAND && BRAND.edition === 'dewa');
+  const DLOGO = DEWA && document.querySelector('.dlogo-src') ? document.querySelector('.dlogo-src').getAttribute('src') : '';
+  const C = { green: '#007560', amber: '#FFC600', red: '#B00020', grey: '#6F6F6F', lime: '#84BD00', dark: '#121416' };
+  const SERIES = ['#007560', '#84BD00', '#FFC600', '#2F7FB6', '#B00020', '#6F6F6F', '#8E5BB5', '#00A3A1', '#D9822B'];
+  const $ = (s, r) => (r || document).querySelector(s);
+
+  /* ------------------------------------------------------------------ helpers */
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(n, d) { if (n == null || isNaN(n)) return '–'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function short(n) { if (n == null) return '–'; if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + ' M'; if (n >= 1e4) return Math.round(n / 1e3) + ' k'; return num(n); }
+  function pct(x) { return x == null ? '–' : (x * 100).toFixed(1) + ' %'; }
+  function slug(t) { return String(t).toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /* ------------------------------------------------------------------ Markdown → HTML (headings with ids, tables,
+     code, nested lists, quotes, rules); long code blocks fold away */
+  function inline(t) {
+    return esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:]|$)/g, '$1<em>$2</em>')
+      .replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\\\|/g, '|')
+      .replace(/\[(OPEN|TO BE CONFIRMED)\]/g, '<mark>[$1]</mark>');
+  }
+  function cells(line) { return line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim()); }
+  function md(src, opts) {
+    opts = opts || {};
+    let lines = String(src || '').replace(/\r/g, '').split('\n');
+    if (opts.dropContents) { // a plain "Contents" list written by Copilot: the page / PDF has its own contents
+      const c = lines.findIndex((l) => /^\s*(\*\*)?contents(\*\*)?\s*:?\s*$/i.test(l));
+      if (c >= 0) { let e = c + 1; while (e < lines.length && !/^##\s/.test(lines[e])) e++; lines = lines.slice(0, c).concat(lines.slice(e)); }
+    }
+    const out = [], toc = [];
+    let i = 0;
+    const isBlock = (l) => /^(#{1,6}\s|```|\||>|\s*([-*]|\d+\.)\s|---\s*$)/.test(l);
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) {
+        const lang = l.slice(3).trim(), buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        if (opts.skipJson && lang === 'json') continue;
+        const pre = '<pre class="code"><code>' + esc(buf.join('\n')) + '</code></pre>';
+        out.push(buf.length > 30 && !opts.print ? '<details class="fold"><summary>' + (lang ? esc(lang.toUpperCase()) + ' · ' : '') + buf.length + ' lines – show</summary>' + pre + '</details>' : pre);
+      } else if (/^#{1,6}\s/.test(l)) {
+        const lvl = /^#+/.exec(l)[0].length, text = l.replace(/^#+\s+/, '');
+        const id = (opts.prefix || '') + slug(text);
+        if (lvl === 1 && opts.skipH1) { i++; continue; }
+        if (lvl === 2) {
+          toc.push({ id: id, text: text });
+          const m = /^(\d+[A-Z]?|Appendix [A-Z])[.:]?\s+[–-]?\s*(.*)$/.exec(text);
+          const tag = m ? (/^\d+$/.test(m[1]) ? String(m[1]).padStart(2, '0') : m[1].replace('Appendix ', 'A·')) : '§';
+          out.push('<h2 id="' + id + '" class="sec"><span class="pill">' + esc(tag) + '</span><span class="st">' + inline(m ? m[2] : text) + '</span></h2>');
+        } else out.push('<h' + lvl + ' id="' + id + '">' + inline(text) + '</h' + lvl + '>');
+        i++;
+      } else if (/^\|/.test(l) && /^\|\s*:?-{2,}/.test(lines[i + 1] || '')) {
+        const head = cells(l), align = cells(lines[i + 1]).map((c) => /-:$/.test(c) ? ' class="r"' : '');
+        i += 2;
+        const rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        out.push('<div class="tw"><table><thead><tr>' + head.map((h, k) => '<th' + (align[k] || '') + '>' + inline(h) + '</th>').join('') + '</tr></thead><tbody>' +
+          rows.map((r) => '<tr>' + r.map((c, k) => '<td' + (align[k] || '') + '>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
+      } else if (/^>/.test(l)) {
+        const buf = [];
+        while (i < lines.length && /^>/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
+        if (opts.skipPrompt && /prompt for/i.test(buf.join(' '))) continue;
+        out.push('<blockquote class="callout">' + md(buf.join('\n')).html + '</blockquote>');
+      } else if (/^---\s*$/.test(l)) {
+        out.push('<hr>'); i++;
+      } else if (/^\s*([-*]|\d+\.)\s/.test(l)) {
+        const ordered = /^\s*\d+\./.test(l), items = [];
+        while (i < lines.length && (/^\s*([-*]|\d+\.)\s/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+          const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(lines[i]);
+          if (!m) { items[items.length - 1].text += ' ' + lines[i].trim(); i++; continue; }
+          if (m[1].length >= 2 && items.length) items[items.length - 1].sub.push(m[2]); else items.push({ text: m[2], sub: [] });
+          i++;
+        }
+        const tag = ordered ? 'ol' : 'ul';
+        out.push('<' + tag + '>' + items.map((it) => '<li>' + inline(it.text) + (it.sub.length ? '<ul>' + it.sub.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ul>' : '') + '</li>').join('') + '</' + tag + '>');
+      } else if (!l.trim()) {
+        i++;
+      } else {
+        const buf = [];
+        while (i < lines.length && lines[i].trim() && !isBlock(lines[i])) buf.push(lines[i++]);
+        if (!buf.length) buf.push(lines[i++]);
+        out.push('<p>' + buf.map(inline).join('<br>') + '</p>');
+      }
+    }
+    return { html: out.join('\n'), toc: toc };
+  }
+
+  /* ------------------------------------------------------------------ charts (inline SVG) */
+  function svg(w, h, body, label) { return '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '" preserveAspectRatio="xMidYMid meet">' + body + '</svg>'; }
+  function niceMax(v) { if (!v) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 6 ? 6 : n <= 8 ? 8 : 10) * p; }
+
+  /* vertical bars: items [{label, value, sub}] */
+  function bars(items, label, unit) {
+    const W = 640, H = 300, L = 48, B = 64, T = 22, R = 10, max = niceMax(Math.max.apply(null, items.map((x) => x.value)));
+    const bw = (W - L - R) / items.length;
+    let g = '';
+    for (let k = 0; k <= 4; k++) {
+      const y = T + (H - T - B) * (1 - k / 4);
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="grid"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + short(max * k / 4) + '</text>';
+    }
+    items.forEach((it, k) => {
+      const h = (H - T - B) * it.value / max, x = L + k * bw + bw * 0.18, y = H - B - h;
+      g += '<rect class="bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (it.color || C.green) + '"><title>' + esc(it.title || it.label) + ': ' + num(it.value, 2) + ' ' + esc(unit || '') + '</title></rect>' +
+        '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" class="val" text-anchor="middle">' + num(it.value, it.value < 100 ? 1 : 0) + '</text>' +
+        '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - B + 16) + '" class="ax" text-anchor="middle">' + esc(it.label) + '</text>' +
+        (it.sub ? '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - B + 30) + '" class="ax sub" text-anchor="middle">' + esc(it.sub) + '</text>' : '');
+    });
+    return svg(W, H, g, label);
+  }
+  /* donut: items [{label, value}] */
+  function donut(items, label, centre) {
+    const W = 470, H = Math.max(240, 40 + items.length * 24), cx = 112, cy = 120, r = 88, ir = 54, total = items.reduce((a, x) => a + x.value, 0) || 1;
+    let a0 = -Math.PI / 2, g = '';
+    items.forEach((it, k) => {
+      const frac = it.value / total, a1 = a0 + frac * Math.PI * 2, big = frac > 0.5 ? 1 : 0, col = it.color || SERIES[k % SERIES.length];
+      const p = (a, rr) => (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2);
+      if (frac >= 0.9999) g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((r + ir) / 2) + '" fill="none" stroke="' + col + '" stroke-width="' + (r - ir) + '"/>';
+      else if (frac > 0) g += '<path class="slice" d="M ' + p(a0, r) + ' A ' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r) + ' L ' + p(a1, ir) + ' A ' + ir + ' ' + ir + ' 0 ' + big + ' 0 ' + p(a0, ir) + ' Z" fill="' + col + '"><title>' + esc(it.label) + ': ' + num(it.value, 2) + ' (' + (frac * 100).toFixed(1) + ' %)</title></path>';
+      g += '<rect x="226" y="' + (34 + k * 24) + '" width="12" height="12" rx="2" fill="' + col + '"/><text x="244" y="' + (44 + k * 24) + '" class="lg">' + esc(it.label) + ' · ' + (frac * 100).toFixed(1) + ' %</text>';
+      a0 = a1;
+    });
+    if (centre) g += '<text x="' + cx + '" y="' + (cy - 2) + '" class="ctr" text-anchor="middle">' + esc(centre[0]) + '</text><text x="' + cx + '" y="' + (cy + 16) + '" class="ax" text-anchor="middle">' + esc(centre[1]) + '</text>';
+    return svg(W, H, g, label);
+  }
+  /* line with markers: pts [[x, y]], marks [{x, label}] */
+  function line(pts, marks, label) {
+    const W = 760, H = 280, L = 56, B = 40, T = 20, R = 16;
+    const xs = pts.map((p) => p[0]), xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs) || 1;
+    const max = niceMax(Math.max.apply(null, pts.map((p) => p[1])));
+    const X = (x) => L + (W - L - R) * (x - xmin) / ((xmax - xmin) || 1), Y = (y) => T + (H - T - B) * (1 - y / max);
+    let g = '';
+    for (let k = 0; k <= 4; k++) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(max * k / 4) + '" y2="' + Y(max * k / 4) + '" class="grid"/><text x="' + (L - 6) + '" y="' + (Y(max * k / 4) + 4) + '" class="ax" text-anchor="end">' + short(max * k / 4) + '</text>';
+    (marks || []).forEach((m) => {
+      if (m.x == null || m.x < xmin || m.x > xmax) return;
+      g += '<line class="mark" x1="' + X(m.x) + '" x2="' + X(m.x) + '" y1="' + T + '" y2="' + (H - B) + '"><title>' + esc(m.label) + '</title></line><circle cx="' + X(m.x) + '" cy="' + (T + 4) + '" r="4" fill="' + C.amber + '"><title>' + esc(m.label) + '</title></circle>';
+    });
+    const d = pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    g += '<path d="' + d + ' L ' + X(xmax) + ' ' + Y(0) + ' L ' + X(xmin) + ' ' + Y(0) + ' Z" fill="' + C.green + '" opacity=".10"/><path class="ln" d="' + d + '" fill="none" stroke="' + C.green + '" stroke-width="2.5"/>';
+    pts.forEach((p) => { g += '<circle class="pt" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3" fill="' + C.green + '"><title>call ' + p[0] + ': ' + num(p[1]) + ' tokens</title></circle>'; });
+    g += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 8) + '" class="ax" text-anchor="middle">model call #</text>';
+    for (let k = 0; k <= 5; k++) { const x = Math.round(xmin + (xmax - xmin) * k / 5); g += '<text x="' + X(x) + '" y="' + (H - B + 16) + '" class="ax" text-anchor="middle">' + x + '</text>'; }
+    return svg(W, H, g, label);
+  }
+  /* horizontal bars: items [{label, value, color}] */
+  function hbars(items, label) {
+    const row = 22, W = 640, L = 250, R = 46, H = items.length * row + 12, max = Math.max.apply(null, items.map((x) => x.value)) || 1;
+    let g = '';
+    items.forEach((it, k) => {
+      const y = 6 + k * row, w = (W - L - R) * it.value / max;
+      g += '<text x="' + (L - 8) + '" y="' + (y + 14) + '" class="ax" text-anchor="end">' + esc(it.label) + '</text><rect class="hbar" x="' + L + '" y="' + (y + 3) + '" width="' + w.toFixed(1) + '" height="' + (row - 8) + '" rx="3" fill="' + (it.color || C.green) + '"><title>' + esc(it.label) + ': ' + it.value + '</title></rect><text x="' + (L + w + 6).toFixed(1) + '" y="' + (y + 14) + '" class="val">' + it.value + '</text>';
+    });
+    return svg(W, H, g, label);
+  }
+
+  /* ------------------------------------------------------------------ dashboard */
+  const GROUP_LABEL = { sap_read: 'SAP read (ADT)', sap_write: 'SAP write (ADT)', sap_quality: 'SAP check / unit / ATC', sap_transport: 'SAP transport', local: 'Local files / shell', human_in_loop: 'Human-in-the-loop', telemetry_orchestration: 'Telemetry / orchestr.' };
+  const GROUP_COLOR = { sap_read: C.green, sap_write: '#84BD00', sap_quality: '#2F7FB6', sap_transport: '#8E5BB5', local: C.grey, human_in_loop: C.amber, telemetry_orchestration: '#B9BDC1' };
+  const TOKEN_LABEL = { cache_read: 'Cache read', cache_write: 'Cache write', output: 'Output', fresh_input: 'Fresh input' };
+  const TOKEN_COLOR = { cache_read: C.green, cache_write: C.amber, output: '#2F7FB6', fresh_input: C.grey };
+  function toolGroup(name, groups) {
+    if (/^abap_transport/.test(name)) return 'sap_transport';
+    if (/^abap_(atc|unit)|abap_object_check/.test(name)) return 'sap_quality';
+    if (/^abap_object_(edit|activate|create|validate)/.test(name)) return 'sap_write';
+    if (/^abap_/.test(name)) return 'sap_read';
+    if (name === 'ask_user') return 'human_in_loop';
+    if (/session_store|tool_search|artifact/.test(name)) return 'telemetry_orchestration';
+    return groups && groups.local != null ? 'local' : '';
+  }
+  function kpi(label, value, sub, tone) { return '<div class="kpi' + (tone ? ' ' + tone : '') + '"><span class="kl">' + esc(label) + '</span><span class="kv">' + value + '</span>' + (sub ? '<span class="ks">' + sub + '</span>' : '') + '</div>'; }
+  function card(title, body, cls) { return '<section class="card' + (cls ? ' ' + cls : '') + '"><h3 class="ct">' + esc(title) + '</h3>' + body + '</section>'; }
+
+  function dashboardHtml(c, print) {
+    const d = c.dashboard.data || {}, t = d.totals || {}, b = d.build_only || {};
+    const out = [];
+    out.push('<h2 class="sec" id="' + c.id + '-kpi"><span class="pill">01</span>Headline KPIs</h2>');
+    out.push(modelStrip(d));
+    const hours = t.wall_clock_minutes != null ? Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : '–';
+    out.push('<div class="kpis">' +
+      kpi('Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + esc(b.phases) + ')' : '') : '', 'hero') +
+      kpi('Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user · ' + num(t.agent_calls) + ' by the agent' : '') +
+      kpi('Input tokens', short(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : '') +
+      kpi('Output tokens', short(t.output_tokens), t.reasoning_tokens != null ? num(t.reasoning_tokens) + ' reasoning' : '') +
+      kpi('Cache hit ratio', pct(t.cache_hit_ratio), 'cache read ÷ input', t.cache_hit_ratio >= 0.8 ? 'ok' : 'warn') +
+      kpi('Peak context', short(t.peak_context), 'tokens in one call') +
+      kpi('Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', 'wall clock ' + hours) +
+      kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '') + (d.human_checkpoints != null ? '<br>' + num(d.human_checkpoints) + ' questions to the developer' : ''), t.tool_calls_failed ? 'warn' : '') +
+      (t.sap_objects != null ? kpi('SAP objects', num(t.sap_objects), 'created') : '') +
+      (d.efficiency && d.efficiency.aiu_per_sap_object != null ? kpi('Efficiency', num(d.efficiency.aiu_per_sap_object) + ' AIU', 'per SAP object' + (d.efficiency.aiu_per_abap_line != null ? ' · ' + num(d.efficiency.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (d.efficiency.abap_lines ? ' (' + num(d.efficiency.abap_lines) + ' lines)' : '') : '')) : '') +
+      (t.unit_tests_total != null ? kpi('ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed', t.unit_tests_passed === t.unit_tests_total ? 'ok' : 'bad') : '') +
+      '</div>');
+
+    const row = [];
+    if ((d.phases || []).length) {
+      row.push(card('AIU by phase', bars(d.phases.map((p, k) => ({ label: p.id, sub: p.calls + ' calls', title: p.id + ' ' + p.name, value: p.aiu, color: (d.build_only && d.build_only.phases && phaseIn(p.id, d.build_only.phases)) ? C.green : C.grey })), 'AIU by phase', 'AIU') +
+        '<p class="note">' + d.phases.map((p) => '<b>' + esc(p.id) + '</b> ' + esc(p.name)).join(' · ') + (d.build_only && d.build_only.phases ? ' — <span class="sw g"></span>build <span class="sw n"></span>other' : '') + '</p>', 'wide'));
+    }
+    if (d.aiu_by_token_type) {
+      const k = Object.keys(d.aiu_by_token_type);
+      row.push(card('AIU by token type', donut(k.map((x) => ({ label: TOKEN_LABEL[x] || x, value: d.aiu_by_token_type[x], color: TOKEN_COLOR[x] })), 'AIU by token type', [num(t.aiu, 0), 'AIU']) + ratesNote(d.aiu_rates_per_million)));
+    }
+    if (row.length) out.push('<h2 class="sec"><span class="pill">02</span>Where the AIU went</h2><div class="grid2">' + row.join('') + '</div>');
+
+    if ((d.context_growth || []).length) {
+      const marks = (d.cache_rewrites_after_idle || []).map((m) => ({ x: callSeq(m, d), label: m.time + ' · ' + m.reason + ' · ' + num(m.tokens) + ' tokens re-written · ' + m.aiu + ' AIU' }));
+      const idleAiu = (d.cache_rewrites_after_idle || []).reduce((a, m) => a + (m.aiu || 0), 0);
+      out.push('<h2 class="sec"><span class="pill">03</span>Context growth and idle gaps</h2>' + card('Context per model call (input tokens)', line(d.context_growth, marks, 'Context growth') +
+        (marks.length ? '<p class="note"><span class="sw a"></span>Amber markers: the prompt cache expired after a pause and the next call re-wrote the whole context – ' + marks.length + ' times, ≈ ' + num(idleAiu) + ' AIU' + (t.aiu ? ' (' + Math.round(idleAiu / t.aiu * 100) + ' % of the session)' : '') + '.</p>' : ''), 'wide'));
+      if ((d.cache_rewrites_after_idle || []).length) out.push(table(['Time', 'Reason for the gap', 'Context re-written', 'AIU'], d.cache_rewrites_after_idle.map((m) => [esc(m.time), esc(m.reason), num(m.tokens), num(m.aiu)]), [0, 0, 1, 1]));
+    }
+
+    const tools = [];
+    if (d.tool_groups) {
+      const k = Object.keys(d.tool_groups).filter((x) => d.tool_groups[x]);
+      const total = k.reduce((a, x) => a + d.tool_groups[x], 0);
+      tools.push(card('Tool calls by group', donut(k.map((x) => ({ label: GROUP_LABEL[x] || x, value: d.tool_groups[x], color: GROUP_COLOR[x] })), 'Tool calls by group', [num(total), 'tool calls'])));
+    }
+    if (d.tools) {
+      const k = Object.keys(d.tools).sort((a, b2) => d.tools[b2] - d.tools[a]);
+      tools.push(card('Tool calls by tool', hbars(k.map((x) => ({ label: x.replace(/^abap_/, 'ADT '), value: d.tools[x], color: GROUP_COLOR[toolGroup(x, d.tool_groups)] || C.grey })), 'Tool calls by tool')));
+    }
+    if (tools.length) out.push('<h2 class="sec"><span class="pill">04</span>Tool calls</h2><div class="grid2 tools">' + tools.join('') + '</div>');
+
+    if ((d.phases || []).length) {
+      out.push('<h2 class="sec"><span class="pill">05</span>Consumption by phase</h2>' + table(['#', 'Phase', 'Start', 'End', 'Calls', 'Input', 'Output', 'Cache read', 'Cache write', 'AIU', '% AIU', 'Model s'],
+        d.phases.map((p) => [esc(p.id), esc(p.name), esc(p.start || ''), esc(p.end || ''), num(p.calls), short(p.input), num(p.output), short(p.cache_read), short(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : '', num(p.model_sec, 1)])
+          .concat([['', '<b>Total</b>', '', '', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + short(t.cache_read) + '</b>', '<b>' + short(t.cache_write) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>', '<b>' + num(t.model_seconds, 1) + '</b>']]),
+        [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]));
+    }
+    if ((d.insights || []).length) {
+      out.push('<h2 class="sec"><span class="pill">06</span>Insights</h2><div class="insights">' + d.insights.map((x, k) => '<div class="ins"><span class="in">' + (k + 1) + '</span><p>' + inline(x) + '</p></div>').join('') + '</div>');
+      out.push('<div class="bottom"><h4>BOTTOM LINE</h4><p>' + bottomLine(d) + '</p></div>');
+    }
+    if (print) return out.join('\n');
+    const rest = md(c.dashboard.md, { skipJson: true, skipPrompt: true, skipH1: true, prefix: c.id + '-dp-' });
+    out.push('<details class="datapack"><summary>Full data pack (as written by Copilot)</summary><div class="doc">' + rest.html + '</div></details>');
+    return out.join('\n');
+  }
+  /* which model did the work: model_info (or the plain "model" key of older data packs) + session facts */
+  function modelStrip(d) {
+    const mi = d.model_info || {}, t = d.totals || {}, w = d.window || {};
+    const model = mi.model || d.model;
+    if (!model) return '';
+    const time = (s) => String(s || '').replace(/^\d{4}-\d{2}-\d{2}T/, '').slice(0, 5);
+    const items = [['Reasoning effort', mi.reasoning_effort], ['Assistant', mi.assistant], ['Request multiplier', mi.request_multiplier != null ? '× ' + mi.request_multiplier : ''],
+      ['Session', w.start ? String(w.start).slice(0, 10) + ' · ' + time(w.start) + '–' + time(w.end) + (d.timezone ? ' ' + String(d.timezone).replace(/\s*\(.*\)/, '') : '') : ''],
+      ['Avg. time to first token', t.avg_ttft_ms != null ? (t.avg_ttft_ms / 1000).toFixed(2) + ' s' : '']].filter((x) => x[1]);
+    return '<div class="model"><div class="mdl"><span class="kl">Model</span><span class="mname">' + esc(model) + '</span></div>' +
+      items.map((x) => '<div class="mi"><span class="kl">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>').join('') + '</div>';
+  }
+  function phaseIn(id, range) { const m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(range); const n = parseInt(id, 10); return m ? n >= +m[1] && n <= +m[2] : false; }
+  /* idle-gap marker position: the call # of the context point at that time (or the first call of a phase "08-first") */
+  function callSeq(m, d) {
+    const ph = /^(\d+)-first$/.exec(String(m.call));
+    if (ph && d.phases) { let n = 0; for (const p of d.phases) { if (p.id === ph[1].padStart(2, '0')) return n + 1; n += p.calls; } }
+    const near = (d.context_growth || []).reduce((best, p) => Math.abs(p[1] - m.tokens) < Math.abs(best[1] - m.tokens) ? p : best, [null, Infinity]);
+    return near[0];
+  }
+  function ratesNote(r) { if (!r) return ''; return '<p class="note">AIU per 1M tokens: ' + Object.keys(r).map((k) => esc(TOKEN_LABEL[k] || k) + ' ' + num(r[k])).join(' · ') + '</p>'; }
+  function bottomLine(d) {
+    const t = d.totals || {}, idle = (d.cache_rewrites_after_idle || []).reduce((a, m) => a + (m.aiu || 0), 0);
+    const parts = [];
+    if (t.aiu != null) parts.push(num(t.aiu, 0) + ' AIU for ' + (t.sap_objects != null ? num(t.sap_objects) + ' SAP objects' : 'this build') + (t.unit_tests_total ? ', ABAP Unit ' + t.unit_tests_passed + '/' + t.unit_tests_total : ''));
+    if (t.cache_hit_ratio != null) parts.push(pct(t.cache_hit_ratio) + ' of the input came from the prompt cache');
+    if (idle && t.aiu) parts.push('≈ ' + Math.round(idle / t.aiu * 100) + ' % went into re-filling the cache after pauses – batch questions and keep the SAP connection stable to cut it');
+    return esc(parts.join('. ') + '.');
+  }
+  function table(head, rows, right) {
+    return '<div class="tw"><table><thead><tr>' + head.map((h, k) => '<th' + (right && right[k] ? ' class="r"' : '') + '>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map((r) => '<tr>' + r.map((c, k) => '<td' + (right && right[k] ? ' class="r"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+
+  /* ------------------------------------------------------------------ page */
+  const TABS = [['dashboard', 'Dashboard'], ['ts', 'Technical Specification'], ['summary', 'Build Summary']];
+  let cur = null, tab = 'dashboard';
+
+  function docHtml(c, key) {
+    const r = md(c[key], { prefix: c.id + '-' + key + '-', dropContents: true });
+    const toc = r.toc.length > 3 ? '<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li><a href="#' + x.id + '">' + inline(x.text) + '</a></li>').join('') + '</ol></nav>' : '';
+    return '<div class="docwrap">' + toc + '<article class="doc">' + r.html + '</article></div>';
+  }
+  function tabsOf(c) { return TABS.filter((x) => x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
+
+  /* ---------------------------------------------------------------- downloads – made on click, nothing pre-built:
+     Word with the builder's js/docx.js (window.APB.docx) and window.CBRDocs, the charts as PNG pictures;
+     PDF = the print layout below (A4, manual cover, running header, Page X of Y) → the browser's "Save as PDF". */
+  const DOC_FILE = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report' };
+  const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'All documents' };
+  function fileName(id, doc, fmt) { return id + '_' + DOC_FILE[doc] + '.' + fmt; }
+  function dlBar(c, doc) {
+    const btn = (d, fmt) => '<button type="button" class="dlb ' + fmt + '" data-dl="' + d + '|' + fmt + '" title="' + esc(fileName(c.id, d, fmt)) + '">' + (fmt === 'pdf' ? 'PDF' : 'Word') + '</button>';
+    const word = !!(window.APB && window.APB.docx && window.CBRDocs);
+    return '<div class="dl"><span class="dll">Download</span><span class="dlg"><b>' + esc(DOC_LABEL[doc]) + '</b>' + btn(doc, 'pdf') + (word ? btn(doc, 'docx') : '') + '</span>' +
+      (docsOf(c).length > 1 ? '<span class="dlg"><b>All documents</b>' + btn('all', 'pdf') + (word ? btn('all', 'docx') : '') + '</span>' : '') +
+      '<span class="dlh">PDF: choose <b>Save as PDF</b> in the print dialog</span></div>';
+  }
+  function docsOf(c) { return ['dashboard', 'ts', 'summary'].filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  /* an SVG chart of the page → { png, w, h } (computed styles inlined, 2x) */
+  const STYLE_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'font-size', 'font-weight', 'font-family'];
+  function chartPng(svgEl) {
+    const box = svgEl.getBoundingClientRect(), w = Math.max(1, Math.round(box.width)), h = Math.max(1, Math.round(box.height));
+    const clone = svgEl.cloneNode(true), src = svgEl.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+    src.forEach((el, k) => { const cs = getComputedStyle(el); dst[k].setAttribute('style', STYLE_PROPS.map((p) => p + ':' + cs.getPropertyValue(p)).join(';')); });
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', w); clone.setAttribute('height', h);
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+        cv.toBlob((b) => b.arrayBuffer().then((buf) => resolve({ png: new Uint8Array(buf), w: w, h: h }), reject), 'image/png');
+      };
+      img.onerror = () => reject(new Error('chart picture failed'));
+      img.src = url;
+    });
+  }
+  /* the dashboard charts as pictures, drawn off-screen at document width */
+  async function chartPictures(c) {
+    if (!c.dashboard || !c.dashboard.data) return { pictures: [], charts: [] };
+    const box = document.createElement('div');
+    box.className = 'cbr-off';
+    box.innerHTML = dashboardHtml(c, true);
+    document.body.appendChild(box);
+    try {
+      const pictures = [], charts = [];
+      for (const ch of window.CBRDocs.CHARTS) {
+        const el = box.querySelector('svg.chart[aria-label="' + ch[0] + '"]');
+        if (!el) continue;
+        pictures.push(await chartPng(el));
+        charts.push(ch[0]);
+      }
+      return { pictures: pictures, charts: charts };
+    } finally { box.remove(); }
+  }
+  async function wordFile(c, doc) {
+    const D = window.CBRDocs, list = docsOf(c);
+    const needCharts = (doc === 'dashboard' || doc === 'all') && list.includes('dashboard');
+    const pc = needCharts ? await chartPictures(c) : { pictures: [], charts: [] };
+    const md = doc === 'dashboard' ? D.dashboardMd(c, pc.charts) : doc === 'all' ? D.combinedMd(c, pc.charts) : D.wordMd(c[doc]);
+    return window.APB.docx.fromMarkdown(md, D.metaFor(c, doc, BRAND), { pictures: pc.pictures });
+  }
+  function printPdf(c, doc) {
+    const keep = { cls: document.body.className, html: document.body.innerHTML, title: document.title, y: window.scrollY };
+    printDoc(c.id, doc === 'all' ? docsOf(c) : [doc]);
+    document.title = fileName(c.id, doc, 'pdf').replace(/\.pdf$/, ''); // the default file name of "Save as PDF"
+    let done = false;
+    const restore = () => {
+      if (done) return; done = true;
+      document.querySelectorAll('style[data-cbr-print]').forEach((s) => s.remove());
+      document.body.className = keep.cls; document.body.innerHTML = keep.html; document.title = keep.title;
+      render(); window.scrollTo(0, keep.y);
+    };
+    window.addEventListener('afterprint', restore, { once: true });
+    setTimeout(() => { window.print(); setTimeout(restore, 300); }, 60);
+  }
+  async function download(id, doc, fmt, btn) {
+    const c = CASES.find((x) => x.id === id);
+    if (!c) return;
+    if (fmt === 'pdf') { printPdf(c, doc); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    try {
+      const bytes = await wordFile(c, doc);
+      saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), fileName(id, doc, 'docx'));
+    } catch (e) {
+      alert('The Word file could not be made: ' + (e && e.message || e));
+    } finally {
+      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Word'; }
+    }
+  }
+
+  /* ---------------------------------------------------------------- DEWA edition: cover (spec §6.A.2) and sign-off */
+  function monthYear(d) { const x = d ? new Date(d + 'T00:00:00') : null; return x && !isNaN(x) ? x.toLocaleString('en-GB', { month: 'long', year: 'numeric' }) : ''; }
+  function coverDewa(c, docName) {
+    const m = c.meta, b = BRAND || {};
+    const chain = (b.chain || [b.org]).filter(Boolean);
+    const version = docVersion(c);
+    return '<div class="dw-rail"><div class="badge">v' + esc(version) + '</div><div class="vt">DEWA · Copilot Build Reports</div></div>' +
+      '<div class="dw-body">' +
+      '<div class="dw-org">' + (DLOGO ? '<img src="' + esc(DLOGO) + '" alt="DEWA">' : '') + esc(b.org || 'Dubai Electricity & Water Authority') + '</div>' +
+      '<h1>' + esc(docName) + '<span class="em">' + esc(c.id) + ' · ' + esc(m.title) + '</span></h1>' +
+      '<div class="dw-eyebrow"><span class="pip"></span>' + esc(b.eyebrow || 'Agent Development Kit') + '</div>' +
+      '<p class="dw-sub">What the Copilot build of ' + esc(c.id) + ' cost, what was built and what is still open' + (m.model ? ' – built with ' + esc(m.model) : '') + '.</p>' +
+      '<div class="dw-chain">' + chain.map((x, k) => '<span class="' + (k === chain.length - 1 ? 'current' : 'dept') + '">' + esc(x) + '</span>').join('<span class="sep">›</span>') + '</div>' +
+      '<div class="dw-pillars">' +
+        '<div class="dw-pillar"><div class="pi">01</div><h4>Cost</h4><p>Tokens, AIU, model and tool calls of the build, measured from the Copilot session.</p></div>' +
+        '<div class="dw-pillar"><div class="pi">02</div><h4>Build</h4><p>The as-built Technical Specification: what is implemented and active in SAP.</p></div>' +
+        '<div class="dw-pillar"><div class="pi">03</div><h4>Outcome</h4><p>Decisions, checks run and the open points still to close.</p></div>' +
+      '</div>' +
+      '<div class="dw-meta"><div class="stack"><span>Document</span><span class="vbig">Version ' + esc(version) + '</span></div>' +
+        '<div class="stack"><span>Released</span><span class="vbig">' + esc(monthYear(m.date) || m.date || '–') + '</span></div>' +
+        '<div class="stack"><span>Classification</span><span class="vbig">' + esc(b.classification || 'Internal Use Only') + '</span></div></div>' +
+      '</div>';
+  }
+  /* version of the documents: the TS control table ("1.0 (As-Built)" → 1.0), else the brand default */
+  function docVersion(c) {
+    const m = /\|\s*Document ID[^\n]*\n\|[-|: ]+\n\|[^|]*\|\s*([0-9][0-9.]*)/i.exec(c.ts || '');
+    return m ? m[1] : ((BRAND && BRAND.version) || '1.0');
+  }
+  /* sign-off page (spec §9): approvers from the TS approval table, revision history from its "Versions" line */
+  function signOffHtml(c, k) {
+    const m = c.meta, ts = String(c.ts || '');
+    let approvers = [];
+    const tbl = /\|\s*Role\s*\|\s*Name\s*\|[^\n]*\n\|[-|: ]+\n((?:\|[^\n]*\n?)+)/i.exec(ts);
+    if (tbl) approvers = tbl[1].trim().split('\n').map((l) => l.replace(/^\||\|\s*$/g, '').split('|').map((x) => x.trim()));
+    if (!approvers.length) approvers = [['Developer', '—', m.date || '', ''], ['Technical lead', '—', '', ''], ['Functional / BPO', '—', '', '']];
+    const ver = /\*\*Versions:\*\*\s*([^\n]+)/i.exec(ts);
+    let revs = ver ? ver[1].split(/\s+·\s+/).map((x) => { const mm = /^\**\s*([0-9][0-9.]*)\s*(?:\(([^)]*)\))?\s*\**\s*(.*)$/.exec(x.trim()); return mm ? [mm[1], mm[2] || '', mm[3].replace(/\*\*/g, '').replace(/^[–-]\s*/, '').trim()] : null; }).filter(Boolean) : [];
+    if (!revs.length) revs = [[docVersion(c), m.date || '', 'As-built documentation of the Copilot build']];
+    const cell = (x) => inline(String(x || '').replace(/\[\s*\]/g, '—'));
+    return '<section class="pdoc signoff"><header class="pdoc-head"><span class="pill">' + String(k).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>Document Sign-off</h1></div></header>' +
+      '<div class="so-meta"><div><span>Document</span><b>Version ' + esc(docVersion(c)) + '</b></div><div><span>Released</span><b>' + esc(m.date || '–') + '</b></div><div><span>Classification</span><b>' + esc((BRAND && BRAND.classification) || 'Internal Use Only') + '</b></div></div>' +
+      '<h2 class="sec"><span class="pill">A</span><span class="st">Approvers</span></h2>' + table(['Role', 'Name', 'Date', 'Decision'], approvers.map((r) => [cell(r[0]), cell(r[1]), cell(r[2]), cell(r[3])])) +
+      '<h2 class="sec"><span class="pill">R</span><span class="st">Revision History</span></h2>' + table(['Version', 'Date', 'Summary'], revs.map((r) => [esc(r[0]), esc(r[1]), inline(r[2])])) +
+      '</section>';
+  }
+
+  /* print layout for the PDF files: manual cover page, then the chosen documents, each from a new page */
+  function printDoc(id, docs) {
+    const c = CASES.find((x) => x.id === id);
+    const m = c.meta;
+    const list = docs.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]);
+    const name = list.length > 1 ? 'Copilot Build Report' : DOC_LABEL[list[0]];
+    let cover = '<section class="pcover"><div class="pc-in">' +
+      '<div class="cover-top"><div class="brand"><img src="' + esc((document.querySelector('.brand img') || { getAttribute: () => '' }).getAttribute('src')) + '" alt="MORO"><span>A DIGITAL DEWA COMPANY</span></div><span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span></div>' +
+      '<div class="pc-mid"><p class="eyebrow"><i></i>SAP TECHNICAL SERVICES</p><h1>' + esc(name.split(' ').slice(0, -1).join(' ') || name) + ' <span>' + esc(name.split(' ').length > 1 ? name.split(' ').slice(-1)[0] : '') + '</span></h1>' +
+      '<p class="cover-case"><span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title) + '</p>' +
+      '<p class="lead">' + (list.length > 1 ? 'Dashboard (tokens and AIU), the as-built Technical Specification and the build summary of an application built with GitHub Copilot and the DEWA agents.' : { dashboard: 'Token and AIU consumption of the Copilot build: phases, token types, context growth, tool calls and insights.', ts: 'The as-built Technical Specification: what is implemented and active in SAP.', summary: 'Decisions, scope, SAP facts, objects, checks and open items of the Copilot build.' }[list[0]]) + '</p>' +
+      '<div class="chips">' + (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '') + '</div></div>' +
+      '<div class="cover-panel">' + [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('') + '</div>' +
+      '<div class="pc-foot"><span>MORO HUB <i></i> Digital DEWA <i></i> SAP Centre of Excellence</span><span>' + esc(m.date || '') + '</span></div></div></section>';
+    if (DEWA) {
+      const dcover = '<section class="pcover dw">' + coverDewa(c, name) + '</section>';
+      cover = dcover;
+    }
+    const parts = list.map((d, k) => {
+      const head = '<header class="pdoc-head"><span class="pill">' + String(k + 1).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>' + esc(DOC_LABEL[d]) + '</h1></div></header>';
+      if (d === 'dashboard') return '<section class="pdoc pdash">' + head + dashboardHtml(c, true) + '</section>';
+      const r = md(c[d], { prefix: c.id + '-' + d + '-', print: true, dropContents: true });
+      const toc = r.toc.length > 3 ? '<nav class="ptoc"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li>' + inline(x.text) + '</li>').join('') + '</ol></nav>' : '';
+      return '<section class="pdoc">' + head + toc + '<article class="doc">' + r.html + '</article></section>';
+    });
+    document.body.className = DEWA ? 'print dewa' : 'print';
+    document.body.innerHTML = cover + parts.join('') + (DEWA ? signOffHtml(c, list.length + 1) : '');
+    const runHead = c.id + ' · ' + name + ' · ' + m.title;
+    const st = document.createElement('style');
+    st.setAttribute('data-cbr-print', '');
+    if (DEWA) {
+      // spec §6.A.1: header [brand chip + name | version · month], footer [classification | Page NN / TT]
+      const left = '■  ' + name + ' · ' + c.id, right = 'v' + docVersion(c) + ' · ' + (monthYear(m.date) || m.date || '');
+      const font = 'font-family: -apple-system, \'Helvetica Neue\', system-ui, \'Segoe UI\', \'Noto Sans\', sans-serif;';
+      const box = font + ' font-size: 8pt; border-bottom: 0.5pt solid #EFEFF1;';
+      st.textContent = '@page { size: A4; margin: 20mm 16mm 18mm; ' +
+        '@top-left { content: ' + JSON.stringify(left) + '; ' + box + ' color: #222222; font-weight: 600; vertical-align: bottom; padding-bottom: 2mm; } ' +
+        '@top-right { content: ' + JSON.stringify(right) + '; ' + box + ' color: #6F6F6F; vertical-align: bottom; padding-bottom: 2mm; } ' +
+        '@bottom-left { content: ' + JSON.stringify((BRAND && BRAND.classification) || 'Internal Use Only') + '; ' + font + ' font-size: 8pt; color: #6F6F6F; border-top: 0.5pt solid #EFEFF1; } ' +
+        '@bottom-right { content: "Page " counter(page, decimal-leading-zero) " / " counter(pages, decimal-leading-zero); ' + font + ' font-size: 8pt; color: #007560; font-weight: 700; border-top: 0.5pt solid #EFEFF1; } }' +
+        '@page :first { margin: 0; @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } @bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; } }';
+      document.head.appendChild(st);
+      return { name: name, docs: list };
+    }
+    st.textContent = '@page { size: A4; margin: 17mm 15mm 18mm; @top-left { content: ' + JSON.stringify(runHead) + '; font: 8pt var(--font, sans-serif); color: #6F6F6F; } @bottom-left { content: "MORO HUB · Digital DEWA · SAP Centre of Excellence"; font-size: 8pt; color: #8B9298; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #6F6F6F; } }' +
+      '@page :first { margin: 0; @top-left { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }';
+    document.head.appendChild(st);
+    return { name: name, docs: list };
+  }
+
+  function render() {
+    const c = cur;
+    $('#case-list').innerHTML = CASES.map((x) => '<button type="button" class="case' + (x === c ? ' on' : '') + '" data-case="' + esc(x.id) + '"><span class="cid">' + esc(x.id) + '</span><span class="ctl">' + esc(x.meta.title) + '</span><span class="cmeta">' + esc([x.meta.date, x.meta.module, x.dashboard && x.dashboard.data && x.dashboard.data.totals ? num(x.dashboard.data.totals.aiu, 0) + ' AIU' : ''].filter(Boolean).join(' · ')) + '</span></button>').join('');
+    if (!c) { $('#main').innerHTML = '<p class="empty">No build reports yet. Add a folder under <code>reports/</code> and run <code>npm run build:reports</code>.</p>'; return; }
+    const m = c.meta, tabs = tabsOf(c);
+    if (!tabs.some((x) => x[0] === tab)) tab = tabs[0][0];
+    if (DEWA) {
+      $('#dcover').innerHTML = coverDewa(c, 'Copilot Build Report');
+      $('#dfoot-cls').textContent = (BRAND && BRAND.classification) || 'Internal Use Only';
+    } else renderMoroCover(c, m);
+    $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
+    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
+    document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report' + (DEWA ? ' – DEWA' : '');
+  }
+  function renderMoroCover(c, m) {
+    $('#cover-case').innerHTML = '<span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title);
+    $('#cover-chips').innerHTML = (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '');
+    $('#cover-panel').innerHTML = [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('');
+  }
+  function select(id) { cur = CASES.find((x) => x.id === id) || CASES[0] || null; render(); }
+
+  document.addEventListener('click', (e) => {
+    const cb = e.target.closest('[data-case]'); if (cb) { select(cb.dataset.case); window.scrollTo(0, 0); return; }
+    const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); $('#tabs').scrollIntoView({ block: 'start' }); return; }
+    const dl = e.target.closest('[data-dl]'); if (dl && cur) { const v = dl.dataset.dl.split('|'); download(cur.id, v[0], v[1], dl); return; }
+    if (e.target.closest('[data-action="print"]')) window.print();
+  });
+  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName, wordFile: (id, doc) => wordFile(CASES.find((x) => x.id === id), doc) };
+  if (/[?&]print=/.test(location.search)) return; // the PDF build calls printDoc itself
+  select((location.hash.match(/case=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/case=([^&]+)/)[1]) : (CASES[0] && CASES[0].id));
+})();
+
+</script>
+</body>
+</html>

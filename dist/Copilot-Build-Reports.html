@@ -443,7 +443,7 @@ h2.sec .pill { flex: none; }
     const colW = Math.floor(TEXT_W / n);
     function cell(text, isHead, w) {
       return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="' + (opts.headFill || 'E6F4CF') + '"/>' : '') + '</w:tcPr>' +
-        textPara(text, 'TableText', '', isHead ? '<w:b/>' : '') + '</w:tc>';
+        textPara(text, 'TableText', '', isHead ? '<w:b/>' + (opts.headColor ? '<w:color w:val="' + opts.headColor + '"/>' : '') : '') + '</w:tc>';
     }
     const widths = opts.widths || contentWidths(head, rows) || head.map(function () { return colW; });
     return '<w:tbl><w:tblPr><w:tblStyle w:val="SpecTable"/><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>' +
@@ -509,7 +509,7 @@ h2.sec .pill { flex: none; }
           body.push(para('<w:r><w:br w:type="page"/></w:r>'));
           break;
         case 'table':
-          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill } : undefined));
+          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill, headColor: meta.headColor } : undefined));
           break;
         case 'list': {
           let numId = 1;
@@ -540,7 +540,7 @@ h2.sec .pill { flex: none; }
       textPara(meta.kind || 'Specification', 'Subtitle') +
       textPara(meta.title || 'Specification', 'Title') +
       para('', 'Spacer') +
-      table(['Field', 'Value'], rows, { noHead: true, keyCol: true, widths: [2600, TEXT_W - 2600] }) +
+      table(['Field', 'Value'], rows, { noHead: true, keyCol: true, widths: [2600, TEXT_W - 2600], headFill: meta.keyFill }) +
       para('<w:r><w:br w:type="page"/></w:r>') +
       (tocField ? textPara('Contents', 'TOCHeading') + tocField + para('<w:r><w:br w:type="page"/></w:r>') : '');
   }
@@ -555,18 +555,20 @@ h2.sec .pill { flex: none; }
       (meta ? titlePage(meta, r.toc) : '') + r.body + sect + '</w:body></w:document>', nums: r.nums, images: r.images };
   }
 
-  function stylesXml() {
+  /* meta.accent (optional, Copilot Build Reports DEWA edition): colour of subtitles / heading 2 and the heading 1 rule */
+  function stylesXml(meta) {
     function pStyle(id, name, ppr, rpr, extra) {
       return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/>' + (extra || '') + '<w:qFormat/>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + (rpr ? '<w:rPr>' + rpr + '</w:rPr>' : '') + '</w:style>';
     }
-    const green = '3F6A00';
+    const green = (meta && meta.accent) || '3F6A00';
+    const rule = (meta && meta.accent) || '84BD00';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
       '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault>' +
       '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
       pStyle('Title', 'Title', '<w:spacing w:after="240"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="52"/>') +
       pStyle('Subtitle', 'Subtitle', '<w:spacing w:after="120"/>', '<w:caps/><w:color w:val="' + green + '"/><w:spacing w:val="20"/><w:sz w:val="24"/><w:b/>') +
-      pStyle('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="84BD00"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
+      pStyle('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="' + rule + '"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
       pStyle('Heading2', 'heading 2', '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>', '<w:b/><w:color w:val="' + green + '"/><w:sz w:val="25"/>') +
       pStyle('Heading3', 'heading 3', '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="2"/>', '<w:b/><w:sz w:val="22"/>') +
       pStyle('ListParagraph', 'List Paragraph', '<w:spacing w:after="60"/><w:ind w:left="720"/><w:contextualSpacing/>') +
@@ -609,7 +611,7 @@ h2.sec .pill { flex: none; }
       return '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-      para(run({ t: (meta.kind || 'Specification') + '  ·  Page ' }) + field('PAGE') + run({ t: ' of ' }) + field('NUMPAGES'), 'Footer') + '</w:ftr>';
+      para(run({ t: (meta.footerText || meta.kind || 'Specification') + '  ·  Page ' }) + field('PAGE') + run({ t: ' of ' }) + field('NUMPAGES'), 'Footer') + '</w:ftr>';
   }
 
   /* opts.images: PNGs of the process flow diagrams in document order (APB.flow.pngs(md)) */
@@ -643,7 +645,7 @@ h2.sec .pill { flex: none; }
         imgs.map(function (im, i) { return '<Relationship Id="rIdFlow' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/flow' + (i + 1) + '.png"/>'; }).join('') +
         '</Relationships>'],
       ['word/document.xml', doc.xml],
-      ['word/styles.xml', stylesXml()],
+      ['word/styles.xml', stylesXml(meta)],
       ['word/numbering.xml', numberingXml(doc.nums)],
       // updateFields: Word refreshes the table of contents (page numbers) when the file is opened
       ['word/settings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' + (meta ? '<w:updateFields w:val="true"/>' : '') + '<w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>']
@@ -806,11 +808,14 @@ function controlTable(md) {
   return {};
 }
 
-function metaFor(c, doc) {
+/* brand (optional): the DEWA edition (reports/brand-dewa.json) – DEWA green table headers with white text, DEWA
+   green headings, the classification in the footer */
+function metaFor(c, doc, brand) {
   const m = c.meta || {}, ct = controlTable(c.ts);
+  const dewa = !!(brand && brand.edition === 'dewa');
   const author = (m.developer || ct.author || '').split('·')[0].trim();
   return {
-    kind: 'Copilot Build Report · ' + DOC_LABEL[doc],
+    kind: doc === 'all' ? 'Copilot Build Report' : 'Copilot Build Report · ' + DOC_LABEL[doc],
     title: c.id + ' – ' + m.title,
     docId: doc === 'ts' && ct.docId ? ct.docId : c.id + (doc === 'all' ? '' : '-' + { dashboard: 'DASH', ts: 'TS', summary: 'SUM' }[doc]),
     version: doc === 'ts' && ct.version ? ct.version : '1.0',
@@ -818,7 +823,11 @@ function metaFor(c, doc) {
     module: m.module || ct.module || '',
     author: author,
     date: m.date || ct.date || '',
-    headFill: '84BD00'
+    headFill: dewa ? '007560' : '84BD00',
+    headColor: dewa ? 'FFFFFF' : undefined,
+    keyFill: dewa ? 'D9EAE7' : undefined,
+    accent: dewa ? '007560' : undefined,
+    footerText: dewa ? (brand.org || 'Dubai Electricity & Water Authority') + '  ·  ' + (brand.classification || 'Internal Use Only') : undefined
   };
 }
 
@@ -845,6 +854,10 @@ return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, m
 (function () {
   'use strict';
   const CASES = window.CBR_CASES || [];
+  /* edition: MORO (default) or DEWA (window.CBR_BRAND from reports/brand-dewa.json, design spec "Skill User Guide") */
+  const BRAND = window.CBR_BRAND || null;
+  const DEWA = !!(BRAND && BRAND.edition === 'dewa');
+  const DLOGO = DEWA && document.querySelector('.dlogo-src') ? document.querySelector('.dlogo-src').getAttribute('src') : '';
   const C = { green: '#007560', amber: '#FFC600', red: '#B00020', grey: '#6F6F6F', lime: '#84BD00', dark: '#121416' };
   const SERIES = ['#007560', '#84BD00', '#FFC600', '#2F7FB6', '#B00020', '#6F6F6F', '#8E5BB5', '#00A3A1', '#D9822B'];
   const $ = (s, r) => (r || document).querySelector(s);
@@ -1194,7 +1207,7 @@ return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, m
     const needCharts = (doc === 'dashboard' || doc === 'all') && list.includes('dashboard');
     const pc = needCharts ? await chartPictures(c) : { pictures: [], charts: [] };
     const md = doc === 'dashboard' ? D.dashboardMd(c, pc.charts) : doc === 'all' ? D.combinedMd(c, pc.charts) : D.wordMd(c[doc]);
-    return window.APB.docx.fromMarkdown(md, D.metaFor(c, doc), { pictures: pc.pictures });
+    return window.APB.docx.fromMarkdown(md, D.metaFor(c, doc, BRAND), { pictures: pc.pictures });
   }
   function printPdf(c, doc) {
     const keep = { cls: document.body.className, html: document.body.innerHTML, title: document.title, y: window.scrollY };
@@ -1225,20 +1238,70 @@ return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, m
     }
   }
 
+  /* ---------------------------------------------------------------- DEWA edition: cover (spec §6.A.2) and sign-off */
+  function monthYear(d) { const x = d ? new Date(d + 'T00:00:00') : null; return x && !isNaN(x) ? x.toLocaleString('en-GB', { month: 'long', year: 'numeric' }) : ''; }
+  function coverDewa(c, docName) {
+    const m = c.meta, b = BRAND || {};
+    const chain = (b.chain || [b.org]).filter(Boolean);
+    const version = docVersion(c);
+    return '<div class="dw-rail"><div class="badge">v' + esc(version) + '</div><div class="vt">DEWA · Copilot Build Reports</div></div>' +
+      '<div class="dw-body">' +
+      '<div class="dw-org">' + (DLOGO ? '<img src="' + esc(DLOGO) + '" alt="DEWA">' : '') + esc(b.org || 'Dubai Electricity & Water Authority') + '</div>' +
+      '<h1>' + esc(docName) + '<span class="em">' + esc(c.id) + ' · ' + esc(m.title) + '</span></h1>' +
+      '<div class="dw-eyebrow"><span class="pip"></span>' + esc(b.eyebrow || 'Agent Development Kit') + '</div>' +
+      '<p class="dw-sub">What the Copilot build of ' + esc(c.id) + ' cost, what was built and what is still open' + (m.model ? ' – built with ' + esc(m.model) : '') + '.</p>' +
+      '<div class="dw-chain">' + chain.map((x, k) => '<span class="' + (k === chain.length - 1 ? 'current' : 'dept') + '">' + esc(x) + '</span>').join('<span class="sep">›</span>') + '</div>' +
+      '<div class="dw-pillars">' +
+        '<div class="dw-pillar"><div class="pi">01</div><h4>Cost</h4><p>Tokens, AIU, model and tool calls of the build, measured from the Copilot session.</p></div>' +
+        '<div class="dw-pillar"><div class="pi">02</div><h4>Build</h4><p>The as-built Technical Specification: what is implemented and active in SAP.</p></div>' +
+        '<div class="dw-pillar"><div class="pi">03</div><h4>Outcome</h4><p>Decisions, checks run and the open points still to close.</p></div>' +
+      '</div>' +
+      '<div class="dw-meta"><div class="stack"><span>Document</span><span class="vbig">Version ' + esc(version) + '</span></div>' +
+        '<div class="stack"><span>Released</span><span class="vbig">' + esc(monthYear(m.date) || m.date || '–') + '</span></div>' +
+        '<div class="stack"><span>Classification</span><span class="vbig">' + esc(b.classification || 'Internal Use Only') + '</span></div></div>' +
+      '</div>';
+  }
+  /* version of the documents: the TS control table ("1.0 (As-Built)" → 1.0), else the brand default */
+  function docVersion(c) {
+    const m = /\|\s*Document ID[^\n]*\n\|[-|: ]+\n\|[^|]*\|\s*([0-9][0-9.]*)/i.exec(c.ts || '');
+    return m ? m[1] : ((BRAND && BRAND.version) || '1.0');
+  }
+  /* sign-off page (spec §9): approvers from the TS approval table, revision history from its "Versions" line */
+  function signOffHtml(c, k) {
+    const m = c.meta, ts = String(c.ts || '');
+    let approvers = [];
+    const tbl = /\|\s*Role\s*\|\s*Name\s*\|[^\n]*\n\|[-|: ]+\n((?:\|[^\n]*\n?)+)/i.exec(ts);
+    if (tbl) approvers = tbl[1].trim().split('\n').map((l) => l.replace(/^\||\|\s*$/g, '').split('|').map((x) => x.trim()));
+    if (!approvers.length) approvers = [['Developer', '—', m.date || '', ''], ['Technical lead', '—', '', ''], ['Functional / BPO', '—', '', '']];
+    const ver = /\*\*Versions:\*\*\s*([^\n]+)/i.exec(ts);
+    let revs = ver ? ver[1].split(/\s+·\s+/).map((x) => { const mm = /^\**\s*([0-9][0-9.]*)\s*(?:\(([^)]*)\))?\s*\**\s*(.*)$/.exec(x.trim()); return mm ? [mm[1], mm[2] || '', mm[3].replace(/\*\*/g, '').replace(/^[–-]\s*/, '').trim()] : null; }).filter(Boolean) : [];
+    if (!revs.length) revs = [[docVersion(c), m.date || '', 'As-built documentation of the Copilot build']];
+    const cell = (x) => inline(String(x || '').replace(/\[\s*\]/g, '—'));
+    return '<section class="pdoc signoff"><header class="pdoc-head"><span class="pill">' + String(k).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>Document Sign-off</h1></div></header>' +
+      '<div class="so-meta"><div><span>Document</span><b>Version ' + esc(docVersion(c)) + '</b></div><div><span>Released</span><b>' + esc(m.date || '–') + '</b></div><div><span>Classification</span><b>' + esc((BRAND && BRAND.classification) || 'Internal Use Only') + '</b></div></div>' +
+      '<h2 class="sec"><span class="pill">A</span><span class="st">Approvers</span></h2>' + table(['Role', 'Name', 'Date', 'Decision'], approvers.map((r) => [cell(r[0]), cell(r[1]), cell(r[2]), cell(r[3])])) +
+      '<h2 class="sec"><span class="pill">R</span><span class="st">Revision History</span></h2>' + table(['Version', 'Date', 'Summary'], revs.map((r) => [esc(r[0]), esc(r[1]), inline(r[2])])) +
+      '</section>';
+  }
+
   /* print layout for the PDF files: manual cover page, then the chosen documents, each from a new page */
   function printDoc(id, docs) {
     const c = CASES.find((x) => x.id === id);
     const m = c.meta;
     const list = docs.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]);
     const name = list.length > 1 ? 'Copilot Build Report' : DOC_LABEL[list[0]];
-    const cover = '<section class="pcover"><div class="pc-in">' +
-      '<div class="cover-top"><div class="brand"><img src="' + esc(document.querySelector('.brand img').getAttribute('src')) + '" alt="MORO"><span>A DIGITAL DEWA COMPANY</span></div><span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span></div>' +
+    let cover = '<section class="pcover"><div class="pc-in">' +
+      '<div class="cover-top"><div class="brand"><img src="' + esc((document.querySelector('.brand img') || { getAttribute: () => '' }).getAttribute('src')) + '" alt="MORO"><span>A DIGITAL DEWA COMPANY</span></div><span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span></div>' +
       '<div class="pc-mid"><p class="eyebrow"><i></i>SAP TECHNICAL SERVICES</p><h1>' + esc(name.split(' ').slice(0, -1).join(' ') || name) + ' <span>' + esc(name.split(' ').length > 1 ? name.split(' ').slice(-1)[0] : '') + '</span></h1>' +
       '<p class="cover-case"><span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title) + '</p>' +
       '<p class="lead">' + (list.length > 1 ? 'Dashboard (tokens and AIU), the as-built Technical Specification and the build summary of an application built with GitHub Copilot and the DEWA agents.' : { dashboard: 'Token and AIU consumption of the Copilot build: phases, token types, context growth, tool calls and insights.', ts: 'The as-built Technical Specification: what is implemented and active in SAP.', summary: 'Decisions, scope, SAP facts, objects, checks and open items of the Copilot build.' }[list[0]]) + '</p>' +
       '<div class="chips">' + (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '') + '</div></div>' +
       '<div class="cover-panel">' + [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('') + '</div>' +
       '<div class="pc-foot"><span>MORO HUB <i></i> Digital DEWA <i></i> SAP Centre of Excellence</span><span>' + esc(m.date || '') + '</span></div></div></section>';
+    if (DEWA) {
+      const dcover = '<section class="pcover dw">' + coverDewa(c, name) + '</section>';
+      cover = dcover;
+    }
     const parts = list.map((d, k) => {
       const head = '<header class="pdoc-head"><span class="pill">' + String(k + 1).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>' + esc(DOC_LABEL[d]) + '</h1></div></header>';
       if (d === 'dashboard') return '<section class="pdoc pdash">' + head + dashboardHtml(c, true) + '</section>';
@@ -1246,11 +1309,25 @@ return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, m
       const toc = r.toc.length > 3 ? '<nav class="ptoc"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li>' + inline(x.text) + '</li>').join('') + '</ol></nav>' : '';
       return '<section class="pdoc">' + head + toc + '<article class="doc">' + r.html + '</article></section>';
     });
-    document.body.className = 'print';
-    document.body.innerHTML = cover + parts.join('');
+    document.body.className = DEWA ? 'print dewa' : 'print';
+    document.body.innerHTML = cover + parts.join('') + (DEWA ? signOffHtml(c, list.length + 1) : '');
     const runHead = c.id + ' · ' + name + ' · ' + m.title;
     const st = document.createElement('style');
     st.setAttribute('data-cbr-print', '');
+    if (DEWA) {
+      // spec §6.A.1: header [brand chip + name | version · month], footer [classification | Page NN / TT]
+      const left = '■  ' + name + ' · ' + c.id, right = 'v' + docVersion(c) + ' · ' + (monthYear(m.date) || m.date || '');
+      const font = 'font-family: -apple-system, \'Helvetica Neue\', system-ui, \'Segoe UI\', \'Noto Sans\', sans-serif;';
+      const box = font + ' font-size: 8pt; border-bottom: 0.5pt solid #EFEFF1;';
+      st.textContent = '@page { size: A4; margin: 20mm 16mm 18mm; ' +
+        '@top-left { content: ' + JSON.stringify(left) + '; ' + box + ' color: #222222; font-weight: 600; vertical-align: bottom; padding-bottom: 2mm; } ' +
+        '@top-right { content: ' + JSON.stringify(right) + '; ' + box + ' color: #6F6F6F; vertical-align: bottom; padding-bottom: 2mm; } ' +
+        '@bottom-left { content: ' + JSON.stringify((BRAND && BRAND.classification) || 'Internal Use Only') + '; ' + font + ' font-size: 8pt; color: #6F6F6F; border-top: 0.5pt solid #EFEFF1; } ' +
+        '@bottom-right { content: "Page " counter(page, decimal-leading-zero) " / " counter(pages, decimal-leading-zero); ' + font + ' font-size: 8pt; color: #007560; font-weight: 700; border-top: 0.5pt solid #EFEFF1; } }' +
+        '@page :first { margin: 0; @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } @bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; } }';
+      document.head.appendChild(st);
+      return { name: name, docs: list };
+    }
     st.textContent = '@page { size: A4; margin: 17mm 15mm 18mm; @top-left { content: ' + JSON.stringify(runHead) + '; font: 8pt var(--font, sans-serif); color: #6F6F6F; } @bottom-left { content: "MORO HUB · Digital DEWA · SAP Centre of Excellence"; font-size: 8pt; color: #8B9298; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #6F6F6F; } }' +
       '@page :first { margin: 0; @top-left { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }';
     document.head.appendChild(st);
@@ -1263,12 +1340,18 @@ return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, m
     if (!c) { $('#main').innerHTML = '<p class="empty">No build reports yet. Add a folder under <code>reports/</code> and run <code>npm run build:reports</code>.</p>'; return; }
     const m = c.meta, tabs = tabsOf(c);
     if (!tabs.some((x) => x[0] === tab)) tab = tabs[0][0];
+    if (DEWA) {
+      $('#dcover').innerHTML = coverDewa(c, 'Copilot Build Report');
+      $('#dfoot-cls').textContent = (BRAND && BRAND.classification) || 'Internal Use Only';
+    } else renderMoroCover(c, m);
+    $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
+    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
+    document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report' + (DEWA ? ' – DEWA' : '');
+  }
+  function renderMoroCover(c, m) {
     $('#cover-case').innerHTML = '<span class="cc-id">' + esc(c.id) + '</span> ' + esc(m.title);
     $('#cover-chips').innerHTML = (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '');
     $('#cover-panel').innerHTML = [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('');
-    $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
-    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
-    document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report';
   }
   function select(id) { cur = CASES.find((x) => x.id === id) || CASES[0] || null; render(); }
 
