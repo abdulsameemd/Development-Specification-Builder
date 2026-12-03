@@ -98,11 +98,14 @@ function controlTable(md) {
   return {};
 }
 
-function metaFor(c, doc) {
+/* brand (optional): the DEWA edition (reports/brand-dewa.json) – DEWA green table headers with white text, DEWA
+   green headings, the classification in the footer */
+function metaFor(c, doc, brand) {
   const m = c.meta || {}, ct = controlTable(c.ts);
+  const dewa = !!(brand && brand.edition === 'dewa');
   const author = (m.developer || ct.author || '').split('·')[0].trim();
   return {
-    kind: 'Copilot Build Report · ' + DOC_LABEL[doc],
+    kind: doc === 'all' ? 'Copilot Build Report' : 'Copilot Build Report · ' + DOC_LABEL[doc],
     title: c.id + ' – ' + m.title,
     docId: doc === 'ts' && ct.docId ? ct.docId : c.id + (doc === 'all' ? '' : '-' + { dashboard: 'DASH', ts: 'TS', summary: 'SUM' }[doc]),
     version: doc === 'ts' && ct.version ? ct.version : '1.0',
@@ -110,7 +113,11 @@ function metaFor(c, doc) {
     module: m.module || ct.module || '',
     author: author,
     date: m.date || ct.date || '',
-    headFill: '84BD00'
+    headFill: dewa ? '007560' : '84BD00',
+    headColor: dewa ? 'FFFFFF' : undefined,
+    keyFill: dewa ? 'D9EAE7' : undefined,
+    accent: dewa ? '007560' : undefined,
+    footerText: dewa ? (brand.org || 'Dubai Electricity & Water Authority') + '  ·  ' + (brand.classification || 'Internal Use Only') : undefined
   };
 }
 

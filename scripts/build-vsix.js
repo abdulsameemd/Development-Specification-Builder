@@ -35,7 +35,9 @@ copy('vscode-extension-addon/agents/dewa-build-report.prompt.md', 'agents/dewa-b
 fs.readdirSync(path.join(root, 'vscode-extension-addon/evals')).filter((f) => f.endsWith('.json')).forEach((f) => copy('vscode-extension-addon/evals/' + f, 'evals/' + f));
 copy('dist/SAP-Development-Specification-Builder.html', 'media/spec-builder.html');
 // Copilot Build Reports page assets for "DEWA: Create build report page"
-['report.html', 'report.css', 'report.js', 'report-docs.js'].forEach((f) => copy('reports/page/' + f, 'media/reports/' + f));
+['report.html', 'report.css', 'report.js', 'report-docs.js', 'report-dewa.html', 'report-dewa.css'].forEach((f) => copy('reports/page/' + f, 'media/reports/' + f));
+copy('assets/dewa-logo.svg', 'media/reports/dewa-logo.svg');
+copy('reports/brand-dewa.json', 'media/reports/brand-dewa.json');
 copy('js/docx.js', 'media/reports/docx.js');
 copy('assets/moro-logo.svg', 'media/reports/moro-logo.svg');
 ['dashboard', 'ts-asbuilt', 'build-summary'].forEach((f) => copy('reports/templates/' + f + '.template.md', 'media/reports/templates/' + f + '.template.md'));

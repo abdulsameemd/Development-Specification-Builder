@@ -3,7 +3,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.40",
+  "version": "1.0.41",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -90,6 +90,16 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Path to DEWA's root CA certificate (PEM) for the SAP host, passed as `NODE_EXTRA_CA_CERTS` – e.g. `C:\\\\certs\\\\dewa-root-ca.pem`. Leave empty if not needed."
+        },
+        "dewaSpecBuilder.buildReportEdition": {
+          "type": "string",
+          "enum": [
+            "both",
+            "dewa",
+            "moro"
+          ],
+          "default": "both",
+          "description": "DEWA: Create build report page – which edition(s) to write: both, DEWA (DEWA design) or MORO. The last choice is offered first."
         }
       }
     },

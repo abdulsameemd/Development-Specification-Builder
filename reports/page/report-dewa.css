@@ -1,0 +1,127 @@
+/* Copilot Build Reports – DEWA edition. Design: "Skill User Guide – Design Specification" (DEWA tokens, white cover
+   with the green rail, DEWA logo, #007560 table headers, Page NN / TT footer). Loaded after report.css; everything is
+   scoped to body.dewa so the MORO edition is unchanged. */
+body.dewa {
+  --primary: #007560; --primary-variant: #004937; --primary-tint: #D9EAE7; --primary-tint-soft: #E5F1EF;
+  --accent-blue: #0B7BC1; --accent-blue-tint: #DAEBF6; --accent-orange: #E26D5A; --accent-bronze: #A2511A;
+  --error: #B00020; --error-tint: #F3D9DE; --warn-bg: #FCF5E7;
+  --grey-100: #EFEFF1; --grey-150: #F2F3F3; --grey-200: #D7D7DF; --grey-300: #BDBDBD; --grey-600: #6F6F6F; --grey-700: #4D4D4D; --grey-900: #222222;
+  /* map the shared variables of report.css onto the DEWA tokens */
+  --lime: #007560; --lime-d: #004937; --lime-t: #E5F1EF; --dark: #222222; --ink: #222222; --muted: #6F6F6F; --line: #EFEFF1; --bg: #E9EAEC;
+  --green: #007560; --grey: #6F6F6F; --blue: #0B7BC1; --blue-t: #DAEBF6;
+  --font: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, "Cascadia Mono", monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- cover (spec §6.A.2) ----------------------------------------------------------------------------------- */
+body.dewa .dcover { position: relative; background: #fff; max-width: 1400px; margin: 24px auto 0; min-height: 520px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 28px rgba(0,0,0,.10); overflow: hidden; }
+.dw-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 68px; background: var(--primary); }
+.dw-rail .badge { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: 42px; height: 42px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; color: var(--primary); font-weight: 800; font-size: 13px; }
+.dw-rail .vt { position: absolute; bottom: 40px; left: 50%; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); color: rgba(255,255,255,.85); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; white-space: nowrap; }
+.dw-body { position: relative; margin-left: 68px; padding: 48px 56px 36px; display: flex; flex-direction: column; min-height: 520px; }
+.dw-org { display: inline-flex; gap: 14px; align-items: center; color: var(--grey-900); font-size: 14px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; }
+.dw-org img { width: 42px; height: 42px; display: block; }
+.dw-body h1 { margin: 30px 0 10px; font-size: 52px; line-height: 1; letter-spacing: -0.02em; color: var(--grey-900); font-weight: 700; }
+.dw-body h1 .em { color: var(--primary); display: block; font-size: .62em; letter-spacing: -0.01em; margin-top: 8px; }
+.dw-eyebrow { display: inline-flex; gap: 10px; align-items: center; color: var(--grey-600); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin-top: 4px; }
+.dw-eyebrow .pip { width: 24px; height: 1.5px; background: var(--primary); display: inline-block; }
+.dw-sub { color: var(--grey-900); font-size: 17px; font-weight: 500; max-width: 760px; margin: 22px 0 0; }
+.dw-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; padding: 12px 16px; border: 1px solid var(--grey-200); border-left: 3px solid var(--primary); background: var(--grey-100); border-radius: 6px; font-size: 13px; color: var(--grey-600); font-weight: 500; align-self: flex-start; }
+.dw-chain .sep { color: var(--grey-300); font-weight: 400; }
+.dw-chain .current { color: var(--primary); font-weight: 700; }
+.dw-pillars { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dw-pillar { border: 1px solid var(--grey-200); border-radius: 10px; padding: 14px 14px 16px; background: #fff; }
+.dw-pillar .pi { width: 30px; height: 30px; border-radius: 8px; background: var(--primary-tint); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-weight: 800; font-family: var(--mono); font-size: 12px; }
+.dw-pillar h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--grey-900); }
+.dw-pillar p { margin: 0; color: var(--grey-600); font-size: 12px; line-height: 1.45; }
+.dw-meta { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--grey-100); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; color: var(--grey-600); font-size: 12px; }
+.dw-meta .stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dw-meta .vbig { color: var(--grey-900); font-weight: 700; font-size: 14px; letter-spacing: .03em; }
+
+/* ---- page chrome --------------------------------------------------------------------------------------------- */
+body.dewa .layout { margin-top: 16px; }
+body.dewa .rail { background: #fff; }
+body.dewa .rail h4, body.dewa .toc h4, body.dewa .dll { color: var(--primary); }
+body.dewa .case.on { border-color: var(--primary); box-shadow: inset 4px 0 0 var(--primary); background: var(--primary-tint-soft); }
+body.dewa .case:hover { border-color: var(--primary); }
+body.dewa .btn { background: var(--primary); border-color: var(--primary-variant); color: #fff; }
+body.dewa .tabs { background: var(--bg); }
+body.dewa .tabs button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+body.dewa .tn { background: var(--primary-tint); color: var(--primary-variant); font-family: var(--mono); }
+body.dewa .tabs button[aria-selected="true"] .tn { background: rgba(255,255,255,.22); color: #fff; }
+body.dewa .dl { border-left-color: var(--primary); }
+body.dewa .dlb.pdf { background: var(--error-tint); color: var(--error); border-color: #E7B4BD; }
+body.dewa .dlb.docx { background: var(--accent-blue-tint); color: #0A4F7A; border-color: #A9CDE6; }
+body.dewa .foot { color: var(--grey-600); }
+
+/* section numbers (spec §6.A.6: 34×34 rounded square in primary, white numeral) and headings */
+body.dewa .pill { background: var(--primary); color: #fff; font-family: var(--mono); border-radius: 6px; }
+body.dewa h2.sec { letter-spacing: -0.005em; border-bottom-color: var(--grey-100); }
+body.dewa h2.sec::after { background: var(--primary); }
+body.dewa .doc h3, body.dewa .ct { color: var(--primary); letter-spacing: .18em; }
+
+/* tables (spec §6.B.1): solid primary header, white uppercase labels, zebra rows */
+body.dewa .tw { border-color: var(--grey-100); }
+body.dewa th { background: var(--primary); color: #fff; font-weight: 600; letter-spacing: .06em; }
+body.dewa tbody tr:nth-child(even) td { background: #FAFAFB; }
+body.dewa td { border-top-color: var(--grey-100); }
+body.dewa td code, body.dewa p code, body.dewa li code { background: var(--grey-150); border-color: var(--grey-200); }
+
+/* callouts (§6.B.2 info), code (§6.B.3 dark), KPIs (§6.B.6, mono numerals) */
+body.dewa .callout { border-left-color: var(--accent-blue); background: var(--accent-blue-tint); color: #0A4F7A; }
+body.dewa pre.code { background: #0F1A18; color: #E8F1EE; border: 1px solid #08332A; }
+body.dewa mark { background: var(--warn-bg); color: #7B5A0F; }
+body.dewa .kpi { border-top-color: var(--primary); }
+body.dewa .kpi.hero { background: var(--primary); border-top-color: var(--primary-variant); }
+body.dewa .kpi.hero .kl, body.dewa .kpi.hero .ks { color: rgba(255,255,255,.8); }
+body.dewa .kv { font-family: var(--mono); color: var(--primary); }
+body.dewa .kpi.hero .kv { color: #fff; }
+body.dewa .kpi.warn { border-top-color: #C28B14; }
+body.dewa .kpi.bad { border-top-color: var(--error); }
+body.dewa .model { background: var(--primary-variant); border-color: var(--primary-variant); }
+body.dewa .model > div { border-left-color: rgba(255,255,255,.14); }
+body.dewa .model .mdl { background: #00392B; border-right-color: #fff; }
+body.dewa .model .kl { color: #B7DDD5; }
+body.dewa .ins { background: var(--primary-tint-soft); border-left-color: var(--primary); }
+body.dewa .in { background: var(--primary); color: #fff; }
+body.dewa .bottom { background: var(--primary-variant); border-color: var(--primary-variant); }
+body.dewa .bottom h4 { color: #B7DDD5; }
+body.dewa .sw.g { background: var(--primary); }
+
+@media screen and (max-width: 980px) {
+  body.dewa .dcover { margin: 0; border-radius: 0; min-height: 0; }
+  .dw-rail { width: 14px; }
+  .dw-rail .badge, .dw-rail .vt { display: none; }
+  .dw-body { margin-left: 14px; padding: 28px 20px 24px; min-height: 0; }
+  .dw-body h1 { font-size: 36px; }
+  .dw-pillars { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===================================================== DEWA print layout (body.print.dewa) – spec §3 / §8 */
+body.print.dewa { background: #fff; }
+body.print.dewa .pcover.dw { height: 297mm; width: 210mm; background: #fff; border-left: 0; page-break-after: always; break-after: page; position: relative; overflow: hidden; }
+body.print.dewa .pcover.dw::before, body.print.dewa .pcover.dw::after { display: none; }
+body.print.dewa .pcover.dw .dw-rail { width: 18mm; }
+body.print.dewa .pcover.dw .dw-rail .badge { top: 18mm; width: 11mm; height: 11mm; font-size: 10pt; }
+body.print.dewa .pcover.dw .dw-rail .vt { bottom: 14mm; font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-body { position: absolute; left: 30mm; right: 18mm; top: 0; bottom: 0; margin: 0; padding: 22mm 0 18mm; min-height: 0; }
+body.print.dewa .pcover.dw .dw-org { font-size: 11pt; }
+body.print.dewa .pcover.dw h1 { font-size: 44pt; margin: 16mm 0 4mm; }
+body.print.dewa .pcover.dw .dw-sub { font-size: 13pt; margin-top: 10mm; }
+body.print.dewa .pcover.dw .dw-chain { margin-top: 10mm; font-size: 10pt; }
+body.print.dewa .pcover.dw .dw-pillars { margin-top: auto; }
+body.print.dewa .pcover.dw .dw-pillar h4 { font-size: 11pt; }
+body.print.dewa .pcover.dw .dw-pillar p { font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-meta { margin-top: 8mm; padding-top: 6mm; font-size: 8.5pt; }
+body.print.dewa .pcover.dw .dw-meta .vbig { font-size: 11pt; }
+body.print.dewa .pdoc-head .pill { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; border-radius: 6px; }
+body.print.dewa .pdoc-head h1 { font-size: 22pt; letter-spacing: -0.01em; }
+body.print.dewa .pdoc-head::after { background: var(--primary); }
+body.print.dewa .ptoc h4 { color: var(--primary); }
+body.print.dewa .signoff h2.sec { margin-top: 0; }
+.signoff .so-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 6mm; }
+.signoff .so-meta div { border: 1px solid var(--grey-200); border-radius: 8px; padding: 8px 12px; }
+.signoff .so-meta span { display: block; font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--grey-600); }
+.signoff .so-meta b { font-size: 11pt; color: var(--grey-900); }
+body.print.dewa * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
