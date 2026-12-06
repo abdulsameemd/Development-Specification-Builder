@@ -19119,7 +19119,7 @@ window.APB_CONFIG = {
     const colW = Math.floor(TEXT_W / n);
     function cell(text, isHead, w) {
       return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="' + (opts.headFill || 'E6F4CF') + '"/>' : '') + '</w:tcPr>' +
-        textPara(text, 'TableText', '', isHead ? '<w:b/>' : '') + '</w:tc>';
+        textPara(text, 'TableText', '', isHead ? '<w:b/>' + (opts.headColor ? '<w:color w:val="' + opts.headColor + '"/>' : '') : '') + '</w:tc>';
     }
     const widths = opts.widths || contentWidths(head, rows) || head.map(function () { return colW; });
     return '<w:tbl><w:tblPr><w:tblStyle w:val="SpecTable"/><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>' +
@@ -19185,7 +19185,7 @@ window.APB_CONFIG = {
           body.push(para('<w:r><w:br w:type="page"/></w:r>'));
           break;
         case 'table':
-          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill } : undefined));
+          body.push(table(b.head, b.rows, meta && meta.headFill ? { headFill: meta.headFill, headColor: meta.headColor } : undefined));
           break;
         case 'list': {
           let numId = 1;
@@ -19216,7 +19216,7 @@ window.APB_CONFIG = {
       textPara(meta.kind || 'Specification', 'Subtitle') +
       textPara(meta.title || 'Specification', 'Title') +
       para('', 'Spacer') +
-      table(['Field', 'Value'], rows, { noHead: true, keyCol: true, widths: [2600, TEXT_W - 2600] }) +
+      table(['Field', 'Value'], rows, { noHead: true, keyCol: true, widths: [2600, TEXT_W - 2600], headFill: meta.keyFill }) +
       para('<w:r><w:br w:type="page"/></w:r>') +
       (tocField ? textPara('Contents', 'TOCHeading') + tocField + para('<w:r><w:br w:type="page"/></w:r>') : '');
   }
@@ -19231,18 +19231,20 @@ window.APB_CONFIG = {
       (meta ? titlePage(meta, r.toc) : '') + r.body + sect + '</w:body></w:document>', nums: r.nums, images: r.images };
   }
 
-  function stylesXml() {
+  /* meta.accent (optional, Copilot Build Reports DEWA edition): colour of subtitles / heading 2 and the heading 1 rule */
+  function stylesXml(meta) {
     function pStyle(id, name, ppr, rpr, extra) {
       return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/>' + (extra || '') + '<w:qFormat/>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + (rpr ? '<w:rPr>' + rpr + '</w:rPr>' : '') + '</w:style>';
     }
-    const green = '3F6A00';
+    const green = (meta && meta.accent) || '3F6A00';
+    const rule = (meta && meta.accent) || '84BD00';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
       '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault>' +
       '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
       pStyle('Title', 'Title', '<w:spacing w:after="240"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="52"/>') +
       pStyle('Subtitle', 'Subtitle', '<w:spacing w:after="120"/>', '<w:caps/><w:color w:val="' + green + '"/><w:spacing w:val="20"/><w:sz w:val="24"/><w:b/>') +
-      pStyle('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="84BD00"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
+      pStyle('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="' + rule + '"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="141A1D"/><w:sz w:val="30"/>') +
       pStyle('Heading2', 'heading 2', '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>', '<w:b/><w:color w:val="' + green + '"/><w:sz w:val="25"/>') +
       pStyle('Heading3', 'heading 3', '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="2"/>', '<w:b/><w:sz w:val="22"/>') +
       pStyle('ListParagraph', 'List Paragraph', '<w:spacing w:after="60"/><w:ind w:left="720"/><w:contextualSpacing/>') +
@@ -19285,7 +19287,7 @@ window.APB_CONFIG = {
       return '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-      para(run({ t: (meta.kind || 'Specification') + '  ·  Page ' }) + field('PAGE') + run({ t: ' of ' }) + field('NUMPAGES'), 'Footer') + '</w:ftr>';
+      para(run({ t: (meta.footerText || meta.kind || 'Specification') + '  ·  Page ' }) + field('PAGE') + run({ t: ' of ' }) + field('NUMPAGES'), 'Footer') + '</w:ftr>';
   }
 
   /* opts.images: PNGs of the process flow diagrams in document order (APB.flow.pngs(md)) */
@@ -19319,7 +19321,7 @@ window.APB_CONFIG = {
         imgs.map(function (im, i) { return '<Relationship Id="rIdFlow' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/flow' + (i + 1) + '.png"/>'; }).join('') +
         '</Relationships>'],
       ['word/document.xml', doc.xml],
-      ['word/styles.xml', stylesXml()],
+      ['word/styles.xml', stylesXml(meta)],
       ['word/numbering.xml', numberingXml(doc.nums)],
       // updateFields: Word refreshes the table of contents (page numbers) when the file is opened
       ['word/settings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' + (meta ? '<w:updateFields w:val="true"/>' : '') + '<w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>']

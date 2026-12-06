@@ -17,7 +17,9 @@ function extDir() {
   const ext = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-ext-'));
   const m = path.join(ext, 'media', 'reports');
   fs.mkdirSync(path.join(m, 'templates'), { recursive: true });
-  ['report.html', 'report.css', 'report.js', 'report-docs.js'].forEach((f) => fs.copyFileSync(path.join(ROOT, 'reports/page', f), path.join(m, f)));
+  ['report.html', 'report.css', 'report.js', 'report-docs.js', 'report-dewa.html', 'report-dewa.css'].forEach((f) => fs.copyFileSync(path.join(ROOT, 'reports/page', f), path.join(m, f)));
+  fs.copyFileSync(path.join(ROOT, 'assets/dewa-logo.svg'), path.join(m, 'dewa-logo.svg'));
+  fs.copyFileSync(path.join(ROOT, 'reports/brand-dewa.json'), path.join(m, 'brand-dewa.json'));
   fs.copyFileSync(path.join(ROOT, 'js/docx.js'), path.join(m, 'docx.js'));
   fs.copyFileSync(path.join(ROOT, 'assets/moro-logo.svg'), path.join(m, 'moro-logo.svg'));
   fs.readdirSync(path.join(ROOT, 'reports/templates')).forEach((f) => fs.copyFileSync(path.join(ROOT, 'reports/templates', f), path.join(m, 'templates', f)));
@@ -36,7 +38,7 @@ function fakeVscode(answers) {
     workspace: { workspaceFolders: answers.ws ? [{ uri: { scheme: answers.ws.scheme || 'file', fsPath: answers.ws.path } }] : undefined },
     window: {
       showInputBox: async (o) => { seen.input.push(o); return answers.id === undefined ? o.value : answers.id; },
-      showQuickPick: async (items, o) => { seen.pick.push(o.title); return answers.pick ? items.find((i) => i.kind === answers.pick) : items[0]; },
+      showQuickPick: async (items, o) => { seen.pick.push(o.title); return (answers.pick && items.find((i) => i.kind === answers.pick || i.key === answers.pick)) || (answers.edition && items.find((i) => i.key === answers.edition)) || items[0]; },
       showErrorMessage: (m) => { seen.error = m; }, showInformationMessage: async () => undefined, showWarningMessage: async () => 'Replace'
     } } };
 }
@@ -58,10 +60,18 @@ test('one click: the 3 files → library <ID>/ + one HTML page with the case; ID
   const r = await cmd.command(f.vscode, { extensionPath: extDir() }, { files: copilotFiles() });
   assert.strictEqual(f.seen.input[0].value, 'AIFC26-17', 'ID guessed from the file names');
   const lib = path.join(ws, '.dewa', 'build-reports');
-  assert.strictEqual(r.page, path.join(lib, 'Copilot-Build-Reports.html'));
+  assert.match(f.seen.pick.join('|'), /MORO, DEWA or both/, 'edition asked');
+  assert.strictEqual(r.edition, 'both');
+  assert.strictEqual(r.page, path.join(lib, 'Copilot-Build-Reports-DEWA.html'));
+  assert.ok(fs.existsSync(path.join(lib, 'Copilot-Build-Reports.html')), 'MORO page too');
+  const dewa = fs.readFileSync(r.page, 'utf8');
+  assert.match(dewa, /<body class="dewa">/);
+  assert.match(dewa, /window\.CBR_BRAND = \{"edition":"dewa"/);
+  assert.match(dewa, /data:image\/svg\+xml;base64,/, 'DEWA logo inlined');
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'reports/page/report-dewa.html'), 'utf8') + fs.readFileSync(path.join(ROOT, 'reports/brand-dewa.json'), 'utf8'), /Technical Services/, 'the DEWA design does not name a department');
   assert.deepStrictEqual(fs.readdirSync(path.join(lib, 'AIFC26-17')).sort(), ['build-summary.md', 'dashboard.md', 'ts-asbuilt.md']);
   assert.deepStrictEqual(r.warnings, [], 'AIFC26-17 follows the default format');
-  const html = fs.readFileSync(r.page, 'utf8');
+  const html = fs.readFileSync(r.pages.moro, 'utf8');
   assert.match(html, /window\.CBR_CASES = \[\{"id":"AIFC26-17"/);
   assert.match(html, /APB\.docx = \{/, 'the Word writer is in the page');
   assert.match(html, /root\.CBRDocs = factory\(\)/, 'the Word content builder is in the page');
@@ -72,10 +82,11 @@ test('one click: the 3 files → library <ID>/ + one HTML page with the case; ID
   // a second application (TS only, unknown file name → asked), the page shows both
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-in2-'));
   fs.writeFileSync(path.join(d, 'spec.md'), '# Leave app\n\n## 1. Requirement\n\nA leave request app.\n');
-  const g = fakeVscode({ ws: { path: ws }, id: 'HR-42', pick: 'ts' });
+  const g = fakeVscode({ ws: { path: ws }, id: 'HR-42', pick: 'ts', edition: 'dewa' });
   const r2 = await cmd.command(g.vscode, { extensionPath: extDir() }, { files: [path.join(d, 'spec.md')] });
   assert.match(g.seen.pick[0], /Which document is spec\.md\?/);
   assert.deepStrictEqual(r2.cases.sort(), ['AIFC26-17', 'HR-42']);
+  assert.deepStrictEqual(Object.keys(r2.pages), ['dewa'], 'only the DEWA page this time');
   assert.ok(r2.warnings.length > 5 && r2.warnings.every((w) => /^HR-42\/ts-asbuilt\.md: missing/.test(w)), 'format warnings for the new case only');
   assert.match(r2.message, /without Dashboard .*Build summary/);
 });

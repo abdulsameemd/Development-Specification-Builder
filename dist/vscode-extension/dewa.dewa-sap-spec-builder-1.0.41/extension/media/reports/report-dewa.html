@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copilot Build Report – DEWA</title>
+<link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="report-dewa.css">
+</head>
+<body class="dewa">
+  <!-- DEWA edition (design spec: Skill User Guide – Design Specification). The cover is filled by report.js. -->
+  <header class="dcover" id="dcover"><img class="dlogo-src" src="../../assets/dewa-logo.svg" alt="" hidden></header>
+  <div class="layout">
+    <aside class="rail">
+      <h4>Applications</h4>
+      <div id="case-list" class="case-list"></div>
+      <div class="rail-foot">
+        <button type="button" class="btn" data-action="print">Print</button>
+        <p>Add an application: run <code>/dewa-build-report</code> in Copilot, then <b>DEWA: Create build report page</b> in VS Code.</p>
+      </div>
+    </aside>
+    <div class="content">
+      <nav id="tabs" class="tabs" role="tablist" aria-label="Report"></nav>
+      <main id="main"></main>
+      <footer class="foot dfoot"><span id="dfoot-cls"></span><span>Copilot Build Reports · DEWA</span></footer>
+    </div>
+  </div>
+  <!-- CASES -->
+  <script src="report.js"></script>
+</body>
+</html>

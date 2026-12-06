@@ -44,6 +44,8 @@ function assets(root) {
   const page = (f) => fs.readFileSync(path.join(root, 'reports', 'page', f), 'utf8');
   return { html: page('report.html'), css: page('report.css'), js: page('report.js'), docsJs: page('report-docs.js'),
     docxJs: fs.readFileSync(path.join(root, 'js', 'docx.js'), 'utf8'),
+    htmlDewa: page('report-dewa.html'), cssDewa: page('report-dewa.css'),
+    dewaLogo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'assets', 'dewa-logo.svg')).toString('base64'),
     logo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'assets', 'moro-logo.svg')).toString('base64') }; // vector MORO logo (sharp at any size)
 }
 function templates(root) {
@@ -53,12 +55,17 @@ function templates(root) {
 }
 function formatCheck(root, cases) { return core.formatCheck(cases, templates(root)); }
 
+function brandDewa(root) { return JSON.parse(fs.readFileSync(path.join(root, 'reports', 'brand-dewa.json'), 'utf8')); }
+
+/* the MORO page (outFile) and, next to it, the DEWA edition (Copilot-Build-Reports-DEWA.html) */
 function build(root, outFile) {
-  const cases = loadAll(root);
-  const html = core.render(cases, assets(root));
+  const cases = loadAll(root), a = assets(root);
+  const html = core.render(cases, a);
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, html);
-  return { file: outFile, cases: cases.map((c) => c.id), kb: Math.round(html.length / 1024) };
+  const dewaFile = path.join(path.dirname(outFile), path.basename(outFile, '.html') + '-DEWA.html');
+  fs.writeFileSync(dewaFile, core.render(cases, a, brandDewa(root)));
+  return { file: outFile, dewaFile: dewaFile, cases: cases.map((c) => c.id), kb: Math.round(html.length / 1024) };
 }
 
 /* js/docx.js (the builder's DEWA Word writer) in a sandbox → APB.docx */
@@ -201,10 +208,10 @@ if (require.main === module) {
     process.exit(0);
   }
   buildAll(root, path.join(root, 'dist', 'Copilot-Build-Reports.html'), { files: process.argv.includes('--files'), strict: process.argv.includes('--strict'), log: (m) => console.log(m) })
-    .then((r) => console.log('wrote ' + path.relative(root, r.file) + ' (' + r.kb + ' KB) – ' + r.cases.length + ' application(s): ' + r.cases.join(', ') +
+    .then((r) => console.log('wrote ' + path.relative(root, r.file) + ' + ' + path.basename(r.dewaFile) + ' (' + r.kb + ' KB) – ' + r.cases.length + ' application(s): ' + r.cases.join(', ') +
       (r.files ? ' – ' + r.files.length + ' PDF / Word files in dist/reports/' : ' – PDF / Word are made in the page on download')))
     .catch((e) => { console.error('build-reports: ' + e.message); process.exit(1); });
 }
 
 module.exports = { formatCheck: formatCheck, headingKey: headingKey, promptFile: promptFile, PROMPT_FILE: PROMPT_FILE, build: build, buildAll: buildAll, makeFiles: makeFiles,
-  loadAll: loadAll, loadCase: loadCase, dashboardData: dashboardData, wordWriter: wordWriter, assets: assets, templates: templates };
+  loadAll: loadAll, loadCase: loadCase, brandDewa: brandDewa, dashboardData: dashboardData, wordWriter: wordWriter, assets: assets, templates: templates };

@@ -26,8 +26,11 @@ function assets(extensionPath) {
   Object.keys(core.TEMPLATES).forEach((d) => { tpl[d] = r(path.join('templates', core.TEMPLATES[d])); });
   return {
     page: { html: r('report.html'), css: r('report.css'), js: r('report.js'), docsJs: r('report-docs.js'), docxJs: r('docx.js'),
-      logo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'moro-logo.svg')).toString('base64') },
-    templates: tpl
+      logo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'moro-logo.svg')).toString('base64'),
+      htmlDewa: r('report-dewa.html'), cssDewa: r('report-dewa.css'),
+      dewaLogo: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'dewa-logo.svg')).toString('base64') },
+    templates: tpl,
+    brandDewa: JSON.parse(r('brand-dewa.json'))
   };
 }
 
@@ -63,7 +66,23 @@ async function sortFiles(vscode, files) {
   return out;
 }
 
-/* deps (tests): { files, id, libraryDir, extensionPath } */
+const EDITION_ITEMS = {
+  both: { label: 'Both – MORO and DEWA', description: 'Copilot-Build-Reports.html + Copilot-Build-Reports-DEWA.html' },
+  dewa: { label: 'DEWA', description: 'DEWA design (white cover, green rail, DEWA logo) – Copilot-Build-Reports-DEWA.html' },
+  moro: { label: 'MORO', description: 'MORO design (dark cover) – Copilot-Build-Reports.html' }
+};
+/* which edition(s) to write; the last choice is offered first and remembered (setting dewaSpecBuilder.buildReportEdition) */
+async function pickEdition(vscode) {
+  const cfg = vscode.workspace.getConfiguration ? vscode.workspace.getConfiguration('dewaSpecBuilder') : null;
+  const last = (cfg && cfg.get('buildReportEdition', 'both')) || 'both';
+  const keys = [last].concat(['both', 'dewa', 'moro'].filter((k) => k !== last)).filter((k) => EDITION_ITEMS[k]);
+  const pick = await vscode.window.showQuickPick(keys.map((k) => Object.assign({ key: k }, EDITION_ITEMS[k])), { title: 'Which build report page – MORO, DEWA or both?' });
+  if (!pick) return null;
+  if (cfg && cfg.update && pick.key !== last) { try { await cfg.update('buildReportEdition', pick.key, true); } catch (e) { /* not saved – asked again next time */ } }
+  return pick.key;
+}
+
+/* deps (tests): { files, id, edition ('moro' | 'dewa' | 'both'), libraryDir, extensionPath } */
 async function command(vscode, context, deps) {
   deps = deps || {};
   let files = deps.files;
@@ -105,23 +124,29 @@ async function command(vscode, context, deps) {
   const a = assets(deps.extensionPath || context.extensionPath);
   const libState = loadLibrary(lib);
   const warnings = core.formatCheck(libState.cases.filter((c) => c.id === id), a.templates, '');
-  const html = core.render(libState.cases, a.page);
-  const out = path.join(lib, PAGE);
-  fs.writeFileSync(out, html);
+  const edition = deps.edition || await pickEdition(vscode);
+  if (!edition) return null;
+  const pages = {};
+  (edition === 'both' ? ['dewa', 'moro'] : [edition]).forEach((e) => {
+    pages[e] = path.join(lib, core.EDITIONS[e]);
+    fs.writeFileSync(pages[e], core.render(libState.cases, a.page, e === 'dewa' ? a.brandDewa : null));
+  });
+  const out = pages.dewa || pages.moro;
 
   const missing = Object.keys(KIND_LABEL).filter((k) => !texts[k]).map((k) => KIND_LABEL[k]);
   const msg = 'Build report page: ' + libState.cases.length + ' application(s), ' + id + ' added' + (missing.length ? ' (without ' + missing.join(', ') + ')' : '') +
     (warnings.length ? ' – ' + warnings.length + ' format warning(s)' : '') + '. PDF and Word are made in the page when you click Download.';
-  const buttons = ['Open in browser', 'Show folder'].concat(warnings.length || libState.broken.length ? ['Show warnings'] : []);
+  const buttons = (pages.dewa && pages.moro ? ['Open DEWA page', 'Open MORO page'] : ['Open in browser']).concat(['Show folder']).concat(warnings.length || libState.broken.length ? ['Show warnings'] : []);
   const pick = deps.files ? null : await vscode.window.showInformationMessage(msg, ...buttons);
-  if (pick === 'Open in browser') await vscode.env.openExternal(vscode.Uri.file(out));
+  if (pick === 'Open in browser' || pick === 'Open DEWA page') await vscode.env.openExternal(vscode.Uri.file(out));
+  if (pick === 'Open MORO page') await vscode.env.openExternal(vscode.Uri.file(pages.moro));
   if (pick === 'Show folder') await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(out));
   if (pick === 'Show warnings') {
     const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content: '# Build report – format warnings\n\nTemplates: the default format of `/dewa-build-report`.\n\n' +
       warnings.concat(libState.broken.map((b) => 'not shown – ' + b)).map((w) => '- ' + w).join('\n') + '\n' });
     await vscode.window.showTextDocument(doc, { preview: true });
   }
-  return { page: out, id: id, cases: libState.cases.map((c) => c.id), warnings: warnings, broken: libState.broken, message: msg };
+  return { page: out, pages: pages, edition: edition, id: id, cases: libState.cases.map((c) => c.id), warnings: warnings, broken: libState.broken, message: msg };
 }
 
 module.exports = { command: command, libraryDir: libraryDir, loadLibrary: loadLibrary, assets: assets, PAGE: PAGE };
