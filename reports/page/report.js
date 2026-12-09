@@ -196,17 +196,23 @@
       kpi('Input tokens', short(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : '') +
       kpi('Output tokens', short(t.output_tokens), t.reasoning_tokens != null ? num(t.reasoning_tokens) + ' reasoning' : '') +
       kpi('Cache hit ratio', pct(t.cache_hit_ratio), 'cache read ÷ input', t.cache_hit_ratio >= 0.8 ? 'ok' : 'warn') +
-      kpi('Peak context', short(t.peak_context), 'tokens in one call') +
-      kpi('Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', 'wall clock ' + hours) +
-      kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '') + (d.human_checkpoints != null ? '<br>' + num(d.human_checkpoints) + ' questions to the developer' : ''), t.tool_calls_failed ? 'warn' : '') +
-      (t.sap_objects != null ? kpi('SAP objects', num(t.sap_objects), 'created') : '') +
+      (t.peak_context != null ? kpi('Peak context', short(t.peak_context), 'tokens in one call') : '') +
+      (t.model_seconds != null ? kpi('Model time', (t.model_seconds / 60).toFixed(1) + ' min', 'wall clock ' + hours) : '') +
+      (t.tool_calls_started == null ? '' : kpi('Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed · ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '') + (d.human_checkpoints != null ? '<br>' + num(d.human_checkpoints) + ' questions to the developer' : ''), t.tool_calls_failed ? 'warn' : '')) +
+      (t.sap_objects != null ? kpi('SAP objects', num(t.sap_objects), 'created / changed') : '') +
       (d.efficiency && d.efficiency.aiu_per_sap_object != null ? kpi('Efficiency', num(d.efficiency.aiu_per_sap_object) + ' AIU', 'per SAP object' + (d.efficiency.aiu_per_abap_line != null ? ' · ' + num(d.efficiency.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (d.efficiency.abap_lines ? ' (' + num(d.efficiency.abap_lines) + ' lines)' : '') : '')) : '') +
       (t.unit_tests_total != null ? kpi('ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed', t.unit_tests_passed === t.unit_tests_total ? 'ok' : 'bad') : '') +
       '</div>');
+    // optional per-day split (a build over several working days)
+    if ((d.days || []).length) {
+      out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'],
+        d.days.map((x) => [esc(x.label || x.date), num(x.calls), short(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])
+          .concat([['<b>Total</b>', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>']]), [0, 1, 1, 1, 1, 1]));
+    }
 
     const row = [];
     if ((d.phases || []).length) {
-      row.push(card('AIU by phase', bars(d.phases.map((p, k) => ({ label: p.id, sub: p.calls + ' calls', title: p.id + ' ' + p.name, value: p.aiu, color: (d.build_only && d.build_only.phases && phaseIn(p.id, d.build_only.phases)) ? C.green : C.grey })), 'AIU by phase', 'AIU') +
+      row.push(card('AIU by phase', bars(d.phases.map((p, k) => ({ label: p.id, sub: p.calls + ' calls', title: p.id + ' ' + p.name, value: p.aiu, color: (!d.build_only || !d.build_only.phases || phaseIn(p.id, d.build_only.phases)) ? C.green : C.grey })), 'AIU by phase', 'AIU') +
         '<p class="note">' + d.phases.map((p) => '<b>' + esc(p.id) + '</b> ' + esc(p.name)).join(' · ') + (d.build_only && d.build_only.phases ? ' — <span class="sw g"></span>build <span class="sw n"></span>other' : '') + '</p>', 'wide'));
     }
     if (d.aiu_by_token_type) {
@@ -258,6 +264,8 @@
     const time = (s) => String(s || '').replace(/^\d{4}-\d{2}-\d{2}T/, '').slice(0, 5);
     const items = [['Reasoning effort', mi.reasoning_effort], ['Assistant', mi.assistant], ['Request multiplier', mi.request_multiplier != null ? '× ' + mi.request_multiplier : ''],
       ['Session', w.start ? String(w.start).slice(0, 10) + ' · ' + time(w.start) + '–' + time(w.end) + (d.timezone ? ' ' + String(d.timezone).replace(/\s*\(.*\)/, '') : '') : ''],
+      ['Days', !w.start && (d.days || []).length ? d.days.map((x) => x.label || x.date).join(' · ') : ''],
+      ['Scope', d.scope || ''],
       ['Avg. time to first token', t.avg_ttft_ms != null ? (t.avg_ttft_ms / 1000).toFixed(2) + ' s' : '']].filter((x) => x[1]);
     return '<div class="model"><div class="mdl"><span class="kl">Model</span><span class="mname">' + esc(model) + '</span></div>' +
       items.map((x) => '<div class="mi"><span class="kl">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>').join('') + '</div>';

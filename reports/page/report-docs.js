@@ -44,6 +44,9 @@ function dashboardMd(c, charts) {
     .concat(t.unit_tests_total != null ? [['ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed']] : [])
     .concat(eff.aiu_per_sap_object != null ? [['Efficiency', num(eff.aiu_per_sap_object) + ' AIU per SAP object', eff.aiu_per_abap_line != null ? num(eff.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (eff.abap_lines ? ' (' + num(eff.abap_lines) + ' lines)' : '') : '']] : [])
     .concat(d.human_checkpoints != null ? [['Questions to the developer', num(d.human_checkpoints), 'human-in-the-loop checkpoints']] : []))), '');
+  if ((d.days || []).length) {
+    out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'], d.days.map((x) => [x.label || x.date, num(x.calls), num(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])), '');
+  }
   if (d.phases || d.aiu_by_token_type) {
     out.push('## 2. Where the AIU went', '', pic('AIU by phase'), '');
     if (d.aiu_by_token_type) {

@@ -20,7 +20,7 @@ in the one file. You can e-mail it, put it on a share, or print it to PDF (*Prin
 | Edition | File | Design |
 |---|---|---|
 | MORO | `Copilot-Build-Reports.html` | Dark MORO cover, lime accents, as in the DEWA ABAP Agent User Manual |
-| DEWA | `Copilot-Build-Reports-DEWA.html` | DEWA design spec (*Skill User Guide – Design Specification*), see below |
+| DEWA | `Copilot-Build-Reports-DEWA.html` | DEWA design spec ([*Skill User Guide – Design Specification*](../docs/design/User_Guide_Design_Spec-DX.md)), see below |
 
 The DEWA edition:
 - **Cover:** white cover with the DEWA-green rail (version badge, vertical caption), the DEWA logo and "Dubai Electricity & Water Authority", three pillars, and Document / Released / Classification.

@@ -162,6 +162,7 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
   "context_growth": [ [1, 0] ],
   "tool_groups": { "sap_read": 0, "sap_write": 0, "sap_quality": 0, "sap_transport": 0, "local": 0, "human_in_loop": 0, "telemetry_orchestration": 0 },
   "tools": { "<tool name>": 0 },
+  "days": [ { "date": "YYYY-MM-DD", "label": "<day – what was done>", "calls": 0, "input": 0, "cache_read": 0, "cache_write": 0, "fresh_input": 0, "output": 0, "aiu": 0 } ],
   "insights": [ "<one measured finding per line, 4 to 6 lines>" ]
 }
 ```

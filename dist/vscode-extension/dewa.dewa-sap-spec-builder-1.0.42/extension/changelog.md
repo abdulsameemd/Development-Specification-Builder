@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.42
+
+- **/dewa-build-report – updates after change requests:**
+  - when the report files already exist, Copilot rewrites them completely in the template format (TS 13 sections, never the source code; summary 7 sections with change requests as 1.1 and the code review as 6.1);
+  - the dashboard always has its JSON block, with a per-day split (`days`) and the development steps as phases;
+  - anything not measured is left out, never estimated.
+- **Build report page:** KPI cards without data are hidden (no "–" cards); a per-day table and "Days" in the model strip when the data has `days`.
+- AIFC26-17 updated to TS v1.7 (change requests CR-1 – CR-13, code review, 8,720 AIU over two days).
+
 ## 1.0.41
 
 - **DEWA edition of the Copilot Build Reports**, a separate page `Copilot-Build-Reports-DEWA.html` in the DEWA design (*Skill User Guide – Design Specification*):

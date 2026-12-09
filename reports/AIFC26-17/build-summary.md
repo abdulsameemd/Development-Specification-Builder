@@ -2,16 +2,35 @@
 
 | Item | Value |
 |---|---|
-| Date | 30-Nov-2026 |
+| Dates | 30-Nov-2026 (first build) · 08-Dec-2026 (change requests, code review, fixes) |
 | System | SBE |
 | Package | ZHCM |
 | Transport | **SBEK9C1B2S**: "HR: AIFC26-17 Bonus AI validation report + proxy payload" (not released) |
-| Source spec | `TS_AIFC26-17_V0.2 (1).md` (TS-HR-AIFC26-17) |
-| Build rules | `dewa-abap.agent.md` (DEWA ABAP agent) |
+| Source spec | `TS_AIFC26-17_V0.2 (1).md` (TS-HR-AIFC26-17) → as-built `TS_AIFC26-17_V1.0_AsBuilt.md` **v1.7** |
+| Build rules | `dewa-abap.agent.md` (DEWA ABAP agent), `dewa-codereview.agent.md` (code review) |
+| Status | Active in SBE · ABAP Unit **19/19** · ATC 0 errors / 0 prio 1 · code review **approved (CONFIRM REVIEW)** · functional test pending |
 
 ## 1. Requirement (as given in chat)
 
 > Generate the ALV report based only on the existing FM `ZHR_BONUS_DATA`, and build the payload required for the proxy. This logic runs only when "Push data to AI through proxy" is selected. Do not include the bonus logic meant for the AI. No bonus calculation.
+
+### 1.1 Change requests (08-Dec-2026)
+
+| # | Request (as given in chat) |
+|---|---|
+| CR-1 | Use subtype 4029 to read IT0267 for the payload |
+| CR-2 | Create an authorization object for the report |
+| CR-3 | Single / multi-row selection in the ALV |
+| CR-4 | Push the selected records' FINAL_AMT (ZHR_S_BONUS_INFO) to IT0015 / IT0267 from the output |
+| CR-5 | Foreground / background option; posting section enabled only for background; background runs with Push to AI ticked by default (confirmed later: posting block enabled in **both** modes, D-14) |
+| CR-6 | Background result stored in ZHR_BONUS_DATA with change log |
+| CR-7 | AI response captured in ZHR_BONUS_LOG (success and error records only) |
+| CR-8 | Only error records e-mailed to the verifier of the logged-on user; e-mail kept in a separate agent table |
+| CR-9 | Foreground: Post Bonus only available when Push to AI is ticked |
+| CR-10 | Post only if the AI recommendation is APPROVED |
+| CR-11 | After a successful posting, update the status in ZHR_BONUS_DATA |
+| CR-12 | No spool for the background job (data goes to tables) |
+| CR-13 | Code review with the code review agent; findings as Word / PDF; fix them |
 
 ## 2. Decisions you confirmed in chat
 
@@ -29,23 +48,36 @@
 | 10 | Transport | **Create a new request**, description "HR: AIFC26-17 Bonus AI validation report + proxy payload" → `SBEK9C1B2S` |
 | 11 | Artefact gate after the message class | `CONFIRM ARTEFACT` |
 | 12 | Artefact gate after the class | `CONFIRM ARTEFACT` |
+| 13 | Program header (DEWA template) | Added; Functional Analyst still blank |
+| 14 | ATC priority 1 / 2 | Request exemptions (30-Nov: 9 × FPOS, approver E0099009076 – Narayan Das) |
+| 15 | IT0267 subtype | 4029 |
+| 16 | Authorization object name | `ZHR_BONAI` (ACTVT 03 display / 16 push / 10 post + PERSA) |
+| 17 | Posting logic | Same as `ZHR_BONUS_UPDATE`: subtype 4029, ZUORD = bonus year, PAYTY A, status update in ZHR_BONUS_DATA |
+| 18 | Run mode (posting block enabled in both modes, D-14) | Foreground (ALV, post) / background (self-scheduled job `ZHR_BONUS_AI_<year>`, P_AI forced, never posts) |
+| 19 | Store and change log | Append `ZAHR_BONUS_DATA_AI` (ZZAI_*) on ZHR_BONUS_DATA + change document object `ZHR_BONUS_DATA` |
+| 20 | AI log | ZHR_BONUS_LOG with new status values AI_S / AI_E |
+| 21 | Verifier e-mail | New table `ZHR_BONUS_AGENT` (UNAME → verifier e-mail, active flag) |
+| 22 | Posting gate | AI overall recommendation = APPROVED (message 017) |
+| 23 | Background output | No ALV / spool in the job |
+| 24 | Code review fixes | `CONFIRM FIX` for all; SEC-01 = minimize (PERNR + error only); STY-02 deferred |
+| 25 | Clean ATC prio 2 after the fixes | Request exemptions (35 × OTHR, 08-Dec) |
+| 26 | Review gate | `CONFIRM REVIEW` (08-Dec) |
 
 ## 3. Scope
 
 **In scope (built)**
 
-- ALV of the `ZHR_BONUS_DATA` output for the bonus year and the PNP-selected (authorized) employees.
-- When **Push to AI** (`P_AI`) is ticked:
-  - build one payload per employee (header + 12 tables, TS §7 step 6);
-  - call proxy `ZCO_SI_O_N8N_AI_AGENT_OB->BONUS_AUTOMATION`;
-  - show the push status and the AI response fields as returned.
+- ALV of the `ZHR_BONUS_DATA` output for the bonus year and the PNP-selected (authorized) employees, with multi-row selection.
+- **Push to AI** (`P_AI`): one payload per employee (header + 12 tables; IT0267 subtype 4029 only) → proxy `ZCO_SI_O_N8N_AI_AGENT_OB->BONUS_AUTOMATION`; push status and AI response shown.
+- **Post Bonus** (foreground, only with `P_AI`): selected rows with AI recommendation APPROVED, not yet uploaded → FINAL_AMT to IT0267 or IT0015; ZHR_BONUS_DATA status updated with change document.
+- **Background job**: self-scheduled; saves FM output + AI result to ZHR_BONUS_DATA (change documents), writes ZHR_BONUS_LOG (AI_S / AI_E), commits per 100 employees, e-mails only the error records to the verifier; no spool.
+- Authorization object `ZHR_BONAI` checks (03 run, 16 push, 10 post, per personnel area).
 
-**Out of scope (left out on your instruction: no bonus calculation or validation logic)**
+**Out of scope (no bonus calculation or validation logic in SAP)**
 
 - `COMPARE_CLASSIFY`: no comparison of SAP and AI values, no tolerance or confidence threshold.
-- Confirmation / Exception / All list choices (`R_ALL`, `R_CONF`, `R_EXCP`) and error 006.
-- Audit table `ZHR_BONUS_AI_LOG` and method `WRITE_LOG`.
-- Domain / data element `ZHR_BONUS_AI_RESULT` (C / E / N).
+- Confirmation / Exception / All list choices (`R_ALL`, `R_CONF`, `R_EXCP`).
+- Audit table `ZHR_BONUS_AI_LOG` (ZHR_BONUS_LOG is used instead), domain `ZHR_BONUS_AI_RESULT`.
 - Validation history display (P-01).
 
 ## 4. Facts checked in SBE (these replace the TS's `[TO BE CONFIRMED]` items)
@@ -100,85 +132,92 @@ METHODS bonus_automation
 
 **Response `ZDTO_BONUS_AUTOMATION_RESP-CODE_BONUS`:** the same fields as CODE_BONUS, plus `EXECUTED_TIME_STAMP`, `AI_RECOMENDATIONS`, `AI_CONFIDENCE_SCORE` and `AI_OVERAL_RECOMENDATIONS`.
 
-## 5. Objects created
+## 5. Objects created / changed
 
 | # | Object | Type | Status |
 |---|---|---|---|
-| 1 | `ZHR_BONUS_AI` | Message class | Saved on SBEK9C1B2S |
-| 2 | `ZCL_HR_BONUS_AI_VALIDATE` | Global class + ABAP Unit test include | Active; unit tests 6/6 passed |
-| 3 | `ZHR_BONUS_AI_VALIDATE` | Executable program, LDB **PNP**, application P | Active; text symbols active |
+| 1 | `ZHR_BONUS_AI` | Message class (001–019) | Saved |
+| 2 | `ZCL_HR_BONUS_AI_VALIDATE` | Global class (977 lines) + test include (369 lines, 19 tests) + text symbols M01–M06 | Active; ABAP Unit 19/19 |
+| 3 | `ZHR_BONUS_AI_VALIDATE` | Executable program, LDB PNP (614 lines) + text pool | Active |
+| 4 | `ZHR_BONUS_AI_STAT/TS/RECO/OVRL/CONF/MSG` | Data elements (change-document flag) | Active |
+| 5 | `ZAHR_BONUS_DATA_AI` | Append on ZHR_BONUS_DATA (ZZAI_STATUS, ZZAI_EXEC_TS, ZZAI_RECO, ZZAI_OVERALL, ZZAI_CONF, ZZAI_MSG) | Active |
+| 6 | `ZHR_BONUS_DATA` | Change document object → class `ZCL_ZHR_BONUS_DATA_CHDO` | Active |
+| 7 | `ZHR_BONUS_AGENT` | Table: UNAME, VERIFIER_EMAIL, VERIFIER_NAME, ACTIVE | Active (SM30 view open) |
+| 8 | `ZHR_BSTAT` | Domain: new values AI_S / AI_E | Active |
+| 9 | `ZHR_BSTAT`, `ZHR_BENTLMNT`, `ZHR_BONUS_ELIG`, `ZHR_PROB_STAT`, `ZHR_BAPRLVL` | Data elements: change-document flag set | Active |
+| 10 | `ZHR_BONAI` | Authorization object | **Open** – SU21 (ADT cannot create it) |
+| 11 | `ZHR_BONUS_AIVAL` | Transaction | **Open** – SE93 |
 
 ### 5.1 Message class `ZHR_BONUS_AI`
 
-| No. | Text | Used in |
-|---|---|---|
-| 001 | Enter the bonus year | Selection screen |
-| 002 | No bonus data found for the selection | After the FM call (shown with error styling, no push) |
-| 003 | AI push failed for &1: &2 | Per employee, shown in the ALV column "AI Push Message" |
-| 004 | &1 employee(s) sent to AI, &2 failed | Summary after the push |
-| 005 | Proxy could not be created: &1 | Reserved |
+| No. | Text (short) | No. | Text (short) |
+|---|---|---|---|
+| 001 | Enter the bonus year | 011 | Background job &1 (&2) scheduled |
+| 002 | No bonus data found | 012 | Job could not be scheduled: &1 (return code &2) |
+| 003 | AI push failed for &1: &2 | 013 | &1 records saved, &2 AI log entries |
+| 004 | &1 sent to AI, &2 failed | 014 | No active verifier for user &1 |
+| 005 | Proxy could not be created | 015 | Error e-mail sent to &1 |
+| 006 | No authorization (ZHR_BONAI) | 016 | Error e-mail could not be sent |
+| 007 | No authorization for &1 in area &2 | 017 | Not posted: AI recommendation not APPROVED |
+| 008 | Select rows and enter payment date | 018 | Not posted: already uploaded by another run |
+| 009 | Not posted: status / uploaded / amount | 019 | &1 change documents not written |
+| 010 | &1 posted to infotype &2, &3 failed | | |
 
 ### 5.2 Class `ZCL_HR_BONUS_AI_VALIDATE`
 
-| Method | Purpose |
+| Area | Methods |
 |---|---|
-| `CONSTRUCTOR( iv_gjahr, iv_logical_port, io_proxy )` | Bonus year, optional logical port, optional proxy instance (for tests) |
-| `READ_BONUS_DATA( it_pernr, it_entitlement ) → tt_bonus` | Calls `ZHR_BONUS_DATA` in packages of 1,000 PERNRs |
-| `READ_RULE_TABLES( it_pernr )` | Reads CRVAL (active, valid on 31 Dec), EXP and LOG (bonus year) **once per run** with FOR ALL ENTRIES (checks the PERNR list isn't empty first) |
-| `GET_EMPLOYEE_RULES( iv_pernr ) → ty_rules` | Returns the buffered rule rows for one employee |
-| `BUILD_PAYLOAD( iv_pernr, is_bonus, is_infotypes, is_rules ) → ZMTO_BONUS_AUTOMATION_REQ` | Builds the header and the 12 tables; empty tables stay empty |
-| `PUSH( is_request ) → ty_push_result` | Calls `BONUS_AUTOMATION` and catches `CX_AI_SYSTEM_FAULT`; returns `ok`, `message` and the response row. The run never stops on a proxy error. |
+| Payload and push | `READ_BONUS_DATA`, `READ_RULE_TABLES`, `GET_EMPLOYEE_RULES`, `BUILD_PAYLOAD`, `PUSH` |
+| Authorization and posting | `CHECK_AUTHORITY`, `READ_UPLOAD_FLAGS`, `GET_UPLOAD_FLAG`, `IS_AI_APPROVED`, `CHECK_POSTABLE`, `POST_BONUS` (lock, re-check UPLD, HR_INFOTYPE_OPERATION), `APPLY_POST_STATUS`, `UPDATE_POST_STATUS` |
+| Background store, log, mail | `MERGE_BONUS_ROW`, `SAVE_BONUS_DATA`, `IS_ROW_CHANGED`, `WRITE_CHANGE_DOC`, `GET_CD_ERROR_COUNT`, `BUILD_LOG_ENTRY`, `WRITE_AI_LOG`, `GET_VERIFIER`, `GET_ERROR_ROWS`, `SEND_ERROR_MAIL` |
 
-**Payload filters (TS §7 step 6)**
-
-| Table | Rule |
-|---|---|
-| PA0000 | Records from the hiring date (first STAT2 = 3 record) onwards (TS open question 6: "only from hiring") |
-| PA0001, PA0002, PA0034, PA0267, PA2001, PA2002 | Records overlapping the bonus year |
-| PA0008 | Record valid on 31 Dec of the bonus year |
-| ZHR_BONUS_CRVAL | ACTIVE = X, PERSG = employee group, PERSK_L ≤ PERSK ≤ PERSK_H, valid on 31 Dec |
-| ZHR_BONUS_DATA | The FM row for the employee |
-| ZHR_BONUS_EXP, ZHR_BONUS_LOG | Employee and bonus year |
-
-**ABAP Unit tests (`ltc_build_payload`): all passed**
-
-1. `header_and_empty_tables`: header constants, 8-digit employee ID, empty tables, FM values passed through.
-2. `year_overlap_filter`: IT0001 / IT2001 records outside the year are excluded.
-3. `it0008_valid_on_31_dec`: only the IT0008 record valid on 31 Dec is sent.
-4. `it0000_from_hiring`: IT0000 history before hiring is excluded; the EOS action after hiring is included.
-5. `criteria_by_grade_band`: the CRVAL filter by group, grade band and validity.
-6. `log_for_year_only`: the bonus log is filtered to the bonus year.
+ABAP Unit: `LTC_BUILD_PAYLOAD` (17 tests: payload filters, IT0267 subtype 4029, authorization, approval, postable, merge, log entry, status, row change) and `LTC_DB` (2 tests with SQL test double: verifier, upload flags). **19/19 passed.**
 
 ### 5.3 Report `ZHR_BONUS_AI_VALIDATE`
 
-- **Selection screen:** PNP standard (PERNR, employment status, employee group/subgroup, …) + `P_GJAHR` (bonus year, error 001 if blank) + `S_ENTIT` (entitlement) + `P_AI` (Push to AI, unticked by default).
-- **START-OF-SELECTION:** the PNP period is set to 01.01.–31.12. of `P_GJAHR`.
-- **GET PERNR:** collects the PERNRs that pass the P_ORGIN check. When `P_AI` is ticked, it also buffers IT0000/0001/0002/0008/0034/0267/2001/2002.
-- **END-OF-SELECTION:**
-  1. FM `ZHR_BONUS_DATA` (via the class). If it returns nothing, message 002 and stop: no push.
-  2. If `P_AI` is ticked: build the payload and push per employee, then show message 004.
-  3. ALV with `CL_SALV_TABLE`: all standard functions (sort, filter, Excel export), optimized column widths, totals on FULL_AMT, AMT1, ABS_DED and FINAL_AMT.
-- **Extra ALV columns** (hidden when `P_AI` is not ticked): AI Push Status (green/red icon), AI Push Message, AI Executed On, AI Recommendations, AI Confidence Score, AI Overall Recommendation.
-- **Design:** thin report with a local class `lcl_report` (no FORM/PERFORM); all logic is in `ZCL_HR_BONUS_AI_VALIDATE`.
-- **No writes** to ZHR_BONUS_DATA, infotypes, the workflow or IT0267.
+- **Selection screen:** run mode block B00 (foreground / background), block B01 (`P_GJAHR`, `S_ENTIT`, `P_AI`), posting block B02 (`R_P0267` / `R_P0015`, `P_PAYDT`; enabled in both modes, used only by the foreground Post Bonus) + PNP standard.
+- **Foreground:** FM → optional push → ALV (list container, multi-row selection, "Post Bonus" button only with `P_AI`).
+- **Background:** `SCHEDULE_JOB` submits itself as job `ZHR_BONUS_AI_<year>` (P_AI forced); in the job `PUSH_TO_AI` → `FLUSH_PACKAGE` every 100 employees → `PROCESS_BACKGROUND` (totals, error e-mail). No ALV, no spool.
+- **Design:** local class `LCL_REPORT`; no FORM/PERFORM; DEWA program header with change history.
 
 ## 6. Checks run
 
-| Check | Result |
-|---|---|
-| Syntax check: class and report | OK |
-| Activation: class, report, text pool | OK |
-| ABAP Unit: `ZCL_HR_BONUS_AI_VALIDATE` | **PASSED** (6/6) |
-| ATC: class | 0 findings (after adding `##NO_TEXT` to the technical payload constants) |
-| ATC: report | **9 × priority 2 "Usage of internal API"** (CL_SALV_TABLE, CL_SALV_COLUMNS_TABLE, IF_SALV_C_AGGREGATION, CX_SALV_*) |
+| Check | 30-Nov | 08-Dec (final) |
+|---|---|---|
+| Syntax check / activation | OK | OK (all objects) |
+| ABAP Unit | 6/6 | **19/19** |
+| ATC | 0 errors, 9 × prio 2 | 0 errors, 0 prio 1, **39 × prio 2** (37 internal API, 2 "ZHR_BONAI not in TOBJ") |
+| ATC exemptions | 9 × FPOS requested | + 35 × OTHR requested (approver E0099009076) |
+| Code review (dewa-codereview) | – | 1 High, 5 Medium, 5 Low → 9 fixed, STY-02 deferred, TEST-01 partly open; **CONFIRM REVIEW** |
+| Functional / integration test | – | Not run (T-01 – T-28 open) |
+
+### 6.1 Code review result (dewa-codereview, 08-Dec-2026)
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| ROB-01 | High | Double posting race (UPLD not re-checked under lock) | Fixed (msg 018) |
+| ROB-02 | Medium | Change log for admin-only changes | Fixed (`IS_ROW_CHANGED`) |
+| ROB-03 | Medium | Change-document errors swallowed | Fixed (msg 019) |
+| PERF-01 | Medium | Whole population buffered, one commit | Fixed (commit per 100) |
+| SEC-01 | Medium | Name and amount in error e-mail | Fixed (PERNR + error only) |
+| SEC-02 | Medium | DUMMY PERSA for push / post | Fixed (refused without area) |
+| ROB-04 | Low | BCS send = false not reported | Fixed (M06) |
+| STY-01 | Low | Failing job step not shown | Fixed (msg 012) |
+| STY-02 | Low | No interface / injection | Deferred |
+| TEST-01 | Low | Missing tests | Partly fixed (U-16 – U-19) |
+| CLEAN-01 | Low | ATC prio 2 | Exemptions requested |
+
+Reports: `AIFC26-17_Code_Review_Report.docx/.pdf` (findings) and `AIFC26-17_Code_Review_Report_PostFix.docx/.pdf` (resolution).
 
 ## 7. Open items (for you)
 
-1. **ATC exemption:** the 9 priority-2 findings come from `CL_SALV_TABLE`, which the TS and DEWA rules require for classic on-premise reports. Request an exemption or accept them.
-2. **Transaction `ZHR_BONUS_AIVAL`:** create it in SE93 (report transaction for `ZHR_BONUS_AI_VALIDATE`). ADT can't create transactions.
-3. **Selection texts:** maintain them in SE38 → Goto → Text elements for `P_GJAHR`, `S_ENTIT` and `P_AI`.
-4. **Arabic texts:** translate message class `ZHR_BONUS_AI` and the report text symbols in SE63.
-5. **SOAMANAGER:** check the default logical port for `ZCO_SI_O_N8N_AI_AGENT_OB`.
-6. **First test run:** confirm that employees who left during the bonus year are still selected (PNP period = bonus year).
-7. **TS approval:** TS v0.2 is still "not approved". Update the TS to match the real FM and proxy signatures (§4) and the reduced scope (§3).
-8. **Transport `SBEK9C1B2S`:** not released. Releasing it is your step.
+1. **SU21:** create `ZHR_BONAI` (class HR; ACTVT 03/10/16, PERSA) on SBEK9C1B2S; build roles; re-run ATC.
+2. **SE93:** transaction `ZHR_BONUS_AIVAL`.
+3. **SE54:** maintenance view for `ZHR_BONUS_AGENT`; maintain verifier entries.
+4. **Selection texts** (B00/B01/B02 parameters) and **Arabic translations** (SE63).
+5. **SOAMANAGER** default logical port; **SCOT** SMTP node for the error e-mail.
+6. **ATC exemptions:** approval of 9 FPOS + 35 OTHR requests.
+7. **Functional tests T-01 – T-28**, including a parallel posting test (ROB-01).
+8. **Security sign-off** on the error e-mail content.
+9. **Decisions pending:** Functional Analyst name in the header; new ZHR_BONUS_DATA rows from the job; whether `ZHR_BONUS_UPDATE` stays in use; batch authorization for the job user.
+10. **Transport `SBEK9C1B2S`:** release after test sign-off (your step).
