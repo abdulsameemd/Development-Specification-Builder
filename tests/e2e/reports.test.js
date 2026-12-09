@@ -33,23 +33,25 @@ test('AIFC26-17: cover, KPIs from the JSON, charts, the as-built TS and the buil
     assert.match(await p.locator('.case.on').innerText(), /AIFC26-17[\s\S]*Bonus Automation/);
     assert.match(await p.locator('#cover-case').innerText(), /AIFC26-17/);
     const kpis = await p.locator('.kpis').innerText();
-    assert.match(kpis, /1,049\.09/);
+    // AIFC26-17 v1.7 data pack: SAP development over two days (30-Nov + 08-Dec), measured numbers only
+    assert.match(kpis, /8,720\.49/);
     assert.match(kpis, new RegExp(String(DATA.totals.calls)));
-    assert.match(kpis, /91\.7 %/);
-    assert.match(kpis, /6 \/ 6/);
+    assert.match(kpis, /93\.2 %/);
+    assert.match(kpis, /19 \/ 19/);
+    assert.match(kpis, /484 AIU[\s\S]*4\.45 AIU per ABAP line/);
+    assert.doesNotMatch(kpis, /PEAK CONTEXT|MODEL TIME|TOOL CALLS/i, 'KPIs without data are hidden, not shown as –');
     const model = await p.locator('.model').innerText();
     assert.match(model, /claude-opus-5\.5/);
     assert.match(model, /REASONING EFFORT[\s\S]*medium/i);
-    assert.match(model, /× 15/);
-    assert.match(kpis, /275 AIU[\s\S]*1\.16 AIU per ABAP line/);
-    assert.match(kpis, /5 questions to the developer/);
+    assert.match(model, /DAYS[\s\S]*30-Nov[\s\S]*08-Dec/i);
+    const days = await p.locator('.panel .tw').first().innerText();
+    assert.match(days, /30-Nov \(first build\)[\s\S]*1,167\.32[\s\S]*08-Dec[\s\S]*7,553\.17[\s\S]*86\.6 %/, 'per-day table');
     assert.strictEqual(await p.locator('svg[aria-label="AIU by phase"] rect.bar').count(), DATA.phases.length);
+    assert.strictEqual(DATA.phases.length, 12);
     assert.strictEqual(await p.locator('svg[aria-label="AIU by token type"] path.slice').count(), 4);
-    assert.strictEqual(await p.locator('svg[aria-label="Context growth"] circle.pt').count(), DATA.context_growth.length);
-    assert.strictEqual(await p.locator('svg[aria-label="Context growth"] line.mark').count(), DATA.cache_rewrites_after_idle.length);
-    assert.strictEqual(await p.locator('svg[aria-label="Tool calls by tool"] rect.hbar').count(), Object.keys(DATA.tools).length);
+    for (const missing of ['Context growth', 'Tool calls by group', 'Tool calls by tool']) assert.strictEqual(await p.locator('svg[aria-label="' + missing + '"]').count(), 0, missing + ': not measured → no chart');
     assert.strictEqual(await p.locator('.ins').count(), DATA.insights.length);
-    assert.match(await p.locator('.bottom').innerText(), /1,049 AIU for 3 SAP objects/);
+    assert.match(await p.locator('.bottom').innerText(), /8,720 AIU for 18 SAP objects, ABAP Unit 19\/19/);
 
     await p.click('[data-tab="ts"]');
     const ts = await p.locator('.doc').innerText();
@@ -131,7 +133,7 @@ test('downloads are made in the page on click: Word (DEWA format, chart pictures
     const wd = await word('dashboard');
     assert.strictEqual(wd.name, 'AIFC26-17_Dashboard.docx');
     const media = Object.keys(wd.parts).filter((k) => /^word\/media\/.*\.png$/.test(k));
-    assert.strictEqual(media.length, docx.CHARTS.length, 'all 5 charts as pictures');
+    assert.strictEqual(media.length, 2, 'the charts the data pack has (AIU by phase, AIU by token type) as pictures');
     media.forEach((k) => assert.strictEqual(wd.parts[k].slice(1, 4).toString(), 'PNG'));
     const dd = wd.parts['word/document.xml'].toString();
     assert.match(dd, /Copilot Build Report · Dashboard/);
@@ -290,7 +292,7 @@ test('DEWA edition: separate page with the DEWA design – cover (logo, chain, c
       const pg = txt.split('\f');
       assert.doesNotMatch(pg[0], /Page 01/, 'no footer on the cover');
       assert.match(pg[1], /Copilot Build Report · AIFC26-17/, 'header: brand chip + name');
-      assert.match(pg[1], /v1\.0 · November 2026/, 'header: version · month');
+      assert.match(pg[1], /v1\.7 · December 2026/, 'header: version (from the TS) · month');
       assert.match(pg[1], /Internal Use Only/, 'footer: classification');
       assert.match(pg[1], /Page 02 \/ \d\d/, 'footer: Page NN / TT');
       assert.match(pg[pg.length - 2] || pg[pg.length - 1], /Document Sign-off/, 'sign-off last');

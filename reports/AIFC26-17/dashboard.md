@@ -1,318 +1,157 @@
 # AIFC26-17 Bonus AI: token consumption dashboard (data pack)
 
-> **Prompt for Claude:** Build a one-page interactive dashboard (HTML + Chart.js, or React + Recharts) from the data below. Suggested layout: KPI cards (row 1), AIU by phase as a bar chart plus a token-type donut (row 2), a context-growth line chart with idle-gap markers (row 3), a tool-call breakdown as a horizontal bar chart (row 4), and an insights panel (row 5). Use the DEWA colours: primary `#007560`, warning `#FFC600`, error `#B00020`, neutral `#6F6F6F`. The JSON block in §9 holds every number in machine-readable form.
+<!-- DEWA Copilot Build Report – dashboard template v1. Scope of this pack: SAP development only (30-Nov + 08-Dec-2026).
+     Numbers are measured from the Copilot session store; values not measured in this pack are left out, never estimated. -->
 
 | Item | Value |
 |---|---|
-| Deliverable | ALV report `ZHR_BONUS_AI_VALIDATE` + class `ZCL_HR_BONUS_AI_VALIDATE` + message class `ZHR_BONUS_AI` + proxy payload, transport `SBEK9C1B2S` |
-| Session | `0929b329-3657-49fe-a888-0f1ac1c637cd` |
+| Deliverable | Report `ZHR_BONUS_AI_VALIDATE`, class `ZCL_HR_BONUS_AI_VALIDATE`, message class `ZHR_BONUS_AI`, DDIC / change document / agent table, posting, background job, code review fixes; transport `SBEK9C1B2S` |
+| Session | Two working days: 30-Nov-2026 (first build) and 08-Dec-2026 (change requests CR-1 – CR-12, code review fixes) |
 | Assistant | AI assistant using Copilot SDK in VS Code |
-| Model | `claude-opus-5.5` (reasoning effort: medium) for every call |
-| Data source | Local Copilot session store (`assistant_usage_events`, one row per model call) and the session event log (`events.jsonl`, tool calls). Figures are measured, not estimated. |
-| Window | 30-Nov-2026, 13:32:56 → 15:17:51 Gulf Standard Time (09:32:56 → 11:17:51 UTC) |
+| Model | `claude-opus-5.5` (reasoning effort: medium) |
+| Data source | Local Copilot session store (`assistant_usage_events`, one row per model call); measured, not estimated |
+| Excluded | Documentation (build summary, dashboard, as-built TS, review Word / PDF), code review analysis, Q&A |
+| Window | 30-Nov-2026 and 08-Dec-2026 (SAP development work only) |
 
-**What "AIU" is:** the session store records each call's cost as `total_nano_aiu`; this file divides it by 10⁹ to give AIU. Each call's own price breakdown uses these rates per 1 million tokens:
-
-| Token type | AIU per 1M tokens |
-|---|---|
-| Fresh (uncached) input | 400 |
-| Cache read | 20 |
-| Cache write | 500 |
-| Output | 2,000 |
-
-The rates reproduce the session total exactly (§3).
+**AIU** = `total_nano_aiu` ÷ 10⁹. Rates per 1 million tokens: fresh input 400, cache read 20, cache write 500, output 2,000.
 
 ---
 
 ## 1. Headline KPIs
 
-| KPI | Whole session | Build only (phases 01–07) |
-|---|---:|---:|
-| Model | **claude-opus-5.5** (reasoning effort: medium) | same |
-| Model calls | **90** | 81 |
-| User-initiated requests | **4** | 2 |
-| Agent-initiated calls (tool-loop steps) | 86 | 79 |
-| Input tokens processed (all, incl. cached) | **14,559,707** | 12,889,731 |
-| ‣ cache read | 13,348,257 | — |
-| ‣ cache write | 1,211,262 | — |
-| ‣ fresh, uncached input | 188 | — |
-| Output tokens | **88,207** | 76,658 |
-| Reasoning tokens (reported separately) | 21,159 | 19,105 |
-| Total AIU | **1,049.09** | **826.16** |
-| Cache hit ratio (cache read ÷ input) | **91.7 %** | — |
-| Peak context size (one call) | **226,800 tokens** | 226,800 |
-| Model time (sum of call durations) | **910 s (15.2 min)** | 790.7 s |
-| Wall-clock time | 1 h 44 m 55 s | 1 h 32 m 04 s |
-| Average time to first token | 3.72 s | — |
-| Request multiplier | 15 | 15 |
-| Tool calls started / completed / failed | **131 / 129 / 4** | — |
-| SAP objects created | 3 (+1 transport) | 3 (+1 transport) |
-| ABAP Unit tests | 6 / 6 passed | 6 / 6 passed |
+| KPI | Total | 30-Nov | 08-Dec |
+|---|---:|---:|---:|
+| Model | **claude-opus-5.5** (reasoning effort: medium) | same | same |
+| Model calls | **392** | 97 | 295 |
+| Input tokens processed (all, incl. cached) | **152,632,880** | 16,998,708 | 135,634,172 |
+| ‣ cache read | 142,232,515 | 15,645,527 | 126,586,988 |
+| ‣ cache write | 10,399,547 | 1,352,979 | 9,046,568 |
+| ‣ fresh, uncached input | 818 | 202 | 616 |
+| Output tokens | **337,874** | 88,922 | 248,952 |
+| Total AIU | **8,720.49** | **1,167.32** | **7,553.17** |
+| Cache hit ratio (cache read ÷ input) | **93.2 %** | 92.0 % | 93.3 % |
+| SAP objects created / changed | 18 | | |
+| ABAP Unit tests | 19 / 19 passed | 6 / 6 | 19 / 19 |
 
-"Build only" means phases 01–07 in §2: everything up to and including the report activation and ATC fixes. It excludes the summary file and this dashboard.
-
----
+Not measured in this pack: reasoning tokens, peak context, model time, wall-clock time, time to first token, tool calls.
 
 ## 2. Consumption by phase
 
-| # | Phase | Start (GST) | End (GST) | Calls | Input tokens | Output tokens | Cache read | Cache write | Reasoning | AIU | % of AIU | Model sec |
+The development steps of both days, in order.
+
+| # | Phase | Start | End | Calls | Input tokens | Output tokens | Cache read | Cache write | Reasoning | AIU | % of AIU | Model sec |
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 01 | Initial request (search interrupted by user) | 13:32:56 | 13:32:56 | 1 | 32,377 | 324 | 0 | 32,373 | 90 | 16.84 | 1.6 % | 4.2 |
-| 02 | Locate attachments, confirm files, read TS + DEWA agent | 13:34:34 | 13:36:35 | 9 | 529,699 | 2,883 | 443,602 | 86,077 | 587 | 57.68 | 5.5 % | 47.1 |
-| 03 | SAP discovery (FM, proxy, DDIC, rule tables) + scope confirmation | 13:40:08 | 13:54:23 | 22 | 2,681,451 | 10,620 | 2,532,629 | 148,778 | 1,401 | 146.30 | 13.9 % | 136.9 |
-| 04 | Transport request + message class `ZHR_BONUS_AI` | 14:03:55 | 14:10:57 | 7 | 1,083,677 | 11,864 | 924,010 | 159,653 | 10,581 | 122.04 | 11.6 % | 127.6 |
-| 05 | Class + report coding (local drafts, refactor from FORMs to classes, during the SAP connection outage) | 14:11:50 | 14:24:00 | 11 | 1,978,050 | 34,718 | 1,767,146 | 210,882 | 5,100 | 210.23 | 20.0 % | 271.0 |
-| 06 | Class create, upload, syntax check, activate, ABAP Unit | 14:54:02 | 15:02:03 | 20 | 4,136,223 | 12,575 | 3,919,299 | 216,884 | 637 | 211.99 | 20.2 % | 141.5 |
-| 07 | Report create, LDB PNP, text pool, activate, ATC + fixes | 15:02:55 | 15:05:00 | 11 | 2,448,254 | 3,674 | 2,438,318 | 9,914 | 423 | 61.08 | 5.8 % | 62.4 |
-| 08 | Build summary markdown | 15:12:42 | 15:14:04 | 4 | 726,886 | 7,134 | 541,698 | 185,178 | 207 | 117.69 | 11.2 % | 65.2 |
-| 09 | This dashboard file (captured up to the data query) | 15:16:59 | 15:17:51 | 5 | 943,090 | 4,415 | 781,555 | 161,523 | 2,133 | 105.23 | 10.0 % | 54.0 |
-| | **Total** | | | **90** | **14,559,707** | **88,207** | **13,348,257** | **1,211,262** | **21,159** | **1,049.09** | **100 %** | **910.0** |
+| 01 | Initial build (TS + DEWA rules, SAP discovery, message class, class, report, ABAP Unit, ATC) | 30-Nov | 30-Nov | 81 | 12,889,731 | 76,658 | | | | 826.16 | 9.5 % | |
+| 02 | DEWA program header | 30-Nov | 30-Nov | 7 | 1,757,356 | 5,932 | | | | 168.75 | 1.9 % | |
+| 03 | ATC exemption requests (9, reason FPOS) | 30-Nov | 30-Nov | 9 | 2,351,621 | 6,332 | | | | 172.41 | 2.0 % | |
+| 04 | CR-1: IT0267 subtype 4029 | 08-Dec | 08-Dec | 23 | 6,535,985 | 13,550 | | | | 432.53 | 5.0 % | |
+| 05 | CR-2/3/4: authorization object, multi-select, Post Bonus | 08-Dec | 08-Dec | 49 | 15,994,702 | 60,517 | | | | 954.84 | 10.9 % | |
+| 06 | CR-5–9: run mode analysis and design | 08-Dec | 08-Dec | 7 | 2,678,409 | 9,362 | | | | 441.49 | 5.1 % | |
+| 07 | CR-5–9: build (background job, append, change documents, agent table, log, e-mail) | 08-Dec | 08-Dec | 87 | 39,549,515 | 60,629 | | | | 1,160.15 | 13.3 % | |
+| 08 | CR-10: post only if APPROVED | 08-Dec | 08-Dec | 15 | 7,478,623 | 8,219 | | | | 649.13 | 7.4 % | |
+| 09 | CR-11: posting status in ZHR_BONUS_DATA | 08-Dec | 08-Dec | 13 | 6,562,022 | 9,095 | | | | 618.97 | 7.1 % | |
+| 10 | CR-12: no spool for the background job | 08-Dec | 08-Dec | 27 | 14,204,509 | 13,254 | | | | 817.16 | 9.4 % | |
+| 11 | Review fixes prepared while SAP was logged off | 08-Dec | 08-Dec | 14 | 8,227,525 | 22,558 | | | | 1,057.68 | 12.1 % | |
+| 12 | Review fixes in SAP (activation, unit tests, ATC, 35 exemptions) | 08-Dec | 08-Dec | 60 | 34,402,882 | 51,768 | | | | 1,421.22 | 16.3 % | |
+| | **Total** | | | **392** | **152,632,880** | **337,874** | **142,232,515** | **10,399,547** | | **8,720.49** | **100 %** | |
 
-Phase boundaries are set from call timestamps matched to the chat steps. Phase 09 excludes the few calls made after the data query, such as writing this file.
-
-### Grouped view (for a stacked or donut chart)
-
-| Work type | Phases | AIU | % |
-|---|---|---:|---:|
-| Understanding (spec + agent rules + SAP discovery) | 01–03 | 220.82 | 21.0 % |
-| Building in SAP (create, code, activate, test, ATC) | 04–07 | 605.34 | 57.7 % |
-| Documentation (summary + dashboard) | 08–09 | 222.92 | 21.2 % |
-
----
+Usage is recorded per chat request, so phase 12 also contains a small share of documentation work done in the same request; the SAP figure is slightly overstated. Per-phase cache read / write and model time were not measured.
 
 ## 3. AIU by token type
 
 | Token type | Tokens | Rate (AIU / 1M) | AIU | % of AIU |
 |---|---:|---:|---:|---:|
-| Cache read | 13,348,257 | 20 | 266.97 | 25.4 % |
-| Cache write | 1,211,262 | 500 | 605.63 | 57.7 % |
-| Output | 88,207 | 2,000 | 176.41 | 16.8 % |
-| Fresh input | 188 | 400 | 0.08 | 0.0 % |
-| **Total** | | | **1,049.09** | **100 %** |
-
-**Takeaway:** cache writes are 8 % of the tokens but 58 % of the AIU.
-
----
+| Cache read | 142,232,515 | 20 | 2,844.65 | 32.6 % |
+| Cache write | 10,399,547 | 500 | 5,199.77 | 59.6 % |
+| Output | 337,874 | 2,000 | 675.75 | 7.7 % |
+| Fresh input | 818 | 400 | 0.33 | 0.0 % |
+| **Total** | | | **8,720.49** | **100 %** |
 
 ## 4. Cache re-writes after idle gaps
 
-When a step paused for more than about 5 minutes (waiting for your answer, `CONFIRM ARTEFACT`, or the SAP connection), the prompt cache expired. The next call then rewrote the whole context into the cache.
+Not measured in this data pack.
 
-| Call id | Time (GST) | Reason for the gap | Context rewritten (tokens) | AIU of that single call |
-|---:|---|---|---:|---:|
-| 189 | 13:48:28 | Waiting for your choice of TS and agent file | 102,998 | 52 |
-| 208 | 14:03:55 | Waiting for the scope, package and names answers | 146,096 | 75 |
-| 220 | 14:22:28 | SAP host unreachable (DNS lookup failure, then SSL handshake errors) | 182,317 | 98 |
-| 226 | 14:54:02 | Waiting for the SAP connection to come back | 196,762 | 98 |
-| 1st call of phase 08 | 15:12:42 | New chat message (summary request) | 177,845 | 90 |
-| 1st call of phase 09 | 15:16:59 | New chat message (dashboard request) | 154,255 | 78 |
-| | | **Total** | **960,273** | **≈ 491 (≈ 47 % of session AIU)** |
+## 5. Context growth
 
-**Takeaway:** about half of the AIU came from the cache refilling after pauses, not from the work itself.
-
----
-
-## 5. Context growth (line chart: x = call sequence, y = input tokens)
-
-Sample points, every few calls, plus the peaks:
-
-| Call # (seq) | Time (GST) | Context (input tokens) | Phase |
-|---:|---|---:|---|
-| 1 | 13:32:56 | 32,377 | 01 |
-| 2 | 13:34:34 | 35,378 | 02 |
-| 7 | 13:36:09 | 75,258 | 02 (TS + agent loaded) |
-| 10 | 13:36:35 | 86,079 | 02 |
-| 14 | 13:48:28 | 103,000 | 03 (FM source loaded) |
-| 18 | 13:48:52 | 117,117 | 03 |
-| 25 | 13:52:36 | 135,388 | 03 |
-| 30 | 13:53:59 | 144,230 | 03 |
-| 33 | 14:03:55 | 146,098 | 04 |
-| 36 | 14:06:17 | 158,883 | 04 |
-| 41 | 14:12:20 | 167,206 | 05 |
-| 43 | 14:13:50 | 179,412 | 05 |
-| 45 | 14:22:28 | 182,319 | 05 |
-| 50 | 14:24:00 | 188,416 | 05 |
-| 51 | 14:54:02 | 196,764 | 06 |
-| 60 | 15:01:07 | 207,156 | 06 |
-| 70 | 15:02:03 | 216,886 | 06 |
-| 76 | 15:03:32 | 222,033 | 07 |
-| 81 | 15:05:00 | 226,800 | 07 (peak) |
-| 82 | 15:12:42 | 177,849 | 08 (context compacted) |
-| 86 | 15:14:04 | 185,180 | 08 |
-| 87 | 15:16:59 | 185,630 | 09 |
-| 90 | 15:17:51 | ~190,000 | 09 |
-
----
+Not measured in this data pack.
 
 ## 6. Tool calls
 
-### 6.1 By tool (131 started, 129 completed, 4 failed)
-
-| Tool | Calls | Group |
-|---|---:|---|
-| ADT `abap_object_read_file` | 41 | SAP read |
-| `powershell` | 8 | Local |
-| `view` | 7 | Local |
-| ADT `abap_repository_search_object` | 7 | SAP read |
-| ADT `abap_object_edit_file` | 7 | SAP write |
-| `session_store_sql` | 6 | Telemetry |
-| `tool_search_tool` | 6 | Orchestration |
-| `create` (local file) | 5 | Local |
-| `ask_user` | 5 | Human-in-the-loop |
-| ADT `abap_object_activate` | 5 | SAP write |
-| `edit` (local file) | 4 | Local |
-| ADT `abap_object_create` | 4 | SAP write |
-| `grep` | 3 | Local |
-| ADT `abap_atc_run_get_result` | 3 | SAP quality |
-| ADT `abap_object_get_creatable_type_detail` | 3 | SAP read |
-| ADT `abap_object_validate_creation` | 3 | SAP write |
-| ADT `abap_unit_run_tests` | 2 | SAP quality |
-| ADT `abap_atc_run_start` | 2 | SAP quality |
-| ADT `abap_object_check` | 2 | SAP quality |
-| ADT `abap_object_list_file_uris` | 2 | SAP read |
-| ADT `abap_destination_list` | 1 | SAP read |
-| ADT `abap_transport_get_request` | 1 | SAP transport |
-| ADT `abap_transport_create_request` | 1 | SAP transport |
-| ADT `abap_repository_list_creatable_types` | 1 | SAP read |
-| ADT `abap_object_get_aff_specification` | 1 | SAP read |
-| `add_artifact_or_reference` | 1 | Orchestration |
-
-### 6.2 By group (donut)
-
-| Group | Calls |
-|---|---:|
-| SAP read (ADT) | 56 |
-| SAP write (ADT) | 19 |
-| SAP quality: check, ABAP Unit, ATC (ADT) | 9 |
-| SAP transport (ADT) | 2 |
-| Local files / shell | 27 |
-| Human-in-the-loop (`ask_user`) | 5 |
-| Telemetry / orchestration | 13 |
-| **Total** | **131** |
-
-ADT MCP server calls: **86 of 131 (66 %)**.
-
-### 6.3 Failures and interruptions
-
-| Tool | Cause | Impact |
-|---|---|---|
-| `grep` (first request) | Interrupted by the user (new instructions) | None |
-| ADT `abap_object_create` (class) | `UnknownHostException` for the SAP host | Retried after the SAP connection recovered; created OK |
-| ADT `abap_repository_search_object` × 2 | `SSLHandshakeException` | Retried; OK |
-| ADT `abap_object_activate` (message class) | Message classes cannot be activated (no activation needed) | Report activated separately; no impact |
-
----
+Not measured in this data pack.
 
 ## 7. Human-in-the-loop checkpoints
 
-| # | Time (GST) | Question | Answer |
-|---|---|---|---|
-| 1 | 13:36 | Which TS / agent / BBP files | `TS_AIFC26-17_V0.2 (1).md`, `dewa-abap.agent.md`, no BBP |
-| 2 | 13:54 | Approval, selection approach, response handling, names, package | Proceed; LDB PNP; show AI fields; TS names; ZHCM |
-| 3 | 14:04 | Transport | New: SBEK9C1B2S |
-| 4 | 14:10 | Artefact gate 1 (message class) | `CONFIRM ARTEFACT` |
-| 5 | 15:02 | Artefact gate 2 (class) | `CONFIRM ARTEFACT` |
+Not measured in this data pack (the decisions confirmed in chat are listed in the build summary, §2).
 
----
-
-## 8. Output delivered for the consumption
+## 8. Output and efficiency
 
 | Output | Size |
 |---|---|
-| `ZCL_HR_BONUS_AI_VALIDATE` (main source) | ≈ 340 lines |
-| `ZCL_HR_BONUS_AI_VALIDATE` (test classes) | ≈ 150 lines, 6 tests |
-| `ZHR_BONUS_AI_VALIDATE` (report) | 222 lines |
-| `ZHR_BONUS_AI` (message class) | 5 messages |
-| Text pool | 7 text symbols |
-| Proxy payload mapping | 12 tables, ≈ 110 fields |
-| `AIFC26-17_Build_Summary.md` | 185 lines |
-
-Efficiency ratios (build only, phases 01–07):
+| `ZCL_HR_BONUS_AI_VALIDATE` (main source) | 977 lines |
+| `ZCL_HR_BONUS_AI_VALIDATE` (test include) | 369 lines, 19 tests |
+| `ZHR_BONUS_AI_VALIDATE` (report) | 614 lines |
+| `ZHR_BONUS_AI` (message class) | 19 messages |
+| DDIC, change document object, agent table, domain / data element changes | see build summary §5 |
 
 | Ratio | Value |
 |---|---:|
-| AIU per SAP object | ≈ 275 |
-| AIU per line of ABAP delivered (≈ 712 lines) | ≈ 1.16 |
-| Output tokens per line of ABAP | ≈ 108 |
-
----
+| AIU per SAP object (18 objects) | ≈ 484 |
+| AIU per line of ABAP delivered (1,960 lines) | ≈ 4.45 |
+| Output tokens per line of ABAP | ≈ 172 |
 
 ## 9. Machine-readable data (JSON)
 
 ```json
 {
-  "project": "AIFC26-17 Bonus AI - ALV report + proxy payload",
-  "session_id": "0929b329-3657-49fe-a888-0f1ac1c637cd",
+  "project": "AIFC26-17 Bonus AI - ALV report, proxy payload, posting, background job",
   "model": "claude-opus-5.5",
-  "model_info": { "model": "claude-opus-5.5", "reasoning_effort": "medium", "assistant": "AI assistant using Copilot SDK in VS Code", "request_multiplier": 15 },
+  "model_info": { "model": "claude-opus-5.5", "reasoning_effort": "medium", "assistant": "AI assistant using Copilot SDK in VS Code" },
   "timezone": "GST (UTC+4)",
-  "window": { "start": "2026-11-30T13:32:56+04:00", "end": "2026-11-30T15:17:51+04:00" },
+  "scope": "SAP development only (documentation, code review analysis and Q&A excluded)",
   "aiu_rates_per_million": { "fresh_input": 400, "cache_read": 20, "cache_write": 500, "output": 2000 },
+  "days": [
+    { "date": "2026-11-30", "label": "30-Nov (first build)", "calls": 97, "input": 16998708, "cache_read": 15645527, "cache_write": 1352979, "fresh_input": 202, "output": 88922, "aiu": 1167.32 },
+    { "date": "2026-12-08", "label": "08-Dec (change requests, review fixes)", "calls": 295, "input": 135634172, "cache_read": 126586988, "cache_write": 9046568, "fresh_input": 616, "output": 248952, "aiu": 7553.17 }
+  ],
   "totals": {
-    "calls": 90, "user_calls": 4, "agent_calls": 86,
-    "input_tokens": 14559707, "cache_read": 13348257, "cache_write": 1211262, "fresh_input": 188,
-    "output_tokens": 88207, "reasoning_tokens": 21159,
-    "aiu": 1049.09, "cache_hit_ratio": 0.917, "peak_context": 226800,
-    "model_seconds": 910.0, "wall_clock_minutes": 104.9, "avg_ttft_ms": 3724,
-    "tool_calls_started": 131, "tool_calls_completed": 129, "tool_calls_failed": 4,
-    "sap_objects": 3, "unit_tests_passed": 6, "unit_tests_total": 6
+    "calls": 392,
+    "input_tokens": 152632880, "cache_read": 142232515, "cache_write": 10399547, "fresh_input": 818,
+    "output_tokens": 337874,
+    "aiu": 8720.49, "cache_hit_ratio": 0.932,
+    "sap_objects": 18, "unit_tests_passed": 19, "unit_tests_total": 19
   },
-  "efficiency": { "aiu_per_sap_object": 275, "abap_lines": 712, "aiu_per_abap_line": 1.16, "output_tokens_per_abap_line": 108 },
-  "human_checkpoints": 5,
-  "build_only": { "phases": "01-07", "calls": 81, "input_tokens": 12889731, "output_tokens": 76658, "aiu": 826.16 },
+  "efficiency": { "aiu_per_sap_object": 484, "abap_lines": 1960, "aiu_per_abap_line": 4.45, "output_tokens_per_abap_line": 172 },
   "phases": [
-    { "id": "01", "name": "Initial request", "start": "13:32:56", "end": "13:32:56", "calls": 1, "input": 32377, "output": 324, "cache_read": 0, "cache_write": 32373, "reasoning": 90, "aiu": 16.84, "model_sec": 4.2 },
-    { "id": "02", "name": "Read TS + DEWA agent", "start": "13:34:34", "end": "13:36:35", "calls": 9, "input": 529699, "output": 2883, "cache_read": 443602, "cache_write": 86077, "reasoning": 587, "aiu": 57.68, "model_sec": 47.1 },
-    { "id": "03", "name": "SAP discovery + scope", "start": "13:40:08", "end": "13:54:23", "calls": 22, "input": 2681451, "output": 10620, "cache_read": 2532629, "cache_write": 148778, "reasoning": 1401, "aiu": 146.30, "model_sec": 136.9 },
-    { "id": "04", "name": "Transport + message class", "start": "14:03:55", "end": "14:10:57", "calls": 7, "input": 1083677, "output": 11864, "cache_read": 924010, "cache_write": 159653, "reasoning": 10581, "aiu": 122.04, "model_sec": 127.6 },
-    { "id": "05", "name": "Class + report coding", "start": "14:11:50", "end": "14:24:00", "calls": 11, "input": 1978050, "output": 34718, "cache_read": 1767146, "cache_write": 210882, "reasoning": 5100, "aiu": 210.23, "model_sec": 271.0 },
-    { "id": "06", "name": "Class create/activate/ABAP Unit", "start": "14:54:02", "end": "15:02:03", "calls": 20, "input": 4136223, "output": 12575, "cache_read": 3919299, "cache_write": 216884, "reasoning": 637, "aiu": 211.99, "model_sec": 141.5 },
-    { "id": "07", "name": "Report create/activate/ATC", "start": "15:02:55", "end": "15:05:00", "calls": 11, "input": 2448254, "output": 3674, "cache_read": 2438318, "cache_write": 9914, "reasoning": 423, "aiu": 61.08, "model_sec": 62.4 },
-    { "id": "08", "name": "Build summary .md", "start": "15:12:42", "end": "15:14:04", "calls": 4, "input": 726886, "output": 7134, "cache_read": 541698, "cache_write": 185178, "reasoning": 207, "aiu": 117.69, "model_sec": 65.2 },
-    { "id": "09", "name": "Token dashboard .md", "start": "15:16:59", "end": "15:17:51", "calls": 5, "input": 943090, "output": 4415, "cache_read": 781555, "cache_write": 161523, "reasoning": 2133, "aiu": 105.23, "model_sec": 54.0 }
+    { "id": "01", "name": "Initial build", "start": "30-Nov", "end": "30-Nov", "calls": 81, "input": 12889731, "output": 76658, "aiu": 826.16 },
+    { "id": "02", "name": "DEWA program header", "start": "30-Nov", "end": "30-Nov", "calls": 7, "input": 1757356, "output": 5932, "aiu": 168.75 },
+    { "id": "03", "name": "ATC exemption requests (9)", "start": "30-Nov", "end": "30-Nov", "calls": 9, "input": 2351621, "output": 6332, "aiu": 172.41 },
+    { "id": "04", "name": "CR-1 IT0267 subtype 4029", "start": "08-Dec", "end": "08-Dec", "calls": 23, "input": 6535985, "output": 13550, "aiu": 432.53 },
+    { "id": "05", "name": "CR-2/3/4 authorization, multi-select, Post Bonus", "start": "08-Dec", "end": "08-Dec", "calls": 49, "input": 15994702, "output": 60517, "aiu": 954.84 },
+    { "id": "06", "name": "CR-5-9 run mode analysis and design", "start": "08-Dec", "end": "08-Dec", "calls": 7, "input": 2678409, "output": 9362, "aiu": 441.49 },
+    { "id": "07", "name": "CR-5-9 build (job, append, change docs, agent table, log, e-mail)", "start": "08-Dec", "end": "08-Dec", "calls": 87, "input": 39549515, "output": 60629, "aiu": 1160.15 },
+    { "id": "08", "name": "CR-10 post only if APPROVED", "start": "08-Dec", "end": "08-Dec", "calls": 15, "input": 7478623, "output": 8219, "aiu": 649.13 },
+    { "id": "09", "name": "CR-11 posting status in ZHR_BONUS_DATA", "start": "08-Dec", "end": "08-Dec", "calls": 13, "input": 6562022, "output": 9095, "aiu": 618.97 },
+    { "id": "10", "name": "CR-12 no spool for the background job", "start": "08-Dec", "end": "08-Dec", "calls": 27, "input": 14204509, "output": 13254, "aiu": 817.16 },
+    { "id": "11", "name": "Review fixes prepared (SAP logged off)", "start": "08-Dec", "end": "08-Dec", "calls": 14, "input": 8227525, "output": 22558, "aiu": 1057.68 },
+    { "id": "12", "name": "Review fixes in SAP (activation, tests, ATC, 35 exemptions)", "start": "08-Dec", "end": "08-Dec", "calls": 60, "input": 34402882, "output": 51768, "aiu": 1421.22 }
   ],
-  "aiu_by_token_type": { "cache_read": 266.97, "cache_write": 605.63, "output": 176.41, "fresh_input": 0.08 },
-  "cache_rewrites_after_idle": [
-    { "call": 189, "time": "13:48:28", "reason": "Waiting for file choice", "tokens": 102998, "aiu": 52 },
-    { "call": 208, "time": "14:03:55", "reason": "Waiting for scope answers", "tokens": 146096, "aiu": 75 },
-    { "call": 220, "time": "14:22:28", "reason": "SAP host unreachable", "tokens": 182317, "aiu": 98 },
-    { "call": 226, "time": "14:54:02", "reason": "Waiting for SAP connection", "tokens": 196762, "aiu": 98 },
-    { "call": "08-first", "time": "15:12:42", "reason": "New message: summary", "tokens": 177845, "aiu": 90 },
-    { "call": "09-first", "time": "15:16:59", "reason": "New message: dashboard", "tokens": 154255, "aiu": 78 }
-  ],
-  "context_growth": [
-    [1, 32377], [2, 35378], [7, 75258], [10, 86079], [14, 103000], [18, 117117], [25, 135388],
-    [30, 144230], [33, 146098], [36, 158883], [41, 167206], [43, 179412], [45, 182319],
-    [50, 188416], [51, 196764], [60, 207156], [70, 216886], [76, 222033], [81, 226800],
-    [82, 177849], [86, 185180], [87, 185630]
-  ],
-  "tool_groups": { "sap_read": 56, "sap_write": 19, "sap_quality": 9, "sap_transport": 2, "local": 27, "human_in_loop": 5, "telemetry_orchestration": 13 },
-  "tools": {
-    "abap_object_read_file": 41, "powershell": 8, "view": 7, "abap_repository_search_object": 7,
-    "abap_object_edit_file": 7, "session_store_sql": 6, "tool_search_tool": 6, "create": 5, "ask_user": 5,
-    "abap_object_activate": 5, "edit": 4, "abap_object_create": 4, "grep": 3, "abap_atc_run_get_result": 3,
-    "abap_object_get_creatable_type_detail": 3, "abap_object_validate_creation": 3, "abap_unit_run_tests": 2,
-    "abap_atc_run_start": 2, "abap_object_check": 2, "abap_object_list_file_uris": 2, "abap_destination_list": 1,
-    "abap_transport_get_request": 1, "abap_transport_create_request": 1, "abap_repository_list_creatable_types": 1,
-    "abap_object_get_aff_specification": 1, "add_artifact_or_reference": 1
-  },
+  "aiu_by_token_type": { "cache_read": 2844.65, "cache_write": 5199.77, "output": 675.75, "fresh_input": 0.33 },
   "insights": [
-    "91.7% of input tokens were served from the prompt cache; only 188 tokens were fresh input.",
-    "Cache writes are 8% of tokens but 58% of AIU.",
-    "About 47% of AIU (~491) came from rebuilding the cache after idle gaps (user answers, SAP outage, new chat messages).",
-    "Writing the code (phase 05) and deploying + testing the class (phase 06) took 40% of AIU.",
-    "66% of tool calls went to the SAP ADT MCP server; 41 were source/DDIC reads, which replaced guesses in the TS with facts from the system.",
-    "The SAP connection outage (14:10-14:54) added two full cache rewrites (~196 AIU)."
+    "The change requests and code review fixes of 08-Dec took 7,553 AIU - 87% of the total; the first build on 30-Nov took 1,167 AIU.",
+    "Cache writes are 7% of the input tokens but 59.6% of the AIU; 93.2% of the input came from the prompt cache.",
+    "The largest single step is the code review fixes in SAP (1,421 AIU, 60 calls), followed by the background job build (1,160 AIU, 87 calls).",
+    "Review fixes prepared while SAP was logged off cost 1,058 AIU in only 14 calls - long requests with a large context.",
+    "About 484 AIU per SAP object and 4.45 AIU per line of ABAP across 18 objects and 1,960 lines.",
+    "Phase 12 also contains a small share of documentation work done in the same chat request, so the SAP figure is slightly overstated."
   ]
 }
 ```
 
----
-
 ## 10. Insights
 
-1. **Mostly cache hits:** 91.7 % of input came from the cache, so the large context (up to 227k tokens) stayed cheap to re-read.
-2. **Pauses cost the most:** about 47 % of the AIU came from refilling the cache after pauses (waiting for answers, the SAP outage, new chat messages). Batching questions and keeping the SAP connection stable would cut this most.
-3. **Coding and deployment are the core cost:** phases 05 and 06 (coding, then deploying and testing the class) took 40 % of the AIU.
-4. **Checking SAP first:** 56 SAP read calls confirmed the real FM and proxy signatures. This found two wrong TS assumptions before any code was written.
-5. **Quality checks:** syntax check and activation passed; ABAP Unit 6 / 6; ATC has no errors and 9 priority-2 warnings (CL_SALV_TABLE "internal API" usage) still open. 4 tool failures, all retried successfully or with no impact.
+1. **Change requests cost most:** the change requests and the code review fixes of 08-Dec took 7,553 AIU (87 %); the first build on 30-Nov took 1,167 AIU.
+2. **Cache writes drive the cost:** 7 % of the input tokens, but 59.6 % of the AIU; 93.2 % of the input came from the prompt cache.
+3. **Largest steps:** code review fixes in SAP (1,421 AIU, 60 calls) and the background job build (1,160 AIU, 87 calls).
+4. **Long requests are expensive:** review fixes prepared while SAP was logged off cost 1,058 AIU in only 14 calls.
+5. **Efficiency:** ≈ 484 AIU per SAP object and ≈ 4.45 AIU per ABAP line (18 objects, 1,960 lines).
+6. **Note:** phase 12 also contains a small share of documentation work, so the SAP figure is slightly overstated.

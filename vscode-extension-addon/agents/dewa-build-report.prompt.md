@@ -22,7 +22,9 @@ Run this at the **end of a development, in the same chat**, so everything below 
 5. Name the model you ran on and its reasoning effort in the dashboard item table, §1 and the JSON `model_info`.
 6. The as-built TS stays lean: no source code, no business-process tables, no table that repeats another section.
 7. Do not change anything in SAP while writing these files.
-8. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.
+8. **Updates after change requests:** when the files already exist (a later development day, change requests, code review fixes), rewrite each file completely in its template format – one version of the truth, not an addendum. The TS keeps its 13 sections (fold the changes into them, extend the version line and the decisions), never appends the source code or the old long sections; the summary keeps its 7 sections (change requests as 1.1, the code review as 6.1 under Checks run).
+9. **The dashboard always has its ```json block.** For a build over several days add `days` (one entry per day: date, label, calls, input, cache_read, cache_write, fresh_input, output, aiu) and use the development steps as `phases`. Leave out what was not measured (e.g. tool calls, context growth) and write "Not measured in this data pack" under that section – never estimate.
+10. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.
 
 ## Template A – Dashboard
 
@@ -191,6 +193,7 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
   "context_growth": [ [1, 0] ],
   "tool_groups": { "sap_read": 0, "sap_write": 0, "sap_quality": 0, "sap_transport": 0, "local": 0, "human_in_loop": 0, "telemetry_orchestration": 0 },
   "tools": { "<tool name>": 0 },
+  "days": [ { "date": "YYYY-MM-DD", "label": "<day – what was done>", "calls": 0, "input": 0, "cache_read": 0, "cache_write": 0, "fresh_input": 0, "output": 0, "aiu": 0 } ],
   "insights": [ "<one measured finding per line, 4 to 6 lines>" ]
 }
 ```

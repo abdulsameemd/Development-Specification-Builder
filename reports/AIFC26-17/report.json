@@ -1,9 +1,9 @@
 {
-  "title": "Bonus Automation – AI data push ALV report",
+  "title": "Bonus Automation – AI data push ALV report, posting and background job",
   "module": "HCM",
-  "date": "2026-11-30",
+  "date": "2026-12-08",
   "developer": "Abdulsamee Mohammed · SAP Technical Services | MORO",
   "system": "SBE · package ZHCM · transport `SBEK9C1B2S` (not released)",
-  "status": "Developed – pending functional test & approval (TS v1.0 as-built)",
-  "chips": ["HCM", "ALV report", "ABAP class", "Message class", "Proxy payload (n8n AI)", "dewa-abap"]
+  "status": "Developed, code review approved (CONFIRM REVIEW 08-Dec-2026) – pending functional test & approval (TS v1.7 as-built)",
+  "chips": ["HCM", "ALV report", "ABAP class", "Proxy payload (n8n AI)", "Authorization ZHR_BONAI", "Post Bonus IT0267 / IT0015", "Background job", "Code review", "dewa-abap"]
 }
