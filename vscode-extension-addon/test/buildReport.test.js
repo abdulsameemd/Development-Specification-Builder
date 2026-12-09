@@ -113,3 +113,24 @@ test('extension: the command is contributed, registered, and its page assets shi
   assert.match(vsix, /media\/reports\//);
   assert.match(vsix, /reports\/templates\//);
 });
+
+test('pricing: amounts are AIU × rate (× FX) and match the AIFC26-17 data pack; no rate, no amounts', () => {
+  const D = require('../../reports/page/report-docs');
+  const data = require('../../scripts/build-reports').dashboardData(fs.readFileSync(path.join(CASE, 'dashboard.md'), 'utf8'), 'AIFC26-17');
+  const p = data.pricing, t = data.totals;
+  assert.strictEqual(D.costLabel(t.aiu, p), 'AED 320.26 / USD 87.20');
+  assert.deepStrictEqual(data.days.map((x) => D.money(x.aiu, p)), ['42.87', '277.39']);
+  assert.strictEqual(D.money(data.phases[0].aiu, p), '30.34');
+  assert.strictEqual(D.money(data.phases[11].aiu, p), '52.19');
+  assert.strictEqual(D.money(t.aiu / t.sap_objects, p), '17.79');
+  assert.strictEqual(D.money(t.aiu / t.calls, p), '0.82');
+  assert.deepStrictEqual(p.avoidable_aiu.map((a) => D.money(a, p)), ['128.54', '146.90']);
+  const md = D.dashboardMd({ id: 'AIFC26-17', dashboard: { data } }, []);
+  assert.match(md, /\| Cost \| AED 320\.26 \/ USD 87\.20 \|/);
+  assert.match(md, /## 6\. Pricing \(USD \/ AED\)[\s\S]*plan allowance[\s\S]*estimate – not measured[\s\S]*## 7\. Insights/);
+  assert.strictEqual(D.cost(100, null), null);
+  const bare = JSON.parse(JSON.stringify(data)); delete bare.pricing;
+  const md2 = D.dashboardMd({ id: 'X', dashboard: { data: bare } }, []);
+  assert.doesNotMatch(md2, /Pricing \(|\| Cost \||\| AED \|/);
+  assert.match(md2, /## 6\. Insights/);
+});

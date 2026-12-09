@@ -187,11 +187,15 @@
   function dashboardHtml(c, print) {
     const d = c.dashboard.data || {}, t = d.totals || {}, b = d.build_only || {};
     const out = [];
+    // optional pricing: amounts computed from the AIU (window.CBRDocs.cost), shown only when the JSON has a rate
+    const CD = window.CBRDocs, pr = d.pricing && CD && CD.cost(t.aiu, d.pricing) ? d.pricing : null;
+    const loc = pr && pr.fx ? (pr.currency || 'local') : '';
     out.push('<h2 class="sec" id="' + c.id + '-kpi"><span class="pill">01</span>Headline KPIs</h2>');
     out.push(modelStrip(d));
     const hours = t.wall_clock_minutes != null ? Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : '–';
     out.push('<div class="kpis">' +
       kpi('Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + esc(b.phases) + ')' : '') : '', 'hero') +
+      (pr ? kpi('Cost', esc(CD.costLabel(t.aiu, pr)).replace(' / ', '<br><small>') + (loc ? '</small>' : ''), 'list price · the Copilot plan allowance may cover it') : '') +
       kpi('Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user · ' + num(t.agent_calls) + ' by the agent' : '') +
       kpi('Input tokens', short(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : '') +
       kpi('Output tokens', short(t.output_tokens), t.reasoning_tokens != null ? num(t.reasoning_tokens) + ' reasoning' : '') +
@@ -205,9 +209,10 @@
       '</div>');
     // optional per-day split (a build over several working days)
     if ((d.days || []).length) {
-      out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'],
-        d.days.map((x) => [esc(x.label || x.date), num(x.calls), short(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])
-          .concat([['<b>Total</b>', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>']]), [0, 1, 1, 1, 1, 1]));
+      const cc = (aiu, bold) => !pr ? [] : [CD.money(aiu, pr, true)].concat(loc ? [CD.money(aiu, pr)] : []).map((v) => bold ? '<b>' + v + '</b>' : v);
+      out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'].concat(pr ? ['USD'].concat(loc ? [loc] : []) : []),
+        d.days.map((x) => [esc(x.label || x.date), num(x.calls), short(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''].concat(cc(x.aiu)))
+          .concat([['<b>Total</b>', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>'].concat(cc(t.aiu, true))]), [0, 1, 1, 1, 1, 1, 1, 1]));
     }
 
     const row = [];
@@ -217,7 +222,8 @@
     }
     if (d.aiu_by_token_type) {
       const k = Object.keys(d.aiu_by_token_type);
-      row.push(card('AIU by token type', donut(k.map((x) => ({ label: TOKEN_LABEL[x] || x, value: d.aiu_by_token_type[x], color: TOKEN_COLOR[x] })), 'AIU by token type', [num(t.aiu, 0), 'AIU']) + ratesNote(d.aiu_rates_per_million)));
+      row.push(card('AIU by token type', donut(k.map((x) => ({ label: TOKEN_LABEL[x] || x, value: d.aiu_by_token_type[x], color: TOKEN_COLOR[x] })), 'AIU by token type', [num(t.aiu, 0), 'AIU']) + ratesNote(d.aiu_rates_per_million) +
+        (pr ? '<p class="note">Cost: ' + k.map((x) => esc(TOKEN_LABEL[x] || x) + ' ' + esc(loc || 'USD') + ' ' + CD.money(d.aiu_by_token_type[x], pr)).join(' · ') + '</p>' : '')));
     }
     if (row.length) out.push('<h2 class="sec"><span class="pill">02</span>Where the AIU went</h2><div class="grid2">' + row.join('') + '</div>');
 
@@ -242,13 +248,15 @@
     if (tools.length) out.push('<h2 class="sec"><span class="pill">04</span>Tool calls</h2><div class="grid2 tools">' + tools.join('') + '</div>');
 
     if ((d.phases || []).length) {
-      out.push('<h2 class="sec"><span class="pill">05</span>Consumption by phase</h2>' + table(['#', 'Phase', 'Start', 'End', 'Calls', 'Input', 'Output', 'Cache read', 'Cache write', 'AIU', '% AIU', 'Model s'],
-        d.phases.map((p) => [esc(p.id), esc(p.name), esc(p.start || ''), esc(p.end || ''), num(p.calls), short(p.input), num(p.output), short(p.cache_read), short(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : '', num(p.model_sec, 1)])
-          .concat([['', '<b>Total</b>', '', '', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + short(t.cache_read) + '</b>', '<b>' + short(t.cache_write) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>', '<b>' + num(t.model_seconds, 1) + '</b>']]),
-        [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]));
+      const pc = (aiu, bold) => !pr ? [] : [(bold ? '<b>' : '') + CD.money(aiu, pr) + (bold ? '</b>' : '')];
+      out.push('<h2 class="sec"><span class="pill">05</span>Consumption by phase</h2>' + table(['#', 'Phase', 'Start', 'End', 'Calls', 'Input', 'Output', 'Cache read', 'Cache write', 'AIU', '% AIU'].concat(pr ? [loc || 'USD'] : []).concat(['Model s']),
+        d.phases.map((p) => [esc(p.id), esc(p.name), esc(p.start || ''), esc(p.end || ''), num(p.calls), short(p.input), num(p.output), short(p.cache_read), short(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : ''].concat(pc(p.aiu)).concat([num(p.model_sec, 1)]))
+          .concat([['', '<b>Total</b>', '', '', '<b>' + num(t.calls) + '</b>', '<b>' + short(t.input_tokens) + '</b>', '<b>' + num(t.output_tokens) + '</b>', '<b>' + short(t.cache_read) + '</b>', '<b>' + short(t.cache_write) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>100 %</b>'].concat(pc(t.aiu, true)).concat(['<b>' + num(t.model_seconds, 1) + '</b>'])]),
+        [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]));
     }
+    if (pr) out.push('<h2 class="sec"><span class="pill">06</span>Pricing (USD' + (loc ? ' / ' + esc(loc) : '') + ')</h2>' + pricingHtml(d, pr, loc, CD));
     if ((d.insights || []).length) {
-      out.push('<h2 class="sec"><span class="pill">06</span>Insights</h2><div class="insights">' + d.insights.map((x, k) => '<div class="ins"><span class="in">' + (k + 1) + '</span><p>' + inline(x) + '</p></div>').join('') + '</div>');
+      out.push('<h2 class="sec"><span class="pill">' + (pr ? '07' : '06') + '</span>Insights</h2><div class="insights">' + d.insights.map((x, k) => '<div class="ins"><span class="in">' + (k + 1) + '</span><p>' + inline(x) + '</p></div>').join('') + '</div>');
       out.push('<div class="bottom"><h4>BOTTOM LINE</h4><p>' + bottomLine(d) + '</p></div>');
     }
     if (print) return out.join('\n');
@@ -278,11 +286,30 @@
     const near = (d.context_growth || []).reduce((best, p) => Math.abs(p[1] - m.tokens) < Math.abs(best[1] - m.tokens) ? p : best, [null, Infinity]);
     return near[0];
   }
+  /* the Pricing block: unit costs, the rate and its source, the plan-allowance caveat, the avoidable-cost estimate */
+  function pricingHtml(d, pr, loc, CD) {
+    const t = d.totals || {}, eff = d.efficiency || {};
+    const r = (label, aiu) => [label, num(aiu, 2), CD.money(aiu, pr, true)].concat(loc ? [CD.money(aiu, pr)] : []);
+    const rows = [];
+    if (t.sap_objects) rows.push(r('Per SAP object (' + num(t.sap_objects) + ')', t.aiu / t.sap_objects));
+    if (eff.abap_lines) rows.push(r('Per ABAP line (' + num(eff.abap_lines) + ')', t.aiu / eff.abap_lines));
+    if (t.calls) rows.push(r('Per model call (' + num(t.calls) + ')', t.aiu / t.calls));
+    const a = Array.isArray(pr.avoidable_aiu) && pr.avoidable_aiu.length === 2 ? pr.avoidable_aiu : null;
+    const src = pr.source ? ' Source: ' + (pr.source_url && /^https:\/\//.test(pr.source_url) ? '<a href="' + esc(pr.source_url) + '" target="_blank" rel="noopener">' + esc(pr.source) + '</a>' : esc(pr.source)) + '.' : '';
+    return '<div class="grid2">' +
+      (rows.length ? card('Unit cost', table(['Unit', 'AIU', 'USD'].concat(loc ? [esc(loc)] : []), rows, [0, 1, 1, 1])) : '') +
+      card('Pricing basis', '<p class="note">1 AIU = USD ' + esc(String(pr.usd_per_aiu)) + (pr.fx ? ' · 1 USD = ' + esc(String(pr.fx)) + ' ' + esc(loc) : '') + '. Amounts = AIU × rate.' + src + '</p>' +
+        (pr.note ? '<p class="note"><span class="sw a"></span>' + esc(pr.note) + '</p>' : '') +
+        (a ? '<p class="note"><b>Avoidable cost (estimate – not measured):</b> ' + num(a[0]) + '–' + num(a[1]) + ' AIU ≈ ' + (loc ? esc(loc) + ' ' + CD.money(a[0], pr) + '–' + CD.money(a[1], pr) + ' / ' : '') + 'USD ' + CD.money(a[0], pr, true) + '–' + CD.money(a[1], pr, true) + (pr.avoidable_note ? '. ' + esc(pr.avoidable_note) : '') + '.</p>' : '')) +
+      '</div>';
+  }
   function ratesNote(r) { if (!r) return ''; return '<p class="note">AIU per 1M tokens: ' + Object.keys(r).map((k) => esc(TOKEN_LABEL[k] || k) + ' ' + num(r[k])).join(' · ') + '</p>'; }
   function bottomLine(d) {
     const t = d.totals || {}, idle = (d.cache_rewrites_after_idle || []).reduce((a, m) => a + (m.aiu || 0), 0);
     const parts = [];
     if (t.aiu != null) parts.push(num(t.aiu, 0) + ' AIU for ' + (t.sap_objects != null ? num(t.sap_objects) + ' SAP objects' : 'this build') + (t.unit_tests_total ? ', ABAP Unit ' + t.unit_tests_passed + '/' + t.unit_tests_total : ''));
+    const cl = window.CBRDocs && d.pricing ? window.CBRDocs.costLabel(t.aiu, d.pricing) : '';
+    if (cl && cl !== '–') parts.push('≈ ' + cl.split(' / ')[0] + ' at list price');
     if (t.cache_hit_ratio != null) parts.push(pct(t.cache_hit_ratio) + ' of the input came from the prompt cache');
     if (idle && t.aiu) parts.push('≈ ' + Math.round(idle / t.aiu * 100) + ' % went into re-filling the cache after pauses – batch questions and keep the SAP connection stable to cut it');
     return esc(parts.join('. ') + '.');

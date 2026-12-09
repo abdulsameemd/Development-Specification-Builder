@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.43
+
+- **Build report pricing (USD / local currency)**, optional, shown only when the dashboard JSON has a `pricing` rate (`usd_per_aiu`, `currency`, `fx`, `source`, `note`, `avoidable_aiu`):
+  - **Page (both editions):** a Cost KPI card, USD / local columns in the per-day and phase tables, the cost per token type, and a Pricing block (unit costs, rate and source, the plan-allowance caveat, the avoidable cost labelled as an estimate). The bottom line includes the cost.
+  - **Word / PDF:** a Cost row in the KPI table and a Pricing section.
+  - Amounts are always computed as AIU × rate (× FX), never stored.
+- **/dewa-build-report:** the dashboard template has an optional §11 Pricing. Copilot prices a build only with a rate the developer gives or the organisation has agreed, always states that it is the list price beyond the plan allowance, and labels savings as estimates.
+- AIFC26-17: pricing at 1 AIU = USD 0.01, 1 USD = 3.6725 AED (AED 320.26 / USD 87.20).
+
 ## 1.0.42
 
 - **/dewa-build-report – updates after change requests:**

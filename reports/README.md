@@ -106,6 +106,9 @@ cache_rewrites_after_idle [ { call, time, reason, tokens, aiu } ]
 context_growth [ [call #, input tokens], … ]
 tool_groups { sap_read, sap_write, sap_quality, sap_transport, local, human_in_loop, telemetry_orchestration }
 tools { <tool name>: calls, … }
+days [ { date, label, calls, input, cache_read, cache_write, fresh_input, output, aiu } ]   ← per-day table
+pricing { usd_per_aiu, currency, fx, source, source_url, note, avoidable_aiu: [low, high], avoidable_note }
+                                    ← Cost card, USD / local columns, Pricing block; amounts = AIU × rate (× fx)
 insights [ "…" ]
 ```
 
