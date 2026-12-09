@@ -284,7 +284,7 @@ The FS then shows a *Current SAP System Context* section, a **reference check** 
 
 ### Inside VS Code (one window)
 
-**Install:** [`dist/dewa-sap-spec-builder-1.0.41.vsix`](dist/dewa-sap-spec-builder-1.0.41.vsix) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.41.vsix`). It installs next to DEWA's existing extension and adds the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) to your prompts folder. Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
+**Install:** [`dist/dewa-sap-spec-builder-1.0.42.vsix`](dist/dewa-sap-spec-builder-1.0.42.vsix) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.42.vsix`). It installs next to DEWA's existing extension and adds the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) to your prompts folder. Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
 
 **If the .vsix download is blocked** (the downloaded file is only a few KB, and VS Code says *End of central directory record signature not found*): some company networks replace `.vsix` downloads with a web page. The repository also holds the extension **unpacked** in `dist/vscode-extension/dewa.dewa-sap-spec-builder-<version>/`, as plain files, so no `.vsix` is downloaded:
 
