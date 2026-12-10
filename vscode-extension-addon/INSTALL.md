@@ -28,10 +28,12 @@ The standalone browser version keeps working as before (copy & paste or `vscode:
 
 ## Quick path: the standalone VSIX
 
-`dist/dewa-sap-spec-builder-1.0.43.vsix` (built by `node scripts/build-vsix.js` from `vscode-extension/` and this folder)
-is a ready-to-install extension, `dewa.dewa-sap-spec-builder`, that runs next to DEWA's existing extension. It also
-installs `dewa-fs-discovery.agent.md` into the VS Code prompts folder (setting `dewaSpecBuilder.installAgent`; an edited
-copy is never replaced; *DEWA: Reinstall dewa-fs-discovery agent*). Install it with *Extensions → … → Install from VSIX…*.
+`dist/dewa-sap-spec-builder-1.0.44.vsix` (built by `node scripts/build-vsix.js` from `vscode-extension/` and this folder)
+is a ready-to-install extension, `dewa.dewa-sap-spec-builder`, that runs next to DEWA's existing extension. Its agents
+(dewa-abap, dewa-abap-change, dewa-codereview, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) and `/dewa-build-report`
+are declared in the manifest (`chatAgents`, `chatPromptFiles`), so Copilot Chat lists them without copying files. In SAP
+Business Application Studio or an older VS Code, run *DEWA: Add agents to this workspace* (writes `.github/agents` and
+`.github/prompts`). Install it with *Extensions → … → Install from VSIX…*.
 
 If your network blocks `.vsix` downloads (the file arrives as a few KB), use the unpacked copy in
 `dist/vscode-extension/` instead: clone or pull the repository, then run

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.44
+
+- **The DEWA agents show up in Copilot Chat again, in VS Code and in SAP Business Application Studio:**
+  - **Manifest:** the agents (dewa-abap, dewa-abap-change, dewa-codereview, dewa-fiori, dewa-fiori-review,
+    dewa-fs-discovery) and `/dewa-build-report` are declared in the manifest (`chatAgents`, `chatPromptFiles`).
+    VS Code lists them wherever the extension is installed: local, remote, any profile.
+  - **Old copies removed:** earlier versions copied the files into `…/User/prompts`, which the current Copilot no longer
+    reads, and which was the wrong folder with a non-default profile, a remote window or BAS. Nothing is copied on
+    start-up any more. The unedited old copies are removed so nothing is listed twice; an edited copy is kept, with a
+    one-time note.
+  - **New command:** *DEWA: Add agents to this workspace* (replaces *Reinstall Spec Builder agents*) writes the agents to
+    `.github/agents` and `.github/prompts` of the open folder. Use it in SAP BAS or a VS Code that does not read agents
+    from extensions. A different copy there is replaced only after you confirm.
+  - **Setting removed:** `dewaSpecBuilder.installAgent`.
+- **Agent names:** every agent now has an explicit `name:`, so the list shows the same short names everywhere.
+
 ## 1.0.43
 
 - **Build report pricing (USD / local currency)**, optional, shown only when the dashboard JSON has a `pricing` rate (`usd_per_aiu`, `currency`, `fx`, `source`, `note`, `avoidable_aiu`):

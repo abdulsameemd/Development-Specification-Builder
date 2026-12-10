@@ -3,7 +3,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.43",
+  "version": "1.0.44",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -37,7 +37,7 @@
     "commands": [
       {
         "command": "dewa.specBuilder.installAgent",
-        "title": "Reinstall Spec Builder agents (dewa-fs-discovery, dewa-abap, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-codereview, /dewa-build-report)",
+        "title": "Add agents to this workspace (.github/agents – for SAP BAS or a VS Code that does not list the DEWA agents)",
         "category": "DEWA"
       },
       {
@@ -56,14 +56,34 @@
         "category": "DEWA"
       }
     ],
+    "chatAgents": [
+      {
+        "path": "./agents/dewa-abap.agent.md"
+      },
+      {
+        "path": "./agents/dewa-abap-change.agent.md"
+      },
+      {
+        "path": "./agents/dewa-codereview.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fiori.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fiori-review.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fs-discovery.agent.md"
+      }
+    ],
+    "chatPromptFiles": [
+      {
+        "path": "./agents/dewa-build-report.prompt.md"
+      }
+    ],
     "configuration": {
       "title": "DEWA SAP Spec Builder",
       "properties": {
-        "dewaSpecBuilder.installAgent": {
-          "type": "boolean",
-          "default": true,
-          "description": "Install the Spec Builder agents (dewa-fs-discovery, dewa-abap, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-codereview, /dewa-build-report) into the VS Code prompts folder on start-up (an edited copy is never replaced)."
-        },
         "dewaSpecBuilder.fioriMcp.enabled": {
           "type": "boolean",
           "default": true,

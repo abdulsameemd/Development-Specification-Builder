@@ -1,4 +1,5 @@
 ---
+name: "dewa-fiori-review"
 description: Reviews SAP Fiori / SAPUI5 front-end apps (Fiori elements, FPM extensions, freestyle) for security (XSS, injection, CSRF, secrets, CSP, dependencies, backend authorization), SAP standards and Fiori guidelines, accessibility, i18n, performance, tests and – when given – the DEWA Technical spec. Runs SAP's UI5 linter, manifest validation, the Fiori ESLint plugin, npm audit and the build first; every finding has evidence and a file:line. Report first; fixes only the findings you accept, after CONFIRM FIX. For backend code use dewa-codereview.
 # fiori-mcp / ui5-mcp are provided by the DEWA SAP Spec Builder extension (on by default); adt-mcp-server = the ABAP ADT MCP
 # server, used READ-ONLY here (service binding, CDS access control, BDEF authorization).

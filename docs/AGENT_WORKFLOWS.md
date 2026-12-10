@@ -100,7 +100,7 @@ The Spec Builder extension ships and installs `dewa-abap` (agent file `vscode-ex
 
 ## `dewa-abap-change`: Change Existing Code from a Technical Spec
 
-Shipped with the DEWA SAP Spec Builder extension (installed into the VS Code prompts folder next to
+Shipped with the DEWA SAP Spec Builder extension (declared in its manifest next to
 `dewa-fs-discovery`; agent file `vscode-extension-addon/agents/dewa-abap-change.agent.md`, also as the skill
 `docs/agent-kit/skills/abap-change/SKILL.md`). Use it when a Technical spec lists objects under **Existing Objects to
 Change**. The Spec Builder routes the hand-off: new objects → `dewa-abap`, changed objects → `dewa-abap-change`,

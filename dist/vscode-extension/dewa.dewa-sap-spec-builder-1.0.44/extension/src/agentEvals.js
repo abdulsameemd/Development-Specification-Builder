@@ -37,10 +37,11 @@ function loadSuites(dir) {
 }
 
 /* the agent's instructions: the installed copy (your edits are what Copilot uses), else the shipped one */
-function instructions(agent, context) {
+function instructions(agent, context, roots) {
   const file = agent + '.agent.md';
   const cands = [];
-  try { cands.push(path.join(agentInstaller.promptsDir(context.globalStorageUri.fsPath), file)); } catch (e) { /* no storage path */ }
+  // a workspace copy (DEWA: Add agents to this workspace) is what Copilot uses there, edits included
+  (roots || []).forEach(function (root) { cands.push(agentInstaller.workspacePath(root, file)); });
   cands.push(path.join(context.extensionPath, 'agents', file));
   for (const p of cands) {
     if (fs.existsSync(p)) {
@@ -58,7 +59,7 @@ async function run(vscode, opts) {
   const ev = { calls: [], names: [], flags: 0, masked: 0 };
   const meter = guardrails.meter(opts.model, ev);
   for (const suite of opts.suites) {
-    const ins = instructions(suite.agent, opts.context);
+    const ins = instructions(suite.agent, opts.context, ((vscode.workspace && vscode.workspace.workspaceFolders) || []).map(function (f) { return f.uri.fsPath; }));
     const res = { agent: suite.agent, source: ins ? ins.source : '', skipped: !ins, scenarios: [] };
     out.push(res);
     if (!ins) continue;

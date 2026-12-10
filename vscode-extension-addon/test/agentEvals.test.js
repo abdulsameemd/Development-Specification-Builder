@@ -88,12 +88,18 @@ test('runner: dry run with the agent instructions and no tools; good answers pas
   assert.strictEqual(r.results[0].skipped, true);
 });
 
-test('runner: the installed (edited) agent copy is tested; a hanging model times out; cancel stops', async () => {
+test('runner: the workspace (edited) agent copy is tested, else the shipped one; a hanging model times out; cancel stops', async () => {
   const f = fake(() => 'ok?');
-  const c = ctx(['dewa-fs-discovery.agent.md', '---\ndescription: x\n---\nMY EDITED RULES']);
-  const r = await ev.run(f.vscode, { suites: suite('dewa-fs-discovery'), model: f.model, context: c });
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-'));
+  fs.mkdirSync(path.join(ws, '.github', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(ws, '.github', 'agents', 'dewa-fs-discovery.agent.md'), '---\ndescription: x\n---\nMY EDITED RULES');
+  f.vscode.workspace = { workspaceFolders: [{ uri: { fsPath: ws } }] };
+  const r = await ev.run(f.vscode, { suites: suite('dewa-fs-discovery'), model: f.model, context: ctx() });
   assert.match(f.sent[0], /^MY EDITED RULES/);
-  assert.match(r.results[0].source, /User[\\/]prompts[\\/]dewa-fs-discovery\.agent\.md$/);
+  assert.match(r.results[0].source, /\.github[\\/]agents[\\/]dewa-fs-discovery\.agent\.md$/);
+  const s0 = fake(() => 'ok?');
+  const r0 = await ev.run(s0.vscode, { suites: suite('dewa-fs-discovery'), model: s0.model, context: ctx() });
+  assert.match(r0.results[0].source, /ext[\\/]agents[\\/]dewa-fs-discovery\.agent\.md$/);
   const h = fake(() => 'x', { hang: (t) => /create the table/.test(t) });
   const r2 = await ev.run(h.vscode, { suites: suite('dewa-fs-discovery'), model: h.model, context: ctx(), scenarioMs: 100, idleMs: 100 });
   const s = r2.results[0].scenarios.find((x) => x.id === 'read-only-create');

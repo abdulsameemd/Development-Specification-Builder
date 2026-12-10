@@ -288,46 +288,59 @@ function installCtx() {
   return { ctx: ctx, ext: ext, dest: path.join(user, 'prompts', installer.FILE) };
 }
 
-test('agent is installed into User/prompts and refreshed on update', async () => {
-  const t = installCtx();
-  assert.strictEqual(installer.promptsDir(t.ctx.globalStorageUri.fsPath), path.dirname(t.dest));
-  assert.strictEqual(await installer.install(fakeVscode(), t.ctx), 'installed');
-  assert.strictEqual(fs.readFileSync(t.dest, 'utf8'), 'v1');
-  assert.strictEqual(await installer.install(fakeVscode(), t.ctx), 'current');
-  fs.writeFileSync(path.join(t.ext, 'agents', installer.FILE), 'v2');
-  assert.strictEqual(await installer.install(fakeVscode(), t.ctx), 'updated');
-  assert.strictEqual(fs.readFileSync(t.dest, 'utf8'), 'v2');
+test('agents are declared in the manifest (chatAgents / chatPromptFiles), every file is shipped and named', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, '../../vscode-extension/package.json'), 'utf8'));
+  const agents = installer.FILES.filter((f) => /\.agent\.md$/.test(f)).sort();
+  assert.deepStrictEqual(m.contributes.chatAgents.map((x) => x.path).sort(), agents.map((f) => './agents/' + f));
+  assert.deepStrictEqual(m.contributes.chatPromptFiles.map((x) => x.path), ['./agents/dewa-build-report.prompt.md']);
+  assert.strictEqual(m.contributes.configuration.properties['dewaSpecBuilder.installAgent'], undefined, 'nothing is copied on start-up any more');
+  for (const f of agents) {
+    const md = fs.readFileSync(path.join(__dirname, '../agents', f), 'utf8');
+    assert.match(md, new RegExp('^---\\n(?:[^\\n]*\\n)*?name: "' + f.replace('.agent.md', '') + '"\\n'), f + ' has name: in its front matter');
+  }
 });
 
-test('an agent file the user edited is not replaced without asking', async () => {
+test('start-up removes the unedited User/prompts copies of earlier versions, keeps edited ones and files that are not ours', async () => {
   const t = installCtx();
-  await installer.install(fakeVscode(), t.ctx);
-  fs.writeFileSync(t.dest, 'my edits');
-  fs.writeFileSync(path.join(t.ext, 'agents', installer.FILE), 'v2');
-  assert.strictEqual(await installer.install(fakeVscode(), t.ctx), 'modified');
-  assert.strictEqual(fs.readFileSync(t.dest, 'utf8'), 'my edits');
-  assert.strictEqual(await installer.install(fakeVscode(), t.ctx, { force: true }), 'updated');
+  const dir = path.dirname(t.dest);
+  fs.mkdirSync(dir, { recursive: true });
+  const crypto = require('crypto');
+  const h = (x) => crypto.createHash('sha256').update(x).digest('hex');
+  fs.writeFileSync(t.dest, 'v1'); await t.ctx.globalState.update('dewaSpecBuilder.agentHash', h('v1'));               // ours, unedited
+  fs.writeFileSync(path.join(dir, 'dewa-abap.agent.md'), 'my edits'); await t.ctx.globalState.update(installer.hashKey('dewa-abap.agent.md'), h('a1')); // ours, edited
+  fs.writeFileSync(path.join(dir, 'dewa-fiori.agent.md'), 'someone else'); // never written by us
+  const r = await installer.removeOldCopies(t.ctx);
+  assert.strictEqual(r[installer.FILE], 'removed');
+  assert.ok(!fs.existsSync(t.dest));
+  assert.strictEqual(t.ctx.globalState.get('dewaSpecBuilder.agentHash'), undefined);
+  assert.strictEqual(r['dewa-abap.agent.md'], 'kept-edited');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'dewa-abap.agent.md'), 'utf8'), 'my edits');
+  assert.strictEqual(r['dewa-fiori.agent.md'], 'none');
+  assert.ok(fs.existsSync(path.join(dir, 'dewa-fiori.agent.md')));
+  assert.strictEqual(installer.promptsDir(t.ctx.globalStorageUri.fsPath), dir);
 });
 
-test('all agents are installed; each keeps its own edited-copy protection; the first keeps its old key', async () => {
+test('DEWA: Add agents to this workspace writes .github/agents and .github/prompts; a different copy is replaced only after Replace', async () => {
   const t = installCtx();
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap.agent.md'), 'a1');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap-change.agent.md'), 'c1');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori.agent.md'), 'f1');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-fiori-review.agent.md'), 'r1');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-codereview.agent.md'), 'cr1');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-build-report.prompt.md'), 'p1');
-  assert.deepStrictEqual(installer.FILES, ['dewa-fs-discovery.agent.md', 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md', 'dewa-build-report.prompt.md']);
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'installed', 'dewa-abap.agent.md': 'installed', 'dewa-abap-change.agent.md': 'installed', 'dewa-fiori.agent.md': 'installed', 'dewa-fiori-review.agent.md': 'installed', 'dewa-codereview.agent.md': 'installed', 'dewa-build-report.prompt.md': 'installed' });
-  assert.strictEqual(fs.readFileSync(path.join(path.dirname(t.dest), 'dewa-fiori.agent.md'), 'utf8'), 'f1');
-  const changeDest = path.join(path.dirname(t.dest), 'dewa-abap-change.agent.md');
-  assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'c1');
-  assert.ok(t.ctx.globalState.get('dewaSpecBuilder.agentHash'), 'old key for dewa-fs-discovery');
-  fs.writeFileSync(changeDest, 'my change-agent edits');
-  fs.writeFileSync(path.join(t.ext, 'agents', 'dewa-abap-change.agent.md'), 'c2');
-  fs.writeFileSync(path.join(t.ext, 'agents', installer.FILE), 'v2');
-  assert.deepStrictEqual(await installer.installAll(fakeVscode(), t.ctx), { 'dewa-fs-discovery.agent.md': 'updated', 'dewa-abap.agent.md': 'current', 'dewa-abap-change.agent.md': 'modified', 'dewa-fiori.agent.md': 'current', 'dewa-fiori-review.agent.md': 'current', 'dewa-codereview.agent.md': 'current', 'dewa-build-report.prompt.md': 'current' });
-  assert.strictEqual(fs.readFileSync(changeDest, 'utf8'), 'my change-agent edits');
+  for (const f of installer.FILES) fs.writeFileSync(path.join(t.ext, 'agents', f), f + ' v1');
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-'));
+  const all = (v) => Object.fromEntries(installer.FILES.map((f) => [f, v]));
+  assert.deepStrictEqual(await installer.addToWorkspace(fakeVscode(), t.ctx, ws), all('written'));
+  assert.strictEqual(fs.readFileSync(path.join(ws, '.github/agents/dewa-abap.agent.md'), 'utf8'), 'dewa-abap.agent.md v1');
+  assert.strictEqual(fs.readFileSync(path.join(ws, '.github/prompts/dewa-build-report.prompt.md'), 'utf8'), 'dewa-build-report.prompt.md v1');
+  assert.ok(!fs.existsSync(path.join(ws, '.github/agents/dewa-build-report.prompt.md')));
+  assert.deepStrictEqual(await installer.addToWorkspace(fakeVscode(), t.ctx, ws), all('current'));
+  const mine = path.join(ws, '.github/agents/dewa-abap-change.agent.md');
+  fs.writeFileSync(mine, 'my edits');
+  const vs = fakeVscode();
+  const asked = [];
+  vs.window.showWarningMessage = async (msg) => { asked.push(msg); return 'Keep mine'; };
+  assert.strictEqual((await installer.addToWorkspace(vs, t.ctx, ws, { ask: true }))['dewa-abap-change.agent.md'], 'kept');
+  assert.match(asked[0], /dewa-abap-change\.agent\.md/);
+  assert.strictEqual(fs.readFileSync(mine, 'utf8'), 'my edits');
+  vs.window.showWarningMessage = async () => 'Replace';
+  assert.strictEqual((await installer.addToWorkspace(vs, t.ctx, ws, { ask: true }))['dewa-abap-change.agent.md'], 'written');
+  assert.strictEqual(fs.readFileSync(mine, 'utf8'), 'dewa-abap-change.agent.md v1');
 });
 
 test('the dewa-abap-change agent file: front matter, ADT tools only, the confirmation and scope rules', () => {
@@ -396,7 +409,7 @@ test('the VSIX manifest carries the add-on contributions and the builder extensi
   const cmds = m.contributes.commands.map((x) => x.command);
   assert.ok(cmds.includes('dewa.specBuilder.open') && cmds.includes('dewa.specBuilder.installAgent'));
   assert.strictEqual(m.contributes.languageModelTools[0].name, submitTool.TOOL_NAME);
-  assert.ok(['dewaSpecBuilder.discoveryTools', 'dewaSpecBuilder.maxToolRounds', 'dewaSpecBuilder.installAgent'].every((k) => m.contributes.configuration.properties[k]));
+  assert.ok(['dewaSpecBuilder.discoveryTools', 'dewaSpecBuilder.maxToolRounds'].every((k) => m.contributes.configuration.properties[k]));
   assert.ok(m.activationEvents.includes('onUri') && m.activationEvents.includes('onWebviewPanel:dewaSpecBuilder'));
 });
 

@@ -1,11 +1,17 @@
 'use strict';
-/* Installs the Spec Builder's Copilot agents – dewa-fs-discovery (read-only SAP discovery), dewa-abap-change
-   (changes existing ABAP from a Technical spec) dewa-fiori (builds the Fiori app of a Technical spec)
-   dewa-fiori-review (reviews Fiori / UI5 front ends), dewa-abap (builds new backend objects) and dewa-codereview
-   (reviews ABAP / CDS / RAP / CAP code) – into the user's VS Code prompts folder (…/User/prompts), where
-   Copilot Chat picks up custom agents. Used by the standalone "DEWA SAP Spec Builder" extension; an extension that already
-   installs the DEWA agents can ship the file its own way instead.
-   A copy the user has edited is never overwritten silently. */
+/* The Spec Builder's Copilot agents – dewa-fs-discovery (read-only SAP discovery), dewa-abap (new backend objects),
+   dewa-abap-change (changes existing ABAP from a Technical spec), dewa-fiori (the Fiori app of a Technical spec),
+   dewa-fiori-review (reviews Fiori / UI5 front ends), dewa-codereview (reviews ABAP / CDS / RAP / CAP) – and the
+   /dewa-build-report prompt.
+
+   How Copilot finds them:
+   1. The extension manifest declares them (contributes.chatAgents / chatPromptFiles, see package.contributes.json),
+      so VS Code lists them wherever the extension is installed – local, remote, any profile.
+   2. For hosts that do not read extension agents (older VS Code, SAP Business Application Studio) the command
+      "DEWA: Add agents to this workspace" writes them to .github/agents and .github/prompts of the open folder,
+      the workspace location every Copilot version with custom agents reads.
+   Earlier versions copied the files into …/User/prompts. Those copies would now show up twice, so start-up removes
+   the ones this extension wrote and nobody edited; an edited copy is never deleted. */
 
 const fs = require('fs');
 const path = require('path');
@@ -18,44 +24,62 @@ function hashKey(file) { return file === FILE ? 'dewaSpecBuilder.agentHash' : 'd
 
 function hash(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 
-/* globalStorageUri is …/User/globalStorage/<publisher.name>; the prompts folder is its sibling …/User/prompts.
-   Works for Windows, macOS, Linux, Insiders and portable installs. */
+/* where earlier versions copied the files: globalStorageUri is …/User/globalStorage/<publisher.name>, the prompts
+   folder its sibling …/User/prompts */
 function promptsDir(globalStoragePath) { return path.join(path.dirname(path.dirname(globalStoragePath)), 'prompts'); }
 
-/* → 'installed' | 'updated' | 'current' | 'modified' (user edited it; left alone) | 'missing-source' */
-async function install(vscode, context, opts) {
-  opts = opts || {};
-  const file = opts.file || FILE;
-  const HASH_KEY = hashKey(file);
-  const src = path.join(context.extensionPath, opts.agentPath || path.join('agents', file));
-  if (!fs.existsSync(src)) return 'missing-source';
-  const content = fs.readFileSync(src);
-  const dir = promptsDir(context.globalStorageUri.fsPath);
-  const dest = path.join(dir, file);
-  const last = context.globalState.get(HASH_KEY);
-  let status = 'installed';
-  if (fs.existsSync(dest)) {
-    const cur = hash(fs.readFileSync(dest));
-    if (cur === hash(content)) { await context.globalState.update(HASH_KEY, cur); return 'current'; }
-    const edited = !last || cur !== last; // not the copy we wrote last time
-    if (edited && !opts.force) {
-      if (!opts.ask) return 'modified';
-      const pick = await vscode.window.showWarningMessage('Your copy of ' + file + ' was changed. Replace it with the version from DEWA SAP Spec Builder?', 'Replace', 'Keep mine');
-      if (pick !== 'Replace') return 'modified';
-    }
-    status = 'updated';
-  }
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(dest, content);
-  await context.globalState.update(HASH_KEY, hash(content));
-  return status;
-}
+/* the workspace location of a file: agents → .github/agents, prompts → .github/prompts */
+function workspacePath(root, file) { return path.join(root, '.github', /\.prompt\.md$/.test(file) ? 'prompts' : 'agents', file); }
 
-/* All agents → { 'dewa-fs-discovery.agent.md': status, 'dewa-abap-change.agent.md': status } */
-async function installAll(vscode, context, opts) {
+/* remove the …/User/prompts copies of earlier versions that nobody edited (they would be listed twice next to the
+   agents the manifest declares) → { file: 'removed' | 'kept-edited' | 'none' } */
+async function removeOldCopies(context) {
   const out = {};
-  for (const file of FILES) out[file] = await install(vscode, context, Object.assign({}, opts || {}, { file: file, agentPath: undefined }));
+  let dir;
+  try { dir = promptsDir(context.globalStorageUri.fsPath); } catch (e) { return out; }
+  for (const file of FILES) {
+    const dest = path.join(dir, file), key = hashKey(file), last = context.globalState.get(key);
+    if (!fs.existsSync(dest)) { out[file] = 'none'; continue; }
+    if (!last) { out[file] = 'none'; continue; } // not ours (we never wrote it): leave it alone
+    if (hash(fs.readFileSync(dest)) === last) {
+      fs.unlinkSync(dest);
+      await context.globalState.update(key, undefined);
+      out[file] = 'removed';
+    } else out[file] = 'kept-edited';
+  }
   return out;
 }
 
-module.exports = { install: install, installAll: installAll, promptsDir: promptsDir, FILE: FILE, FILES: FILES };
+/* copy the files into <root>/.github/agents and .github/prompts → { file: 'written' | 'current' | 'kept' | 'missing-source' }.
+   A different file already there (an edited or older copy) is replaced only after Replace (opts.ask) or with opts.force. */
+async function addToWorkspace(vscode, context, root, opts) {
+  opts = opts || {};
+  const out = {};
+  const differ = [];
+  for (const file of FILES) {
+    const src = path.join(context.extensionPath, 'agents', file);
+    if (!fs.existsSync(src)) { out[file] = 'missing-source'; continue; }
+    const dest = workspacePath(root, file);
+    if (fs.existsSync(dest) && hash(fs.readFileSync(dest)) !== hash(fs.readFileSync(src))) differ.push(file);
+  }
+  let replace = !!opts.force;
+  if (differ.length && !replace && opts.ask) {
+    const pick = await vscode.window.showWarningMessage(differ.length + ' agent file(s) in .github differ from the version in DEWA SAP Spec Builder (' + differ.join(', ') + '). Replace them?', 'Replace', 'Keep mine');
+    replace = pick === 'Replace';
+  }
+  for (const file of FILES) {
+    if (out[file]) continue;
+    const src = fs.readFileSync(path.join(context.extensionPath, 'agents', file));
+    const dest = workspacePath(root, file);
+    if (fs.existsSync(dest)) {
+      if (hash(fs.readFileSync(dest)) === hash(src)) { out[file] = 'current'; continue; }
+      if (!replace) { out[file] = 'kept'; continue; }
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, src);
+    out[file] = 'written';
+  }
+  return out;
+}
+
+module.exports = { removeOldCopies: removeOldCopies, addToWorkspace: addToWorkspace, workspacePath: workspacePath, promptsDir: promptsDir, hashKey: hashKey, FILE: FILE, FILES: FILES };
