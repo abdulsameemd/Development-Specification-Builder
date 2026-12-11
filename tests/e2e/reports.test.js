@@ -340,3 +340,59 @@ test('pricing: Cost card, USD / AED columns, Pricing block and bottom line with 
     await browser.close();
   }
 });
+
+test('portfolio: usage and cost across builds – list entry, totals, by month / agent, Word and PDF; a build without a rate is counted in AIU only', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-'));
+  for (const d of ['assets', 'js', 'reports']) fs.mkdirSync(path.join(root, d), { recursive: true });
+  ['assets/moro-logo.svg', 'assets/dewa-logo.svg', 'js/docx.js', 'reports/brand-dewa.json'].forEach((x) => fs.copyFileSync(path.join(ROOT, x), path.join(root, x)));
+  fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'reports/AIFC26-17'), path.join(root, 'reports/AIFC26-17'), { recursive: true });
+  // a second build: November, dewa-fiori, no pricing rate
+  fs.mkdirSync(path.join(root, 'reports/AIFC26-09'));
+  const dm = fs.readFileSync(path.join(ROOT, 'reports/AIFC26-17/dashboard.md'), 'utf8').replace(/```json\n([\s\S]*?)\n```/, (m, j) => {
+    const o = JSON.parse(j); delete o.pricing; o.model_info.agent = 'dewa-fiori'; o.totals.aiu = 1000; o.totals.calls = 100; o.totals.sap_objects = 4;
+    return '```json\n' + JSON.stringify(o, null, 2) + '\n```';
+  });
+  fs.writeFileSync(path.join(root, 'reports/AIFC26-09/dashboard.md'), dm);
+  fs.writeFileSync(path.join(root, 'reports/AIFC26-09/report.json'), JSON.stringify({ title: 'Leave app', module: 'HCM', date: '2026-11-20' }));
+  const out = path.join(root, 'out.html');
+  reports.build(root, out);
+  const browser = await chromium.launch();
+  try {
+    for (const file of [out, out.replace(/\.html$/, '-DEWA.html')]) {
+      if (!fs.existsSync(file)) continue;
+      const p = await open(browser, file);
+      assert.match(await p.locator('.case.port').innerText(), /Portfolio[\s\S]*2 apps · 9,720 AIU · AED 320\.26/);
+      await p.click('[data-case="PORTFOLIO"]');
+      const main = await p.locator('#main').innerText();
+      assert.match(main, /TOTAL AIU\s*9,720\.49/i);
+      assert.match(main, /COST\s*AED 320\.26\s*USD 87\.20[\s\S]*1 application\(s\) without a pricing rate not included/i);
+      assert.match(main, /SAP OBJECTS\s*22/i);
+      assert.match(main, /By month[\s\S]*2026-11[\s\S]*2026-12/i);
+      assert.match(main, /By agent[\s\S]*dewa-abap[\s\S]*dewa-fiori/i);
+      assert.strictEqual(await p.locator('svg[aria-label="AIU per application"] rect.bar').count(), 2);
+      assert.doesNotMatch(main, /NaN|undefined/);
+      // Word
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dl="portfolio|docx"]')]);
+      assert.strictEqual(dl.suggestedFilename(), 'PORTFOLIO_Copilot_Builds_Portfolio.docx');
+      const doc = unzipStored(fs.readFileSync(await dl.path()))['word/document.xml'].toString();
+      assert.match(doc, /Copilot Build Report · Portfolio/);
+      assert.match(doc, /1\. Totals/);
+      assert.doesNotMatch(doc, /TO BE CONFIRMED/);
+      assert.match(doc, /By agent/);
+      // PDF layout: cover + the portfolio, no sign-off page
+      await p.evaluate(() => window.CBR.printDoc('PORTFOLIO', ['portfolio']));
+      assert.strictEqual(await p.locator('.pdoc').count(), 1);
+      assert.match(await p.locator('.pdoc').innerText(), /Totals[\s\S]*Applications[\s\S]*By month/);
+      // a row links to its application
+      await p.reload(); await p.waitForFunction(() => window.CBR);
+      await p.click('[data-case="PORTFOLIO"]');
+      await p.click('#main a[data-case="AIFC26-09"]');
+      assert.match(await p.locator('#tabs').innerText(), /Dashboard/);
+      assert.deepStrictEqual(p.errors, []);
+      await p.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});

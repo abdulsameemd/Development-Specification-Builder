@@ -292,7 +292,9 @@ test('agents are declared in the manifest (chatAgents / chatPromptFiles), every 
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, '../../vscode-extension/package.json'), 'utf8'));
   const agents = installer.FILES.filter((f) => /\.agent\.md$/.test(f)).sort();
   assert.deepStrictEqual(m.contributes.chatAgents.map((x) => x.path).sort(), agents.map((f) => './agents/' + f));
-  assert.deepStrictEqual(m.contributes.chatPromptFiles.map((x) => x.path), ['./agents/dewa-build-report.prompt.md']);
+  assert.deepStrictEqual(m.contributes.chatPromptFiles.map((x) => x.path), ['./agents/dewa-build-report.prompt.md', './agents/dewa-abap-unit.prompt.md']);
+  assert.deepStrictEqual(m.contributes.chatInstructions.map((x) => x.path), ['./instructions/dewa-abap-standards.instructions.md', './instructions/dewa-fiori-standards.instructions.md']);
+  for (const x of [].concat(m.contributes.chatPromptFiles, m.contributes.chatInstructions)) assert.ok(installer.FILES.includes(path.basename(x.path)), x.path + ' is in installer.FILES');
   assert.strictEqual(m.contributes.configuration.properties['dewaSpecBuilder.installAgent'], undefined, 'nothing is copied on start-up any more');
   for (const f of agents) {
     const md = fs.readFileSync(path.join(__dirname, '../agents', f), 'utf8');
@@ -322,13 +324,15 @@ test('start-up removes the unedited User/prompts copies of earlier versions, kee
 
 test('DEWA: Add agents to this workspace writes .github/agents and .github/prompts; a different copy is replaced only after Replace', async () => {
   const t = installCtx();
-  for (const f of installer.FILES) fs.writeFileSync(path.join(t.ext, 'agents', f), f + ' v1');
+  for (const f of installer.FILES) { const src = installer.sourcePath(t.ext, f); fs.mkdirSync(path.dirname(src), { recursive: true }); fs.writeFileSync(src, f + ' v1'); }
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-'));
   const all = (v) => Object.fromEntries(installer.FILES.map((f) => [f, v]));
   assert.deepStrictEqual(await installer.addToWorkspace(fakeVscode(), t.ctx, ws), all('written'));
   assert.strictEqual(fs.readFileSync(path.join(ws, '.github/agents/dewa-abap.agent.md'), 'utf8'), 'dewa-abap.agent.md v1');
   assert.strictEqual(fs.readFileSync(path.join(ws, '.github/prompts/dewa-build-report.prompt.md'), 'utf8'), 'dewa-build-report.prompt.md v1');
   assert.ok(!fs.existsSync(path.join(ws, '.github/agents/dewa-build-report.prompt.md')));
+  assert.strictEqual(fs.readFileSync(path.join(ws, '.github/prompts/dewa-abap-unit.prompt.md'), 'utf8'), 'dewa-abap-unit.prompt.md v1');
+  assert.strictEqual(fs.readFileSync(path.join(ws, '.github/instructions/dewa-abap-standards.instructions.md'), 'utf8'), 'dewa-abap-standards.instructions.md v1');
   assert.deepStrictEqual(await installer.addToWorkspace(fakeVscode(), t.ctx, ws), all('current'));
   const mine = path.join(ws, '.github/agents/dewa-abap-change.agent.md');
   fs.writeFileSync(mine, 'my edits');
@@ -341,6 +345,34 @@ test('DEWA: Add agents to this workspace writes .github/agents and .github/promp
   vs.window.showWarningMessage = async () => 'Replace';
   assert.strictEqual((await installer.addToWorkspace(vs, t.ctx, ws, { ask: true }))['dewa-abap-change.agent.md'], 'written');
   assert.strictEqual(fs.readFileSync(mine, 'utf8'), 'dewa-abap-change.agent.md v1');
+});
+
+test('hand-offs: every handoffs[].agent is an agent we ship (or agent mode); builder → reviewer → /dewa-build-report', () => {
+  const dir = path.join(__dirname, '../agents');
+  const ours = fs.readdirSync(dir).filter((f) => f.endsWith('.agent.md')).map((f) => f.replace('.agent.md', ''));
+  const handoffs = {};
+  for (const a of ours) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(fs.readFileSync(path.join(dir, a + '.agent.md'), 'utf8'))[1];
+    const block = /^handoffs:\n((?:  .*\n?)*)/m.exec(fm + '\n');
+    handoffs[a] = block ? [...block[1].matchAll(/^    agent: (\S+)$/gm)].map((x) => x[1]) : [];
+    for (const to of handoffs[a]) assert.ok(to === 'agent' || ours.includes(to), a + ' → ' + to);
+    if (block) assert.match(block[1], /send: false/, a + ': the developer sees the prompt first');
+  }
+  assert.deepStrictEqual(handoffs, { 'dewa-abap': ['dewa-codereview'], 'dewa-abap-change': ['dewa-codereview'], 'dewa-codereview': ['agent'], 'dewa-fiori': ['dewa-fiori-review'], 'dewa-fiori-review': ['agent'], 'dewa-fs-discovery': [] });
+  assert.match(fs.readFileSync(path.join(dir, 'dewa-codereview.agent.md'), 'utf8'), /prompt: "\/dewa-build-report /);
+});
+
+test('DEWA standards instructions: generated from the agent files and up to date; front matter with applyTo', () => {
+  const gen = require('../../scripts/build-instructions');
+  assert.deepStrictEqual(gen.run(true), [], 'run node scripts/build-instructions.js');
+  const abap = fs.readFileSync(path.join(__dirname, '../instructions/dewa-abap-standards.instructions.md'), 'utf8');
+  assert.match(abap, /^---\nname: "DEWA ABAP standards"\ndescription: ".+"\napplyTo: ".*\*\.abap.*"\n---\n/);
+  for (const h of ['## 1.12 ', '## 1.13 ', '## 1.14 ', '## 2.1 Object naming', '## 2.7 DEWA program header']) assert.ok(abap.includes(h), h);
+  assert.doesNotMatch(abap, /# 3\. Self-check/);
+  const fiori = fs.readFileSync(path.join(__dirname, '../instructions/dewa-fiori-standards.instructions.md'), 'utf8');
+  assert.match(fiori, /applyTo: ".*webapp.*"/);
+  assert.match(fiori, /Never edit `webapp\/localService/);
+  assert.match(fiori, /No real data/);
 });
 
 test('the dewa-abap-change agent file: front matter, ADT tools only, the confirmation and scope rules', () => {

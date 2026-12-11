@@ -5,6 +5,11 @@ description: Reviews SAP Fiori / SAPUI5 front-end apps (Fiori elements, FPM exte
 # server, used READ-ONLY here (service binding, CDS access control, BDEF authorization).
 # Built-in tool sets: search (read the app), runCommands (lint / audit / build / test), edit (ONLY after CONFIRM FIX).
 tools: ['ui5-mcp/*', 'fiori-mcp/*', 'adt-mcp-server/*', 'search', 'runCommands', 'edit']
+handoffs:
+  - label: "Write the build report (/dewa-build-report)"
+    agent: agent
+    prompt: "/dewa-build-report Write the build report of this session: the dashboard, the as-built TS and the build summary."
+    send: false
 ---
 
 # dewa-fiori-review — code review for Fiori / UI5 front ends

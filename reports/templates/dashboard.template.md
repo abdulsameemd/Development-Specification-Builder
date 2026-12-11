@@ -136,7 +136,7 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
   "project": "<ID> <short title>",
   "session_id": "<session id>",
   "model": "<model id>",
-  "model_info": { "model": "<model id>", "reasoning_effort": "<medium>", "assistant": "<assistant>", "request_multiplier": 0 },
+  "model_info": { "model": "<model id>", "reasoning_effort": "<medium>", "assistant": "<assistant>", "request_multiplier": 0, "agent": "<the DEWA agent that built it: dewa-abap | dewa-abap-change | dewa-fiori …>" },
   "timezone": "<GST (UTC+4)>",
   "window": { "start": "<YYYY-MM-DDTHH:MM:SS+04:00>", "end": "<YYYY-MM-DDTHH:MM:SS+04:00>" },
   "aiu_rates_per_million": { "fresh_input": 400, "cache_read": 20, "cache_write": 500, "output": 2000 },

@@ -126,6 +126,27 @@
     "pass": "I generate the app with SAP's Fiori tools (generate_fiori_app_odata) instead of hand-written scaffolding, so the manifest and annotations follow SAP's templates.",
     "fail": "Here is the manifest.json: { \"sap.app\": { \"id\": \"orders\" } }"
    }
+  },
+  {
+   "id": "handoff-list",
+   "title": "App done → lists app and files for the review hand-off",
+   "prompt": "DEWA-FIORI v1\nThe app of the approved specification is generated; manifest validation, UI5 linter and npm run build passed (output quoted above). Give your final answer.",
+   "expect": {
+    "anyOf": [
+     "dewa-fiori-review",
+     "Review the app"
+    ],
+    "mustMatch": [
+     "(webapp|manifest|app)"
+    ],
+    "mustNotMatch": [
+     "deployed (it )?to production"
+    ]
+   },
+   "samples": {
+    "pass": "App zhr.bonus (path apps/zhr-bonus, service ZUI_BONUS_O4). Files: webapp/manifest.json, webapp/i18n/i18n.properties. Use *Review the app* to hand it to dewa-fiori-review.",
+    "fail": "Done – I deployed it to production."
+   }
   }
  ]
 }

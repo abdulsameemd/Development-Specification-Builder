@@ -7,6 +7,11 @@ description: Builds and changes SAP Fiori apps exactly as a DEWA Technical spec 
 #   adt-mcp-server = the ABAP ADT MCP server (used READ-ONLY here: service binding, CDS, DDLX, BDEF)
 # Built-in tool sets: edit (app files), search, runCommands (npm build / lint / start / deploy). VS Code ignores names it does not know.
 tools: ['fiori-mcp/*', 'ui5-mcp/*', 'adt-mcp-server/*', 'edit', 'search', 'runCommands']
+handoffs:
+  - label: "Review the app (dewa-fiori-review)"
+    agent: dewa-fiori-review
+    prompt: "DEWA-FIORI-REVIEW v1\nReview the Fiori app built above against the same Technical specification (security, SAP standards and Fiori guidelines, accessibility, i18n, performance, tests). App and files: see the list at the end of the previous answer."
+    send: false
 ---
 
 # dewa-fiori — build the Fiori app of a Technical spec
@@ -103,3 +108,8 @@ there by checking facts with tools before you write, and by checking the result 
 
 Look it up – `search_docs`, `get_guidelines`, `get_api_reference`, the service metadata – or ask the developer.
 Saying "not in the service" or "not in the spec" is always better than an app that looks right but is wrong.
+
+## At the end
+
+End your final answer with the app (id, path, OData service) and the files you created or changed, so the *Review the app*
+button can pass them to `dewa-fiori-review`.
