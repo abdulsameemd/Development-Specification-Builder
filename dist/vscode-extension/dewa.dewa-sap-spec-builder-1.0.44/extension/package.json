@@ -2,7 +2,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.42",
+  "version": "1.0.44",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -44,7 +44,7 @@
       },
       {
         "command": "dewa.specBuilder.installAgent",
-        "title": "Reinstall Spec Builder agents (dewa-fs-discovery, dewa-abap, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-codereview, /dewa-build-report)",
+        "title": "Add agents to this workspace (.github/agents – for SAP BAS or a VS Code that does not list the DEWA agents)",
         "category": "DEWA"
       },
       {
@@ -61,6 +61,31 @@
         "command": "dewa.specBuilder.testAgents",
         "title": "Test the agents (evals – dry run with your Copilot model)",
         "category": "DEWA"
+      }
+    ],
+    "chatAgents": [
+      {
+        "path": "./agents/dewa-abap.agent.md"
+      },
+      {
+        "path": "./agents/dewa-abap-change.agent.md"
+      },
+      {
+        "path": "./agents/dewa-codereview.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fiori.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fiori-review.agent.md"
+      },
+      {
+        "path": "./agents/dewa-fs-discovery.agent.md"
+      }
+    ],
+    "chatPromptFiles": [
+      {
+        "path": "./agents/dewa-build-report.prompt.md"
       }
     ],
     "configuration": {
@@ -213,11 +238,6 @@
           "minimum": 1,
           "maximum": 4,
           "markdownDescription": "How many SAP tool calls may run at the same time (1–4). Default **1**: one after another – the ABAP ADT MCP server keeps one logon session per destination and can refuse the destination when several calls start at once. Higher is faster only if your MCP server supports parallel calls. The first SAP call of a job always runs alone (logon, up to 3 minutes)."
-        },
-        "dewaSpecBuilder.installAgent": {
-          "type": "boolean",
-          "default": true,
-          "description": "Install the Spec Builder agents (dewa-fs-discovery, dewa-abap, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-codereview, /dewa-build-report) into the VS Code prompts folder on start-up (an edited copy is never replaced)."
         },
         "dewaSpecBuilder.fioriMcp.enabled": {
           "type": "boolean",

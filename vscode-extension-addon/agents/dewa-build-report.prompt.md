@@ -24,7 +24,8 @@ Run this at the **end of a development, in the same chat**, so everything below 
 7. Do not change anything in SAP while writing these files.
 8. **Updates after change requests:** when the files already exist (a later development day, change requests, code review fixes), rewrite each file completely in its template format – one version of the truth, not an addendum. The TS keeps its 13 sections (fold the changes into them, extend the version line and the decisions), never appends the source code or the old long sections; the summary keeps its 7 sections (change requests as 1.1, the code review as 6.1 under Checks run).
 9. **The dashboard always has its ```json block.** For a build over several days add `days` (one entry per day: date, label, calls, input, cache_read, cache_write, fresh_input, output, aiu) and use the development steps as `phases`. Leave out what was not measured (e.g. tool calls, context growth) and write "Not measured in this data pack" under that section – never estimate.
-10. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.
+10. **Pricing only with a known rate:** add §11 Pricing and the JSON `pricing` key (`usd_per_aiu`, `currency`, `fx`, `source`, `note`) only when the developer gives a rate or the organisation has an agreed one – never guess a price. Always state that it is the list price beyond the Copilot plan allowance (the invoice impact may be lower or zero), and label any saving as an estimate (`avoidable_aiu`). The page computes the amounts from the AIU.
+11. At the end, list the three files and tell the developer the next step: in VS Code run **DEWA: Create build report page** and pick the three files – one HTML page with the Dashboard / Technical Specification / Build Summary tabs is created (PDF and Word are downloaded from the page). In the repository the same page is built by copying them to `reports/<ID>/` with the names above and running `npm run build:reports`.
 
 ## Template A – Dashboard
 
@@ -194,6 +195,7 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
   "tool_groups": { "sap_read": 0, "sap_write": 0, "sap_quality": 0, "sap_transport": 0, "local": 0, "human_in_loop": 0, "telemetry_orchestration": 0 },
   "tools": { "<tool name>": 0 },
   "days": [ { "date": "YYYY-MM-DD", "label": "<day – what was done>", "calls": 0, "input": 0, "cache_read": 0, "cache_write": 0, "fresh_input": 0, "output": 0, "aiu": 0 } ],
+  "pricing": { "usd_per_aiu": 0.01, "currency": "<local currency, e.g. AED>", "fx": 0, "source": "<where the rate comes from>", "source_url": "https://…", "note": "List price beyond the plan allowance – the actual invoice impact may be lower or zero", "avoidable_aiu": [0, 0], "avoidable_note": "<estimate: how it could be avoided>" },
   "insights": [ "<one measured finding per line, 4 to 6 lines>" ]
 }
 ```
@@ -201,6 +203,20 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
 ## 10. Insights
 
 1. **<Short title>:** <one measured finding and what to do about it>.
+
+## 11. Pricing (only if a rate is known)
+
+Only when the developer gives a rate, or the organisation has an agreed one: leave the section and the JSON `pricing` key out
+otherwise. The page and Word compute every amount as AIU × `usd_per_aiu` (× `fx` for the local currency), so the JSON holds
+only the rate, never amounts.
+
+| Item | Value |
+|---|---|
+| Rate | 1 AIU = USD <rate> (<source>) |
+| Exchange rate | 1 USD = <fx> <currency> |
+| Caveat | List price for usage beyond the Copilot plan allowance – the actual invoice impact may be lower or zero |
+| Total | <currency> <AIU × rate × fx> / USD <AIU × rate> |
+| Avoidable cost | <estimate – not measured>: <AIU range> ≈ <currency range> |
 ````
 
 ## Template B – As-built Technical Specification

@@ -163,6 +163,7 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
   "tool_groups": { "sap_read": 0, "sap_write": 0, "sap_quality": 0, "sap_transport": 0, "local": 0, "human_in_loop": 0, "telemetry_orchestration": 0 },
   "tools": { "<tool name>": 0 },
   "days": [ { "date": "YYYY-MM-DD", "label": "<day – what was done>", "calls": 0, "input": 0, "cache_read": 0, "cache_write": 0, "fresh_input": 0, "output": 0, "aiu": 0 } ],
+  "pricing": { "usd_per_aiu": 0.01, "currency": "<local currency, e.g. AED>", "fx": 0, "source": "<where the rate comes from>", "source_url": "https://…", "note": "List price beyond the plan allowance – the actual invoice impact may be lower or zero", "avoidable_aiu": [0, 0], "avoidable_note": "<estimate: how it could be avoided>" },
   "insights": [ "<one measured finding per line, 4 to 6 lines>" ]
 }
 ```
@@ -170,3 +171,17 @@ Pauses longer than about 5 minutes (waiting for an answer, `CONFIRM …`, the SA
 ## 10. Insights
 
 1. **<Short title>:** <one measured finding and what to do about it>.
+
+## 11. Pricing (only if a rate is known)
+
+Only when the developer gives a rate, or the organisation has an agreed one: leave the section and the JSON `pricing` key out
+otherwise. The page and Word compute every amount as AIU × `usd_per_aiu` (× `fx` for the local currency), so the JSON holds
+only the rate, never amounts.
+
+| Item | Value |
+|---|---|
+| Rate | 1 AIU = USD <rate> (<source>) |
+| Exchange rate | 1 USD = <fx> <currency> |
+| Caveat | List price for usage beyond the Copilot plan allowance – the actual invoice impact may be lower or zero |
+| Total | <currency> <AIU × rate × fx> / USD <AIU × rate> |
+| Avoidable cost | <estimate – not measured>: <AIU range> ≈ <currency range> |

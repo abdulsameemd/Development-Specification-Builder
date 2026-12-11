@@ -23,9 +23,44 @@ function pct(x) { return x == null ? '–' : (x * 100).toFixed(1) + ' %'; }
 function cell(t) { return String(t == null ? '' : t).replace(/\|/g, '\\|').replace(/\n/g, ' '); }
 function table(head, rows) { return ['| ' + head.map(cell).join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|'].concat(rows.map((r) => '| ' + r.map(cell).join(' | ') + ' |')).join('\n'); }
 const TOKEN = { cache_read: 'Cache read', cache_write: 'Cache write', output: 'Output', fresh_input: 'Fresh input' };
+/* cost of an amount of AIU at the dashboard's pricing { usd_per_aiu, fx, currency }: { usd, local, cur } or null.
+   Amounts are always computed from the AIU, never stored, so they cannot drift from the AIU numbers. */
+function cost(aiu, p) {
+  if (!p || !p.usd_per_aiu || aiu == null || isNaN(aiu)) return null;
+  const usd = aiu * p.usd_per_aiu;
+  return { usd: usd, local: p.fx ? usd * p.fx : null, cur: p.fx ? (p.currency || 'local') : 'USD' };
+}
+function money(aiu, p, usd) { const c = cost(aiu, p); return !c ? '' : num(usd || c.local == null ? c.usd : c.local, 2); }
 const GROUP = { sap_read: 'SAP read (ADT)', sap_write: 'SAP write (ADT)', sap_quality: 'SAP check / unit / ATC', sap_transport: 'SAP transport', local: 'Local files / shell', human_in_loop: 'Human-in-the-loop', telemetry_orchestration: 'Telemetry / orchestration' };
 
+/* the Pricing section of the Word dashboard (only when the JSON has a pricing rate) */
+function pricingMd(d) {
+  const p = d.pricing, t = d.totals || {}, c = p && cost(t.aiu, p);
+  if (!c) return '';
+  const loc = c.local != null, cur = c.cur, eff = d.efficiency || {};
+  const head = (first) => [first, 'AIU', 'USD'].concat(loc ? [cur] : []);
+  const r = (label, aiu) => [label, num(aiu, 2), money(aiu, p, true)].concat(loc ? [money(aiu, p)] : []);
+  const out = ['## 6. Pricing (USD' + (loc ? ' / ' + cur : '') + ')', '',
+    'Rate: 1 AIU = USD ' + p.usd_per_aiu + (loc ? ', 1 USD = ' + p.fx + ' ' + cur : '') + (p.source ? '. Source: ' + p.source + (p.source_url ? ' (' + p.source_url + ')' : '') : '') + '.', ''];
+  if (p.note) out.push('> ' + p.note, '');
+  out.push(table(head('Item'), [r('**Total**', t.aiu)].concat((d.days || []).map((x) => r(x.label || x.date, x.aiu)))), '');
+  if (d.aiu_by_token_type) out.push(table(head('Token type'), Object.keys(d.aiu_by_token_type).map((k) => r(TOKEN[k] || k, d.aiu_by_token_type[k]))), '');
+  if ((d.phases || []).length) out.push(table(['#', 'Step', 'Calls', 'AIU', 'USD'].concat(loc ? [cur, cur + ' per call'] : ['USD per call']),
+    d.phases.map((x) => [x.id, x.name, num(x.calls), num(x.aiu, 2), money(x.aiu, p, true)].concat(loc ? [money(x.aiu, p)] : []).concat([x.calls ? money(x.aiu / x.calls, p, !loc) : '']))), '');
+  const unit = [];
+  if (t.sap_objects) unit.push(r('Per SAP object (' + num(t.sap_objects) + ')', t.aiu / t.sap_objects));
+  if (eff.abap_lines) unit.push(r('Per ABAP line (' + num(eff.abap_lines) + ')', t.aiu / eff.abap_lines));
+  if (t.calls) unit.push(r('Per model call (' + num(t.calls) + ')', t.aiu / t.calls));
+  if (unit.length) out.push(table(head('Unit cost'), unit), '');
+  if (Array.isArray(p.avoidable_aiu) && p.avoidable_aiu.length === 2) {
+    const a = p.avoidable_aiu;
+    out.push('Avoidable cost (estimate – not measured): ' + num(a[0]) + '–' + num(a[1]) + ' AIU ≈ ' + (loc ? cur + ' ' + money(a[0], p) + '–' + money(a[1], p) + ' / ' : '') + 'USD ' + money(a[0], p, true) + '–' + money(a[1], p, true) + (p.avoidable_note ? '. ' + p.avoidable_note : '') + '.', '');
+  }
+  return out.join('\n');
+}
+
 /* the dashboard JSON → Markdown with chart pictures; charts: the aria-labels that exist on the page */
+function costLabel(aiu, p) { const c = cost(aiu, p); return !c ? '–' : (c.local != null ? c.cur + ' ' + num(c.local, 2) + ' / ' : '') + 'USD ' + num(c.usd, 2); }
 function dashboardMd(c, charts) {
   const d = c.dashboard.data, t = d.totals || {}, b = d.build_only || {};
   const pic = (label) => { const k = charts.indexOf(label); const cap = (CHARTS.find((x) => x[0] === label) || [])[1] || label; return k < 0 ? '' : '```image ' + k + '\n' + cap + '\n```'; };
@@ -40,12 +75,15 @@ function dashboardMd(c, charts) {
     ['Peak context', num(t.peak_context), 'tokens in one call'],
     ['Model time', t.model_seconds != null ? (t.model_seconds / 60).toFixed(1) + ' min' : '–', t.wall_clock_minutes != null ? 'wall clock ' + Math.floor(t.wall_clock_minutes / 60) + ' h ' + Math.round(t.wall_clock_minutes % 60) + ' m' : ''],
     ['Tool calls', num(t.tool_calls_started), (t.tool_calls_completed != null ? num(t.tool_calls_completed) + ' completed, ' : '') + (t.tool_calls_failed != null ? num(t.tool_calls_failed) + ' failed' : '')]
-  ].concat(t.sap_objects != null ? [['SAP objects', num(t.sap_objects), 'created']] : [])
+  ].concat(d.pricing && cost(t.aiu, d.pricing) ? [['Cost', costLabel(t.aiu, d.pricing), 'list price; the Copilot plan allowance may cover it (see Pricing)']] : [])
+    .concat(t.sap_objects != null ? [['SAP objects', num(t.sap_objects), 'created']] : [])
     .concat(t.unit_tests_total != null ? [['ABAP Unit', num(t.unit_tests_passed) + ' / ' + num(t.unit_tests_total), 'tests passed']] : [])
     .concat(eff.aiu_per_sap_object != null ? [['Efficiency', num(eff.aiu_per_sap_object) + ' AIU per SAP object', eff.aiu_per_abap_line != null ? num(eff.aiu_per_abap_line, 2) + ' AIU per ABAP line' + (eff.abap_lines ? ' (' + num(eff.abap_lines) + ' lines)' : '') : '']] : [])
     .concat(d.human_checkpoints != null ? [['Questions to the developer', num(d.human_checkpoints), 'human-in-the-loop checkpoints']] : []))), '');
   if ((d.days || []).length) {
-    out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'], d.days.map((x) => [x.label || x.date, num(x.calls), num(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])), '');
+    const pc = d.pricing && cost(t.aiu, d.pricing), loc = pc && pc.local != null;
+    out.push(table(['Day', 'Calls', 'Input tokens', 'Output tokens', 'AIU', '% of AIU'].concat(pc ? ['USD'].concat(loc ? [pc.cur] : []) : []),
+      d.days.map((x) => [x.label || x.date, num(x.calls), num(x.input), num(x.output), num(x.aiu, 2), t.aiu ? (x.aiu / t.aiu * 100).toFixed(1) + ' %' : ''].concat(pc ? [money(x.aiu, d.pricing, true)].concat(loc ? [money(x.aiu, d.pricing)] : []) : []))), '');
   }
   if (d.phases || d.aiu_by_token_type) {
     out.push('## 2. Where the AIU went', '', pic('AIU by phase'), '');
@@ -70,7 +108,9 @@ function dashboardMd(c, charts) {
       d.phases.map((p) => [p.id, p.name, p.start || '', p.end || '', num(p.calls), num(p.input), num(p.output), num(p.cache_write), num(p.aiu, 2), t.aiu ? (p.aiu / t.aiu * 100).toFixed(1) + ' %' : ''])
         .concat([['', '**Total**', '', '', '**' + num(t.calls) + '**', '**' + num(t.input_tokens) + '**', '**' + num(t.output_tokens) + '**', '**' + num(t.cache_write) + '**', '**' + num(t.aiu, 2) + '**', '**100 %**']])), '');
   }
-  if ((d.insights || []).length) out.push('## 6. Insights', '', d.insights.map((x, k) => (k + 1) + '. ' + x).join('\n'), '');
+  const pm = pricingMd(d);
+  if (pm) out.push(pm, '');
+  if ((d.insights || []).length) out.push('## ' + (pm ? 7 : 6) + '. Insights', '', d.insights.map((x, k) => (k + 1) + '. ' + x).join('\n'), '');
   return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
@@ -135,5 +175,5 @@ function combinedMd(c, charts) {
   return '# ' + c.id + '\n\n' + parts.join('\n\n\\pagebreak\n\n');
 }
 
-return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, DOC_LABEL: DOC_LABEL };
+return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, cost: cost, money: money, costLabel: costLabel, DOC_LABEL: DOC_LABEL };
 });

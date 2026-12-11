@@ -1,4 +1,5 @@
 ---
+name: "dewa-fiori"
 description: Builds and changes SAP Fiori apps exactly as a DEWA Technical spec describes – Fiori elements (List Report / Object Page, Worklist, Analytical List Page, Overview Page, Form Entry, FPM custom page) and freestyle SAPUI5 – with SAP's Fiori and UI5 MCP servers. Checks the OData service in SAP first, uses only what the service metadata contains, validates, lints and builds before it reports, and deploys to the ABAP repository only after CONFIRM DEPLOY. For backend objects use dewa-abap / dewa-abap-change.
 # fiori-mcp and ui5-mcp are provided by the DEWA SAP Spec Builder extension (on by default; or docs/agent-kit/fiori/mcp.example.json).
 #   fiori-mcp    = @sap-ux/fiori-mcp-server (SAP Fiori tools: generate, modify, search docs)

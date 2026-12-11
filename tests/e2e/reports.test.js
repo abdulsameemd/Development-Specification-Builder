@@ -302,3 +302,41 @@ test('DEWA edition: separate page with the DEWA design – cover (logo, chain, c
     await browser.close();
   }
 });
+
+const aedHeads = (p) => p.evaluate(() => [...document.querySelectorAll('th')].filter((h) => h.textContent.trim() === 'AED' && !h.closest('details')).length);
+test('pricing: Cost card, USD / AED columns, Pricing block and bottom line with a rate; none of it without one', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const f of ['dist/Copilot-Build-Reports.html', 'dist/Copilot-Build-Reports-DEWA.html']) {
+      const p = await open(browser, path.join(ROOT, f));
+      const kpis = await p.locator('.kpis').first().innerText();
+      assert.match(kpis, /COST[\s\S]*AED 320\.26[\s\S]*USD 87\.20[\s\S]*plan allowance/i, f);
+      const txt = await p.evaluate(() => document.body.innerText);
+      assert.match(txt, /Pricing \(USD \/ AED\)/, f);
+      assert.match(txt, /Avoidable cost \(estimate – not measured\):[^\n]*AED 128\.54–146\.90/, f);
+      assert.match(txt, /≈ AED 320\.26 at list price/, f);
+      assert.strictEqual(await aedHeads(p), 3, f); // per-day, phase and unit tables
+      assert.deepStrictEqual(p.errors, []);
+      await p.close();
+    }
+    // the same case without a rate: no amounts anywhere
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cbr-'));
+    for (const d of ['assets', 'js', 'reports']) fs.mkdirSync(path.join(root, d), { recursive: true });
+    ['assets/moro-logo.svg', 'assets/dewa-logo.svg', 'js/docx.js', 'reports/brand-dewa.json'].forEach((x) => fs.copyFileSync(path.join(ROOT, x), path.join(root, x)));
+    fs.cpSync(path.join(ROOT, 'reports/page'), path.join(root, 'reports/page'), { recursive: true });
+    fs.cpSync(path.join(ROOT, 'reports/AIFC26-17'), path.join(root, 'reports/AIFC26-17'), { recursive: true });
+    const dm = path.join(root, 'reports/AIFC26-17/dashboard.md');
+    fs.writeFileSync(dm, fs.readFileSync(dm, 'utf8').replace(/```json\n([\s\S]*?)\n```/, (m, j) => { const o = JSON.parse(j); delete o.pricing; return '```json\n' + JSON.stringify(o, null, 2) + '\n```'; }));
+    assert.strictEqual(reports.dashboardData(fs.readFileSync(dm, 'utf8'), 'AIFC26-17').pricing, undefined);
+    const out = path.join(root, 'out.html');
+    reports.build(root, out);
+    const p = await open(browser, out);
+    const txt = await p.evaluate(() => document.body.innerText);
+    assert.doesNotMatch(await p.locator('.kpis').first().innerText(), /COST/i);
+    assert.doesNotMatch(txt, /Pricing basis|Pricing \(USD|≈ AED [0-9.,]+ at list price/i);
+    assert.strictEqual(await aedHeads(p), 0); // the data-pack fold still shows the Markdown as written
+    assert.deepStrictEqual(p.errors, []);
+  } finally {
+    await browser.close();
+  }
+});

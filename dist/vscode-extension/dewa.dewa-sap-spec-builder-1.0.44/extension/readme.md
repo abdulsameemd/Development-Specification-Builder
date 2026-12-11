@@ -18,7 +18,7 @@ The first automatic discovery asks you to allow this extension to use the Copilo
 ## Read-only
 
 - **Automatic discovery** may only use tools whose names match `dewaSpecBuilder.discoveryTools`. Any tool with a write verb in its name is always excluded: create, update, delete, change, activate, lock, transport, release, run and the like. Calls to tools that were not offered are refused.
-- **The `dewa-fs-discovery` agent** is installed into your VS Code prompts folder. It reads metadata only and never changes anything.
+- **The `dewa-fs-discovery` agent** comes with the extension (with dewa-abap, dewa-abap-change, dewa-codereview, dewa-fiori, dewa-fiori-review and the `/dewa-build-report` prompt). It reads metadata only and never changes anything.
 
 ## Settings
 
@@ -28,18 +28,28 @@ The first automatic discovery asks you to allow this extension to use the Copilo
 | `dewaSpecBuilder.maxToolRounds` | `25` | Maximum tool-calling rounds per automatic discovery |
 | `dewaSpecBuilder.model` | *(empty)* | Copilot model for automatic discovery, e.g. `claude-sonnet` or `gpt-5`. Empty: the strongest available model; Haiku, mini or flash only if nothing else is available |
 | `dewaSpecBuilder.chatAutoSend` | `true` | Copilot Chat sends the prompt right away when a builder button opens it. Off: the prompt is only filled in and you press Enter |
-| `dewaSpecBuilder.installAgent` | `true` | Install the `dewa-fs-discovery` agent into the prompts folder on start-up |
 
 If the log reports *No read tools of the SAP MCP servers are available*, follow these steps:
 1. Check that the MCP servers are running (*MCP: List Servers*).
 2. Set `dewaSpecBuilder.discoveryTools` to match their tool names.
 
-Until then, use **Run in Copilot Chat**. Also edit the `tools:` line of `dewa-fs-discovery.agent.md` in your prompts folder to your server names.
+Until then, use **Run in Copilot Chat**. To change the `tools:` line of `dewa-fs-discovery.agent.md` to your server names, run **DEWA: Add agents to this workspace** and edit the copy in `.github/agents/`.
 
 ## Commands
 
 - **DEWA: Open SAP Spec Builder**
-- **DEWA: Reinstall dewa-fs-discovery agent**
+- **DEWA: Add agents to this workspace** (`.github/agents`, `.github/prompts` – for SAP BAS or a VS Code that does not list the agents)
+
+## Agents not in the Copilot Chat list?
+
+The extension declares its agents in its manifest (`chatAgents`, `chatPromptFiles`): in a current VS Code they appear in
+the Copilot Chat agent list (open Chat, pick the agent in the agent dropdown) and `/dewa-build-report` as a slash command,
+in every profile and in remote windows. If they do not show:
+1. **Developer: Reload Window** after installing or updating the `.vsix`.
+2. Check that GitHub Copilot Chat is installed and signed in.
+3. **SAP Business Application Studio, or an older VS Code** that does not read agents from extensions: run
+   **DEWA: Add agents to this workspace**. It writes them to `.github/agents/` and `.github/prompts/` of the open folder,
+   where Copilot reads workspace agents. A copy you edited there is replaced only after you confirm.
 
 ## Links from the browser version
 
