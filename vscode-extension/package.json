@@ -3,7 +3,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -37,7 +37,7 @@
     "commands": [
       {
         "command": "dewa.specBuilder.installAgent",
-        "title": "Add agents to this workspace (.github/agents – for SAP BAS or a VS Code that does not list the DEWA agents)",
+        "title": "Add agents to this workspace (.github/agents, prompts, instructions – for SAP BAS or a VS Code that does not list the DEWA agents)",
         "category": "DEWA"
       },
       {
@@ -79,6 +79,17 @@
     "chatPromptFiles": [
       {
         "path": "./agents/dewa-build-report.prompt.md"
+      },
+      {
+        "path": "./agents/dewa-abap-unit.prompt.md"
+      }
+    ],
+    "chatInstructions": [
+      {
+        "path": "./instructions/dewa-abap-standards.instructions.md"
+      },
+      {
+        "path": "./instructions/dewa-fiori-standards.instructions.md"
       }
     ],
     "configuration": {

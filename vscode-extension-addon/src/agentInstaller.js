@@ -18,7 +18,11 @@ const path = require('path');
 const crypto = require('crypto');
 
 const FILE = 'dewa-fs-discovery.agent.md';
-const FILES = [FILE, 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md', 'dewa-build-report.prompt.md'];
+const FILES = [FILE, 'dewa-abap.agent.md', 'dewa-abap-change.agent.md', 'dewa-fiori.agent.md', 'dewa-fiori-review.agent.md', 'dewa-codereview.agent.md', 'dewa-build-report.prompt.md',
+  'dewa-abap-unit.prompt.md', 'dewa-abap-standards.instructions.md', 'dewa-fiori-standards.instructions.md'];
+const isInstructions = (file) => /\.instructions\.md$/.test(file);
+/* where the extension ships a file: agents/ (agents, prompts) or instructions/ (DEWA standards) */
+function sourcePath(extensionPath, file) { return path.join(extensionPath, isInstructions(file) ? 'instructions' : 'agents', file); }
 // the first agent keeps its original key, so existing installations are recognised
 function hashKey(file) { return file === FILE ? 'dewaSpecBuilder.agentHash' : 'dewaSpecBuilder.agentHash:' + file; }
 
@@ -28,8 +32,8 @@ function hash(buf) { return crypto.createHash('sha256').update(buf).digest('hex'
    folder its sibling …/User/prompts */
 function promptsDir(globalStoragePath) { return path.join(path.dirname(path.dirname(globalStoragePath)), 'prompts'); }
 
-/* the workspace location of a file: agents → .github/agents, prompts → .github/prompts */
-function workspacePath(root, file) { return path.join(root, '.github', /\.prompt\.md$/.test(file) ? 'prompts' : 'agents', file); }
+/* the workspace location of a file: agents → .github/agents, prompts → .github/prompts, standards → .github/instructions */
+function workspacePath(root, file) { return path.join(root, '.github', isInstructions(file) ? 'instructions' : /\.prompt\.md$/.test(file) ? 'prompts' : 'agents', file); }
 
 /* remove the …/User/prompts copies of earlier versions that nobody edited (they would be listed twice next to the
    agents the manifest declares) → { file: 'removed' | 'kept-edited' | 'none' } */
@@ -57,7 +61,7 @@ async function addToWorkspace(vscode, context, root, opts) {
   const out = {};
   const differ = [];
   for (const file of FILES) {
-    const src = path.join(context.extensionPath, 'agents', file);
+    const src = sourcePath(context.extensionPath, file);
     if (!fs.existsSync(src)) { out[file] = 'missing-source'; continue; }
     const dest = workspacePath(root, file);
     if (fs.existsSync(dest) && hash(fs.readFileSync(dest)) !== hash(fs.readFileSync(src))) differ.push(file);
@@ -69,7 +73,7 @@ async function addToWorkspace(vscode, context, root, opts) {
   }
   for (const file of FILES) {
     if (out[file]) continue;
-    const src = fs.readFileSync(path.join(context.extensionPath, 'agents', file));
+    const src = fs.readFileSync(sourcePath(context.extensionPath, file));
     const dest = workspacePath(root, file);
     if (fs.existsSync(dest)) {
       if (hash(fs.readFileSync(dest)) === hash(src)) { out[file] = 'current'; continue; }
@@ -82,4 +86,4 @@ async function addToWorkspace(vscode, context, root, opts) {
   return out;
 }
 
-module.exports = { removeOldCopies: removeOldCopies, addToWorkspace: addToWorkspace, workspacePath: workspacePath, promptsDir: promptsDir, hashKey: hashKey, FILE: FILE, FILES: FILES };
+module.exports = { removeOldCopies: removeOldCopies, addToWorkspace: addToWorkspace, workspacePath: workspacePath, sourcePath: sourcePath, promptsDir: promptsDir, hashKey: hashKey, FILE: FILE, FILES: FILES };

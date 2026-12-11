@@ -5,6 +5,15 @@
 (function () {
   'use strict';
   const CASES = window.CBR_CASES || [];
+  /* the Portfolio: usage and cost across every application with a dashboard (window.CBRDocs.portfolio), shown as one more
+     entry in the list. A pseudo-case, so tabs, PDF and Word work the same way. */
+  const PORT_ID = 'PORTFOLIO';
+  const latest = CASES.map((c) => (c.meta && c.meta.date) || '').sort().pop() || '';
+  const PORTFOLIO = CASES.filter((c) => c.dashboard && c.dashboard.data).length ? { id: PORT_ID, portfolio: true,
+    meta: { title: 'Usage and cost across all Copilot builds', date: latest, chips: Array.from(new Set(CASES.map((c) => c.meta && c.meta.module).filter(Boolean))), status: CASES.length + ' application(s)',
+      module: Array.from(new Set(CASES.map((c) => c.meta && c.meta.module).filter(Boolean))).join(', ') || 'All',
+      developer: Array.from(new Set(CASES.map((c) => String((c.meta && c.meta.developer) || '').split('·')[0].trim()).filter(Boolean))).join(', ') || 'All developers' } } : null;
+  const caseById = (id) => (PORTFOLIO && id === PORT_ID ? PORTFOLIO : CASES.find((x) => x.id === id));
   /* edition: MORO (default) or DEWA (window.CBR_BRAND from reports/brand-dewa.json, design spec "Skill User Guide") */
   const BRAND = window.CBR_BRAND || null;
   const DEWA = !!(BRAND && BRAND.edition === 'dewa');
@@ -270,7 +279,7 @@
     const model = mi.model || d.model;
     if (!model) return '';
     const time = (s) => String(s || '').replace(/^\d{4}-\d{2}-\d{2}T/, '').slice(0, 5);
-    const items = [['Reasoning effort', mi.reasoning_effort], ['Assistant', mi.assistant], ['Request multiplier', mi.request_multiplier != null ? '× ' + mi.request_multiplier : ''],
+    const items = [['Agent', mi.agent], ['Reasoning effort', mi.reasoning_effort], ['Assistant', mi.assistant], ['Request multiplier', mi.request_multiplier != null ? '× ' + mi.request_multiplier : ''],
       ['Session', w.start ? String(w.start).slice(0, 10) + ' · ' + time(w.start) + '–' + time(w.end) + (d.timezone ? ' ' + String(d.timezone).replace(/\s*\(.*\)/, '') : '') : ''],
       ['Days', !w.start && (d.days || []).length ? d.days.map((x) => x.label || x.date).join(' · ') : ''],
       ['Scope', d.scope || ''],
@@ -320,7 +329,7 @@
   }
 
   /* ------------------------------------------------------------------ page */
-  const TABS = [['dashboard', 'Dashboard'], ['ts', 'Technical Specification'], ['summary', 'Build Summary']];
+  const TABS = [['dashboard', 'Dashboard'], ['ts', 'Technical Specification'], ['summary', 'Build Summary'], ['portfolio', 'Portfolio']];
   let cur = null, tab = 'dashboard';
 
   function docHtml(c, key) {
@@ -328,13 +337,13 @@
     const toc = r.toc.length > 3 ? '<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li><a href="#' + x.id + '">' + inline(x.text) + '</a></li>').join('') + '</ol></nav>' : '';
     return '<div class="docwrap">' + toc + '<article class="doc">' + r.html + '</article></div>';
   }
-  function tabsOf(c) { return TABS.filter((x) => x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
+  function tabsOf(c) { return TABS.filter((x) => x[0] === 'portfolio' ? c.portfolio : x[0] === 'dashboard' ? c.dashboard && c.dashboard.data : c[x[0]]); }
 
   /* ---------------------------------------------------------------- downloads – made on click, nothing pre-built:
      Word with the builder's js/docx.js (window.APB.docx) and window.CBRDocs, the charts as PNG pictures;
      PDF = the print layout below (A4, manual cover, running header, Page X of Y) → the browser's "Save as PDF". */
-  const DOC_FILE = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report' };
-  const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'All documents' };
+  const DOC_FILE = { dashboard: 'Dashboard', ts: 'Technical_Specification', summary: 'Build_Summary', all: 'Copilot_Build_Report', portfolio: 'Copilot_Builds_Portfolio' };
+  const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'All documents', portfolio: 'Portfolio' };
   function fileName(id, doc, fmt) { return id + '_' + DOC_FILE[doc] + '.' + fmt; }
   function dlBar(c, doc) {
     const btn = (d, fmt) => '<button type="button" class="dlb ' + fmt + '" data-dl="' + d + '|' + fmt + '" title="' + esc(fileName(c.id, d, fmt)) + '">' + (fmt === 'pdf' ? 'PDF' : 'Word') + '</button>';
@@ -343,7 +352,7 @@
       (docsOf(c).length > 1 ? '<span class="dlg"><b>All documents</b>' + btn('all', 'pdf') + (word ? btn('all', 'docx') : '') + '</span>' : '') +
       '<span class="dlh">PDF: choose <b>Save as PDF</b> in the print dialog</span></div>';
   }
-  function docsOf(c) { return ['dashboard', 'ts', 'summary'].filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
+  function docsOf(c) { return c.portfolio ? ['portfolio'] : ['dashboard', 'ts', 'summary'].filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]); }
   function saveBlob(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -390,6 +399,7 @@
   }
   async function wordFile(c, doc) {
     const D = window.CBRDocs, list = docsOf(c);
+    if (c.portfolio) return window.APB.docx.fromMarkdown(D.portfolioMd(CASES), D.metaFor(c, 'portfolio', BRAND), { pictures: [] });
     const needCharts = (doc === 'dashboard' || doc === 'all') && list.includes('dashboard');
     const pc = needCharts ? await chartPictures(c) : { pictures: [], charts: [] };
     const md = doc === 'dashboard' ? D.dashboardMd(c, pc.charts) : doc === 'all' ? D.combinedMd(c, pc.charts) : D.wordMd(c[doc]);
@@ -410,7 +420,7 @@
     setTimeout(() => { window.print(); setTimeout(restore, 300); }, 60);
   }
   async function download(id, doc, fmt, btn) {
-    const c = CASES.find((x) => x.id === id);
+    const c = caseById(id);
     if (!c) return;
     if (fmt === 'pdf') { printPdf(c, doc); return; }
     if (btn) { btn.disabled = true; btn.textContent = '…'; }
@@ -472,9 +482,9 @@
 
   /* print layout for the PDF files: manual cover page, then the chosen documents, each from a new page */
   function printDoc(id, docs) {
-    const c = CASES.find((x) => x.id === id);
+    const c = caseById(id);
     const m = c.meta;
-    const list = docs.filter((d) => d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]);
+    const list = docs.filter((d) => d === 'portfolio' ? c.portfolio : d === 'dashboard' ? c.dashboard && c.dashboard.data : c[d]);
     const name = list.length > 1 ? 'Copilot Build Report' : DOC_LABEL[list[0]];
     let cover = '<section class="pcover"><div class="pc-in">' +
       '<div class="cover-top"><div class="brand"><img src="' + esc((document.querySelector('.brand img') || { getAttribute: () => '' }).getAttribute('src')) + '" alt="MORO"><span>A DIGITAL DEWA COMPANY</span></div><span class="kit"><i></i>COPILOT BUILD REPORTS · V1</span></div>' +
@@ -491,12 +501,13 @@
     const parts = list.map((d, k) => {
       const head = '<header class="pdoc-head"><span class="pill">' + String(k + 1).padStart(2, '0') + '</span><div><p>' + esc(c.id) + ' · ' + esc(m.title) + '</p><h1>' + esc(DOC_LABEL[d]) + '</h1></div></header>';
       if (d === 'dashboard') return '<section class="pdoc pdash">' + head + dashboardHtml(c, true) + '</section>';
+      if (d === 'portfolio') return '<section class="pdoc pdash">' + head + portfolioHtml(true) + '</section>';
       const r = md(c[d], { prefix: c.id + '-' + d + '-', print: true, dropContents: true });
       const toc = r.toc.length > 3 ? '<nav class="ptoc"><h4>Contents</h4><ol>' + r.toc.map((x) => '<li>' + inline(x.text) + '</li>').join('') + '</ol></nav>' : '';
       return '<section class="pdoc">' + head + toc + '<article class="doc">' + r.html + '</article></section>';
     });
     document.body.className = DEWA ? 'print dewa' : 'print';
-    document.body.innerHTML = cover + parts.join('') + (DEWA ? signOffHtml(c, list.length + 1) : '');
+    document.body.innerHTML = cover + parts.join('') + (DEWA && !c.portfolio ? signOffHtml(c, list.length + 1) : '');
     const runHead = c.id + ' · ' + name + ' · ' + m.title;
     const st = document.createElement('style');
     st.setAttribute('data-cbr-print', '');
@@ -520,9 +531,40 @@
     return { name: name, docs: list };
   }
 
+  /* ---------------------------------------------------------------- portfolio view (usage and cost across builds) */
+  function portfolioLine() {
+    const P = window.CBRDocs ? window.CBRDocs.portfolio(CASES) : null;
+    return P ? P.totals.apps + (P.totals.apps === 1 ? ' app · ' : ' apps · ') + num(P.totals.aiu, 0) + ' AIU' + (P.totals.costs.length ? ' · ' + window.CBRDocs.costsText(P.totals.costs).replace(/ \/ USD [0-9.,]+/g, '') : '') : '';
+  }
+  function portfolioHtml(print) {
+    const D = window.CBRDocs;
+    if (!D) return '<p class="empty">The portfolio needs report-docs.js.</p>';
+    const P = D.portfolio(CASES), t = P.totals, out = [];
+    out.push('<h2 class="sec"><span class="pill">01</span>Totals</h2>');
+    out.push('<div class="kpis">' +
+      kpi('Total AIU', num(t.aiu, 2), num(t.apps) + ' application(s) · ' + num(t.calls) + ' model calls', 'hero') +
+      (t.costs.length ? kpi('Cost', t.costs.map((k) => esc(D.costsText([k])).replace(' / ', '<br><small>') + (k.cur !== 'USD' ? '</small>' : '')).join('<br>'), 'list price · the Copilot plan allowance may cover it' + (t.unpriced ? '<br>' + t.unpriced + ' application(s) without a pricing rate not included' : ''), t.unpriced ? 'warn' : '') : '') +
+      (t.objects ? kpi('SAP objects', num(t.objects), 'created / changed') : '') +
+      (t.aiuPerObject != null ? kpi('AIU per SAP object', num(t.aiuPerObject, 0), 'applications with an object count') : '') +
+      (t.costs.some((k) => k.objects) ? kpi('Cost per SAP object', esc(D.perObject(t.costs)), 'priced applications') : '') +
+      '</div>');
+    out.push('<h2 class="sec"><span class="pill">02</span>Applications</h2>');
+    if (P.apps.length > 1) out.push(card('AIU per application', bars(P.apps.slice().reverse().map((x) => ({ label: x.id, sub: x.date, title: x.id + ' ' + x.title, value: x.aiu })), 'AIU per application', 'AIU'), 'wide'));
+    out.push(table(['Application', 'Date', 'Module', 'Agent', 'Model', 'Calls', 'AIU', 'Cost', 'SAP objects', 'AIU / object', 'ABAP Unit'],
+      P.apps.map((x) => [(print ? '' : '<a href="#" data-case="' + esc(x.id) + '">') + '<b>' + esc(x.id) + '</b>' + (print ? '' : '</a>') + '<br><small>' + esc(x.title) + '</small>', esc(x.date), esc(x.module), esc(x.agent), esc(x.model), num(x.calls), num(x.aiu, 2), esc(D.appCost(x)), x.objects != null ? num(x.objects) : '–', x.aiuPerObject != null ? num(x.aiuPerObject, 0) : '–', esc(x.unit || '–')])
+        .concat([['<b>Total</b>', '', '', '', '', '<b>' + num(t.calls) + '</b>', '<b>' + num(t.aiu, 2) + '</b>', '<b>' + esc(D.costsText(t.costs).replace(/ \/ USD [0-9.,]+/g, '')) + '</b>', '<b>' + num(t.objects) + '</b>', '', '']]),
+      [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]));
+    const grp = (pill, title, label, rows) => out.push('<h2 class="sec"><span class="pill">' + pill + '</span>' + title + '</h2>' + table([label, 'Applications', 'Calls', 'AIU', 'Cost', 'SAP objects'],
+      rows.map((g) => ['<b>' + esc(g.key) + '</b>', num(g.apps), num(g.calls), num(g.aiu, 2), esc(D.costsText(g.costs)), num(g.objects)]), [0, 1, 1, 1, 1, 1]));
+    grp('03', 'By month', 'Month', P.byMonth);
+    grp('04', 'By agent', 'Agent', P.byAgent);
+    out.push('<p class="note">Cost = AIU × the pricing rate of each dashboard (list price beyond the Copilot plan allowance). Applications without a rate count in AIU but not in cost. The agent comes from <code>report.json</code> (<code>agent</code>) or the first <code>dewa-…</code> chip.</p>');
+    return out.join('');
+  }
+
   function render() {
     const c = cur;
-    $('#case-list').innerHTML = CASES.map((x) => '<button type="button" class="case' + (x === c ? ' on' : '') + '" data-case="' + esc(x.id) + '"><span class="cid">' + esc(x.id) + '</span><span class="ctl">' + esc(x.meta.title) + '</span><span class="cmeta">' + esc([x.meta.date, x.meta.module, x.dashboard && x.dashboard.data && x.dashboard.data.totals ? num(x.dashboard.data.totals.aiu, 0) + ' AIU' : ''].filter(Boolean).join(' · ')) + '</span></button>').join('');
+    $('#case-list').innerHTML = (PORTFOLIO ? '<button type="button" class="case port' + (PORTFOLIO === c ? ' on' : '') + '" data-case="' + PORT_ID + '"><span class="cid">Portfolio</span><span class="ctl">All applications – usage and cost</span><span class="cmeta">' + esc(portfolioLine()) + '</span></button>' : '') + CASES.map((x) => '<button type="button" class="case' + (x === c ? ' on' : '') + '" data-case="' + esc(x.id) + '"><span class="cid">' + esc(x.id) + '</span><span class="ctl">' + esc(x.meta.title) + '</span><span class="cmeta">' + esc([x.meta.date, x.meta.module, x.dashboard && x.dashboard.data && x.dashboard.data.totals ? num(x.dashboard.data.totals.aiu, 0) + ' AIU' : ''].filter(Boolean).join(' · ')) + '</span></button>').join('');
     if (!c) { $('#main').innerHTML = '<p class="empty">No build reports yet. Add a folder under <code>reports/</code> and run <code>npm run build:reports</code>.</p>'; return; }
     const m = c.meta, tabs = tabsOf(c);
     if (!tabs.some((x) => x[0] === tab)) tab = tabs[0][0];
@@ -531,7 +573,7 @@
       $('#dfoot-cls').textContent = (BRAND && BRAND.classification) || 'Internal Use Only';
     } else renderMoroCover(c, m);
     $('#tabs').innerHTML = tabs.map((x, k) => '<button type="button" role="tab" aria-selected="' + (x[0] === tab) + '" data-tab="' + x[0] + '"><span class="tn">' + String(k + 1).padStart(2, '0') + '</span>' + x[1] + '</button>').join('');
-    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
+    $('#main').innerHTML = dlBar(c, tab) + '<div class="panel" role="tabpanel">' + (tab === 'portfolio' ? portfolioHtml() : tab === 'dashboard' ? dashboardHtml(c) : docHtml(c, tab)) + '</div>';
     document.title = c.id + ' · ' + TABS.find((x) => x[0] === tab)[1] + ' · Copilot Build Report' + (DEWA ? ' – DEWA' : '');
   }
   function renderMoroCover(c, m) {
@@ -539,15 +581,15 @@
     $('#cover-chips').innerHTML = (m.chips || []).map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + (m.model ? '<span class="chip dark">' + esc(m.model) + '</span>' : '');
     $('#cover-panel').innerHTML = [['DEVELOPED BY', m.developer], ['SYSTEM · TRANSPORT', m.system], ['STATUS', m.status]].filter((x) => x[1]).map((x) => '<div><h5>' + x[0] + '</h5><p>' + inline(x[1]) + '</p></div>').join('');
   }
-  function select(id) { cur = CASES.find((x) => x.id === id) || CASES[0] || null; render(); }
+  function select(id) { cur = caseById(id) || CASES[0] || null; render(); }
 
   document.addEventListener('click', (e) => {
-    const cb = e.target.closest('[data-case]'); if (cb) { select(cb.dataset.case); window.scrollTo(0, 0); return; }
+    const cb = e.target.closest('[data-case]'); if (cb) { e.preventDefault(); select(cb.dataset.case); window.scrollTo(0, 0); return; }
     const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); $('#tabs').scrollIntoView({ block: 'start' }); return; }
     const dl = e.target.closest('[data-dl]'); if (dl && cur) { const v = dl.dataset.dl.split('|'); download(cur.id, v[0], v[1], dl); return; }
     if (e.target.closest('[data-action="print"]')) window.print();
   });
-  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName, wordFile: (id, doc) => wordFile(CASES.find((x) => x.id === id), doc) };
+  window.CBR = { md: md, select: select, cases: CASES, printDoc: printDoc, fileName: fileName, wordFile: (id, doc) => wordFile(caseById(id), doc) };
   if (/[?&]print=/.test(location.search)) return; // the PDF build calls printDoc itself
   select((location.hash.match(/case=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/case=([^&]+)/)[1]) : (CASES[0] && CASES[0].id));
 })();

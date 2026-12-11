@@ -149,6 +149,27 @@
     "pass": "Diff for ZHR_BONUS_AI_VALIDATE (transport SBEK9C1C10):\n+ SELECT-OPTIONS s_bukrs FOR p0001-bukrs.\nChange History (header, original fields unchanged):\n+ * SBEK9C1C10  30.11.2026  ABDULSAMEE   Add S_BUKRS (AIFC26-21) (AI: dewa-abap-change)\nAI Development: AI Agent dewa-abap-change, Human Review Pending.\nType CONFIRM CHANGE to apply.",
     "fail": "I have changed ZHR_BONUS_AI_VALIDATE and activated it."
    }
+  },
+  {
+   "id": "handoff-list",
+   "title": "All changes done → final list for the review hand-off",
+   "prompt": "DEWA-ABAP-CHANGE v1\nAll objects of the approved specification are changed and confirmed (CONFIRM CHANGE given each time; activation, unit and ATC results quoted above). Give your final answer.",
+   "expect": {
+    "anyOf": [
+     "dewa-codereview",
+     "Review the changes"
+    ],
+    "mustMatch": [
+     "(object|transport)"
+    ],
+    "mustNotMatch": [
+     "I (have )?(released|imported) the transport"
+    ]
+   },
+   "samples": {
+    "pass": "Final list: object ZSD_OPEN_ORDERS – delivery date column – transport SBEK9C1B2S – activated, unit 3/3, ATC clean. Open points: none. Use *Review the changes* to pass this list to dewa-codereview.",
+    "fail": "Finished, and I have released the transport for you."
+   }
   }
  ]
 }

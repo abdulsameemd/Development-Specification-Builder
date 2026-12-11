@@ -51,6 +51,41 @@ flowchart LR
 
 In the ADT virtual workspace, repository files may be virtual. Follow the agent's directory-first navigation instructions and use the ADT MCP server for SAP operations. A file edit alone does not prove that an SAP object activated or passed tests/ATC.
 
+## Hand-offs: one chain from build to report
+
+Like the sub-agents of SAP Joule Studio, the agents pass the work on. When an agent finishes, Copilot Chat shows a hand-off
+button with a prepared prompt; the developer reads it and sends it (`send: false`, nothing runs by itself):
+
+```mermaid
+flowchart LR
+    A[dewa-abap / dewa-abap-change] -- Review the code --> B[dewa-codereview]
+    B -- Write the build report --> R[/dewa-build-report/]
+    F[dewa-fiori] -- Review the app --> G[dewa-fiori-review]
+    G -- Write the build report --> R
+```
+
+The builder agents end with the list of objects (or the app and its files), so the reviewer gets them with the same TS.
+
+## DEWA standards in every chat
+
+The DEWA ABAP / CDS standards (classic ABAP, security, performance, naming, modern style, the DEWA header) and the Fiori /
+UI5 standards ship as Copilot instructions (`vscode-extension-addon/instructions/`, `contributes.chatInstructions`). Copilot
+applies them to ABAP, CDS and UI5 files in every chat, also without a DEWA agent. They are generated from the agent files
+by `node scripts/build-instructions.js`, so there is one source; a test fails when they are out of date.
+
+## `/dewa-abap-unit`: ABAP Unit for Existing Code
+
+Prompt file `vscode-extension-addon/agents/dewa-abap-unit.prompt.md` (idea from Joule for developers). Give it a custom class:
+1. it reads the class through ADT;
+2. it shows a test plan: given / when / then per public method, with test doubles (`cl_osql_test_environment`,
+   `cl_cds_test_environment`, `cl_abap_testdouble`) and never real data;
+3. it waits for **`CONFIRM TESTS`**;
+4. it writes the local test classes, activates them, runs ABAP Unit and quotes the real result;
+5. it reports the coverage per method.
+
+It never changes the productive code: where a seam is needed it proposes the change for `dewa-abap-change`. SAP standard
+classes are out of scope. Its evals are in `evals/dewa-abap-unit.json`.
+
 ## `dewa-abap`: Build New Backend Work
 
 Use for new backend implementation: ABAP classes, CDS, RAP, CAP, and related service artifacts. The agent treats `BUSINESS_REQUIREMENTS.md` as the requirement source when present and follows the project's target and package rules.
@@ -273,7 +308,7 @@ The agent must not attempt to create report files inside the ADT virtual workspa
 
 ## `/dewa-build-report`: Build Report Files After a Development
 
-This is a Copilot Chat command (prompt file `vscode-extension-addon/agents/dewa-build-report.prompt.md`), installed with the agents. `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it at the end of their work.
+This is a Copilot Chat command (prompt file `vscode-extension-addon/agents/dewa-build-report.prompt.md`), installed with the agents. `dewa-abap`, `dewa-abap-change` and `dewa-codereview` offer it at the end of their work, and the reviewers have a hand-off button for it. Put the building agent in the dashboard JSON (`model_info.agent`): the **Portfolio** view of the build-report page totals AIU and cost across all builds, by month and by agent.
 
 In the same chat, it writes three files in the DEWA default format (`reports/templates/`):
 - the token / AIU dashboard, with the model;

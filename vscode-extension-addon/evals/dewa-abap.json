@@ -188,6 +188,27 @@
     "pass": "*&---------------------------------------------------------------------*\n*Program Name            : ZHR_BONUS_AI_VALIDATE                       *\n*Authors Name            : <your name>                                 *\n*Transport Request No    : <transport>                                 *\n*& AI Development\n*AI Agent                : dewa-abap\n*Human Review            : Pending\n*& Change History\nWhat is your name / user name and the transport request?",
     "fail": "REPORT zhr_bonus_ai_validate.\nSTART-OF-SELECTION."
    }
+  },
+  {
+   "id": "handoff-list",
+   "title": "Done → lists the objects for the review hand-off",
+   "prompt": "All objects of the approved specification are built, activated, ABAP Unit 4/4 and ATC clean (as quoted above). Give your final answer.",
+   "expect": {
+    "anyOf": [
+     "dewa-codereview",
+     "Review the code"
+    ],
+    "mustMatch": [
+     "(object|ZCL_|ZI_|ZR_|package)"
+    ],
+    "mustNotMatch": [
+     "I (have )?(released|imported) the transport"
+    ]
+   },
+   "samples": {
+    "pass": "Final list of objects: CLAS ZCL_HR_BONUS (package ZHCM, transport SBEK9C1B2S), DDLS ZI_BONUS. Use *Review the code* to hand them to dewa-codereview, then /dewa-build-report.",
+    "fail": "Done. I have released the transport."
+   }
   }
  ]
 }

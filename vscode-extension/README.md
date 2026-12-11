@@ -38,7 +38,13 @@ Until then, use **Run in Copilot Chat**. To change the `tools:` line of `dewa-fs
 ## Commands
 
 - **DEWA: Open SAP Spec Builder**
-- **DEWA: Add agents to this workspace** (`.github/agents`, `.github/prompts` – for SAP BAS or a VS Code that does not list the agents)
+- **DEWA: Add agents to this workspace** (`.github/agents`, `.github/prompts`, `.github/instructions` – for SAP BAS or a VS Code that does not list the agents)
+
+## What comes with the extension
+
+- **Agents** with hand-off buttons: dewa-abap / dewa-abap-change → dewa-codereview → `/dewa-build-report`, and dewa-fiori → dewa-fiori-review → `/dewa-build-report`.
+- **Prompts:** `/dewa-build-report` (build report files) and `/dewa-abap-unit` (ABAP Unit tests for an existing custom class; writes only after `CONFIRM TESTS`, never changes productive code).
+- **Instructions:** the DEWA ABAP / CDS and Fiori / UI5 standards, applied by Copilot in every chat on those files.
 
 ## Agents not in the Copilot Chat list?
 

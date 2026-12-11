@@ -134,3 +134,27 @@ test('pricing: amounts are AIU × rate (× FX) and match the AIFC26-17 data pack
   assert.doesNotMatch(md2, /Pricing \(|\| Cost \||\| AED \|/);
   assert.match(md2, /## 6\. Insights/);
 });
+
+test('portfolio: totals across builds, cost per currency only where priced, by month and by agent', () => {
+  const D = require('../../reports/page/report-docs');
+  const a = core.makeCase('AIFC26-17', { dashboard: fs.readFileSync(path.join(CASE, 'dashboard.md'), 'utf8') }, JSON.parse(fs.readFileSync(path.join(CASE, 'report.json'), 'utf8')), 'reports/AIFC26-17');
+  const b = JSON.parse(JSON.stringify(a));
+  b.id = 'X-2'; b.meta.date = '2026-11-02'; delete b.dashboard.data.pricing; delete b.dashboard.data.model_info.agent; b.meta.chips = []; b.summary = 'Built with (AI: dewa-fiori).';
+  b.dashboard.data.totals.aiu = 1000; b.dashboard.data.totals.calls = 100; b.dashboard.data.totals.sap_objects = 4;
+  const P = D.portfolio([a, b, core.makeCase('DOC-ONLY', { ts: '# x' }, {}, 'x')]);
+  assert.strictEqual(P.totals.apps, 2, 'only cases with a dashboard');
+  assert.strictEqual(P.totals.aiu, 9720.49);
+  assert.strictEqual(P.totals.calls, 492);
+  assert.strictEqual(P.totals.objects, 22);
+  assert.strictEqual(P.totals.unpriced, 1);
+  assert.deepStrictEqual(P.totals.costs.map((k) => [k.cur, k.local.toFixed(2), k.usd.toFixed(2), k.objects]), [['AED', '320.26', '87.20', 18]]);
+  assert.strictEqual(D.perObject(P.totals.costs), 'AED 17.79');
+  assert.deepStrictEqual(P.apps.map((x) => [x.id, x.agent, x.month]), [['AIFC26-17', 'dewa-abap', '2026-12'], ['X-2', 'dewa-fiori', '2026-11']]);
+  assert.deepStrictEqual(P.byMonth.map((g) => [g.key, g.apps, g.aiu]), [['2026-11', 1, 1000], ['2026-12', 1, 8720.49]]);
+  assert.deepStrictEqual(P.byAgent.map((g) => g.key), ['dewa-abap', 'dewa-fiori']);
+  const md = D.portfolioMd([a, b]);
+  assert.match(md, /\| Cost \| AED 320\.26 \/ USD 87\.20 \| 1 application\(s\) without a pricing rate are not in the cost \|/);
+  assert.match(md, /## 3\. By month[\s\S]*\| Month \|[\s\S]*## 4\. By agent[\s\S]*\| dewa-fiori \| 1 \|/);
+  assert.doesNotMatch(md, /NaN|undefined/);
+  assert.strictEqual(D.metaFor({ id: 'PORTFOLIO', meta: {} }, 'portfolio').docId, 'CBR-PORTFOLIO');
+});
