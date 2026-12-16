@@ -40,3 +40,26 @@ jobs:
         run: npm test
       - name: Clean core gate on abap/ (SAP's published API lists)
         run: npm run check-api-state -- --download
+
+  # GitHub release per extension version, so people without git / PowerShell / cmd can download the .vsix and the
+  # HTML pages in the browser, and "DEWA: Check for updates" finds them. Only on main, once per version.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, test-data-server]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release for this version (skipped when it exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./vscode-extension/package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; exit 0; fi
+          vsix="dist/dewa-sap-spec-builder-$v.vsix"
+          test -f "$vsix" || { echo "::error::$vsix is missing – run node scripts/build-vsix.js"; exit 1; }
+          awk -v v="$v" '$0 == "## " v {on=1; next} on && /^## / {exit} on' vscode-extension/CHANGELOG.md > notes.md
+          gh release create "v$v" --target "$GITHUB_SHA" --title "DEWA SAP Spec Builder $v" --notes-file notes.md \
+            "$vsix" dist/SAP-Development-Specification-Builder.html dist/Copilot-Build-Reports.html dist/Copilot-Build-Reports-DEWA.html

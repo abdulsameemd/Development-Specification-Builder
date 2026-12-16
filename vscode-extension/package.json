@@ -3,7 +3,7 @@
   "name": "dewa-sap-spec-builder",
   "displayName": "DEWA SAP Spec Builder",
   "description": "Functional and development specifications for SAP, inside VS Code – with read-only SAP system discovery through GitHub Copilot and the SAP MCP servers.",
-  "version": "1.0.45",
+  "version": "1.0.46",
   "publisher": "dewa",
   "license": "UNLICENSED",
   "private": true,
@@ -53,6 +53,11 @@
       {
         "command": "dewa.specBuilder.testAgents",
         "title": "Test the agents (evals – dry run with your Copilot model)",
+        "category": "DEWA"
+      },
+      {
+        "command": "dewa.specBuilder.checkUpdates",
+        "title": "Check for updates (installs the latest release from GitHub – no git, PowerShell or cmd needed)",
         "category": "DEWA"
       }
     ],
@@ -131,6 +136,11 @@
           ],
           "default": "both",
           "description": "DEWA: Create build report page – which edition(s) to write: both, DEWA (DEWA design) or MORO. The last choice is offered first."
+        },
+        "dewaSpecBuilder.updates.checkOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Look for a newer release of the extension on GitHub once a day and offer to install it. Uses your GitHub sign-in in VS Code only if you are already signed in; *DEWA: Check for updates* asks to sign in."
         }
       }
     },

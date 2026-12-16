@@ -7,6 +7,7 @@ const agentInstaller = require('./src/agentInstaller');
 const fioriMcp = require('./src/fioriMcp');
 const agentEvals = require('./src/agentEvals');
 const buildReport = require('./src/buildReportCommand');
+const updater = require('./src/updater');
 
 /* The agents are declared in the manifest (contributes.chatAgents / chatPromptFiles), so Copilot lists them without
    copying anything. This command is the fallback for hosts that do not read extension agents (older VS Code, SAP
@@ -54,6 +55,8 @@ function activate(context) {
     return agentEvals.command(vscode, context).catch(function (e) { vscode.window.showErrorMessage('Agent evals failed: ' + (e && e.message || e)); });
   }));
   removeOldCopies(context);
+  // updates from the GitHub releases, without git / PowerShell / cmd (DEWA: Check for updates + a silent daily check)
+  try { updater.activate(context, vscode); } catch (e) { console.error('DEWA Spec Builder: updater not started', e); }
   // SAP Fiori + UI5 MCP servers for dewa-fiori (on by default; never let them break the extension)
   try { fioriMcp.activate(context, vscode); } catch (e) { console.error('DEWA Spec Builder: Fiori MCP servers not registered', e); }
 }

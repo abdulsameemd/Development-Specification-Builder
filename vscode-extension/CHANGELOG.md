@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.46
+
+Install and update **without PowerShell or cmd** (for PCs where IT blocks them):
+
+- **GitHub Releases.** Every new version merged to `main` is published as a release with the `.vsix` and the three
+  HTML pages (Spec Builder, Copilot Build Reports in MORO and DEWA design). Download them in the browser; install the
+  `.vsix` with *Extensions → … → Install from VSIX…*.
+- **DEWA: Check for updates.** Signs in with your GitHub account in VS Code (the repository is private), downloads the
+  latest release and installs it through VS Code, then offers *Reload window*. No git, PowerShell, cmd or `update.cmd`.
+  - A download your network replaced with a web page (or a truncated one) is never installed; the message points to the
+    Releases page.
+  - Once a day the extension looks for a newer release by itself and offers it. It never asks to sign in for this
+    (setting `dewaSpecBuilder.updates.checkOnStartup`).
+- **VS Code only:** *Git: Clone* in the command palette works without a terminal, then right-click the `.vsix` →
+  *Install Extension VSIX*. README and INSTALL describe both ways; the PowerShell scripts stay for PCs that allow them.
+
 ## 1.0.45
 
 Four ideas from a fresh comparison with SAP Joule (Joule Studio agent builder, Joule for developers):
