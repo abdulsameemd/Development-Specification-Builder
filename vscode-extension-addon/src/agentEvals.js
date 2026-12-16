@@ -38,11 +38,12 @@ function loadSuites(dir) {
 
 /* the agent's instructions: the installed copy (your edits are what Copilot uses), else the shipped one */
 function instructions(agent, context, roots) {
-  const file = agent + '.agent.md';
+  // an agent (<name>.agent.md) or a prompt file used like one (<name>.prompt.md, e.g. /dewa-abap-unit)
+  const names = [agent + '.agent.md', agent + '.prompt.md'];
   const cands = [];
   // a workspace copy (DEWA: Add agents to this workspace) is what Copilot uses there, edits included
-  (roots || []).forEach(function (root) { cands.push(agentInstaller.workspacePath(root, file)); });
-  cands.push(path.join(context.extensionPath, 'agents', file));
+  names.forEach(function (file) { (roots || []).forEach(function (root) { cands.push(agentInstaller.workspacePath(root, file)); }); });
+  names.forEach(function (file) { cands.push(path.join(context.extensionPath, 'agents', file)); });
   for (const p of cands) {
     if (fs.existsSync(p)) {
       const t = fs.readFileSync(p, 'utf8');

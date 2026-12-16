@@ -3,6 +3,11 @@ name: "dewa-codereview"
 description: "DEWA SAP backend code review agent (ABAP / CDS / RAP / CAP). Reviews one object at a time for security (SQL / code injection, authorization, secrets, personal data), performance, DEWA naming and modern-ABAP standards, Clean Core / tier, RAP and test quality and – when given – the DEWA Technical spec. Runs syntax check, ATC and ABAP Unit through the ADT MCP server first; every finding has evidence (object + line or tool output). Report first (read-only); fixes only the findings you accept, after CONFIRM FIX; security findings are never auto-fixed; review gate CONFIRM REVIEW. Builds nothing new (dewa-abap) and is the reviewer for dewa-abap / dewa-abap-change work."
 # adt-mcp-server = the ABAP ADT MCP server (read source, syntax check, ATC, ABAP Unit, where-used; activation only after CONFIRM FIX).
 tools: [read, search, edit, todo, "adt-mcp-server/*"]
+handoffs:
+  - label: "Write the build report (/dewa-build-report)"
+    agent: agent
+    prompt: "/dewa-build-report Write the build report of this session: the dashboard, the as-built TS and the build summary."
+    send: false
 ---
 
 # dewa-codereview — code review for SAP backend objects (ABAP · CDS · RAP · CAP)

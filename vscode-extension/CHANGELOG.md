@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.0.46
+
+Install and update **without PowerShell or cmd** (for PCs where IT blocks them):
+
+- **GitHub Releases.** Every new version merged to `main` is published as a release with the `.vsix` and the three
+  HTML pages (Spec Builder, Copilot Build Reports in MORO and DEWA design). Download them in the browser; install the
+  `.vsix` with *Extensions → … → Install from VSIX…*.
+- **DEWA: Check for updates.** Signs in with your GitHub account in VS Code (the repository is private), downloads the
+  latest release and installs it through VS Code, then offers *Reload window*. No git, PowerShell, cmd or `update.cmd`.
+  - A download your network replaced with a web page (or a truncated one) is never installed; the message points to the
+    Releases page.
+  - Once a day the extension looks for a newer release by itself and offers it. It never asks to sign in for this
+    (setting `dewaSpecBuilder.updates.checkOnStartup`).
+- **VS Code only:** *Git: Clone* in the command palette works without a terminal, then right-click the `.vsix` →
+  *Install Extension VSIX*. README and INSTALL describe both ways; the PowerShell scripts stay for PCs that allow them.
+
+## 1.0.45
+
+Four ideas from a fresh comparison with SAP Joule (Joule Studio agent builder, Joule for developers):
+
+- **Hand-offs between the agents** (like Joule Studio sub-agents). Buttons pass the work on with a prepared prompt
+  (sent only when you press it):
+  - dewa-abap / dewa-abap-change → **Review the code** (dewa-codereview);
+  - dewa-fiori → **Review the app** (dewa-fiori-review);
+  - both reviewers → **Write the build report** (`/dewa-build-report`).
+
+  The builder agents end with the object list the reviewer needs.
+- **DEWA standards in every chat** (like Joule grounding).
+  - The DEWA ABAP / CDS standards (classic ABAP, security, performance, naming, modern style, the DEWA header) and the
+    Fiori / UI5 standards ship as Copilot instructions (`chatInstructions`). They apply to ABAP, CDS and UI5 files, also
+    without a DEWA agent.
+  - They are generated from the agent files (`scripts/build-instructions.js`), so there is one source.
+- **`/dewa-abap-unit`: ABAP Unit for existing code** (like Joule for developers).
+  - Reads a custom class through ADT and shows a test plan with test doubles (SQL / CDS test environment, ABAP test
+    double).
+  - Writes the tests only after `CONFIRM TESTS`, then runs ABAP Unit and quotes the real result with the coverage per
+    method.
+  - Never changes productive code; a needed seam goes to dewa-abap-change. Six evals.
+- **Portfolio view on the build-report page** (like Joule observability and spending).
+  - AIU, cost (per currency, only for builds with a pricing rate), SAP objects and cost per object across all builds.
+  - Tables per application, by month and by agent, and a chart of AIU per application. PDF and Word downloads.
+  - The building agent goes in the dashboard JSON (`model_info.agent`) and is shown in the model strip.
+- **Evals:** a hand-off scenario for dewa-abap, dewa-abap-change and dewa-fiori; the evals also run prompt-file agents.
+- **DEWA: Add agents to this workspace** also writes `.github/instructions`.
+
 ## 1.0.44
 
 - **The DEWA agents show up in Copilot Chat again, in VS Code and in SAP Business Application Studio:**

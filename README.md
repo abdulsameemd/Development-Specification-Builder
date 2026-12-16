@@ -21,7 +21,30 @@ open index.html          # double-click it; works from file://
 
 Optional: serve the folder with any static host (GitHub Pages: *Settings → Pages → Deploy from branch → root*).
 
+## Without PowerShell or cmd
+
+If IT blocks PowerShell and cmd on your PC, you do not need them (nor `update.cmd`):
+
+**A. Browser (recommended).** Open the repository on github.com → **Releases** → the latest version → download:
+- `dewa-sap-spec-builder-<version>.vsix` → VS Code → Extensions → `…` → **Install from VSIX…**;
+- `SAP-Development-Specification-Builder.html`, `Copilot-Build-Reports.html`, `Copilot-Build-Reports-DEWA.html` →
+  open with a double-click (they work offline).
+
+**B. VS Code only (Git installed).** Command palette → **Git: Clone** →
+`https://github.com/abdulsameemd/Development-Specification-Builder` (VS Code runs git itself, no PowerShell or cmd).
+Right-click `dist/dewa-sap-spec-builder-<version>.vsix` in the Explorer → **Install Extension VSIX**. Later versions:
+**Source Control → … → Pull**.
+
+**Updates:** run **DEWA: Check for updates** in VS Code. It signs in with your GitHub account in VS Code (the repository is
+private), downloads the latest release and installs it; then *Reload window*. Once signed in, the extension also checks
+once a day and offers new versions (setting `dewaSpecBuilder.updates.checkOnStartup`). If your network replaces the
+`.vsix` download with a web page, it says so and nothing is installed: use way A instead.
+
+A release is published automatically for every new version merged to `main`.
+
 ## How to update
+
+Without PowerShell / cmd: see [above](#without-powershell-or-cmd). Otherwise:
 
 **Windows:** double-click **`update.cmd`** in the project folder. **Mac / Linux:** `bash scripts/update.sh`.
 
@@ -284,12 +307,12 @@ The FS then shows a *Current SAP System Context* section, a **reference check** 
 
 ### Inside VS Code (one window)
 
-**Install:** [`dist/dewa-sap-spec-builder-1.0.44.vsix`](dist/dewa-sap-spec-builder-1.0.44.vsix) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.44.vsix`). It installs next to DEWA's existing extension and brings the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) and `/dewa-build-report` to the Copilot Chat agent list. In SAP Business Application Studio or an older VS Code that does not list them, run **DEWA: Add agents to this workspace** (writes `.github/agents` and `.github/prompts`). Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
+**Install:** [`dist/dewa-sap-spec-builder-1.0.46.vsix`](dist/dewa-sap-spec-builder-1.0.46.vsix) (or from the latest GitHub **Release**) → VS Code → Extensions → `…` → *Install from VSIX…* (or `code --install-extension dewa-sap-spec-builder-1.0.46.vsix`). It installs next to DEWA's existing extension and brings the DEWA agents (dewa-abap, dewa-codereview, dewa-abap-change, dewa-fiori, dewa-fiori-review, dewa-fs-discovery, with hand-off buttons between them), the prompts `/dewa-build-report` and `/dewa-abap-unit`, and the DEWA ABAP / Fiori standards as Copilot instructions. In SAP Business Application Studio or an older VS Code that does not list them, run **DEWA: Add agents to this workspace** (writes `.github/agents`, `.github/prompts` and `.github/instructions`). Rebuild it with `node scripts/build-vsix.js` (source: `vscode-extension/` + `vscode-extension-addon/`).
 
 **If the .vsix download is blocked** (the downloaded file is only a few KB, and VS Code says *End of central directory record signature not found*): some company networks replace `.vsix` downloads with a web page. The repository also holds the extension **unpacked** in `dist/vscode-extension/dewa.dewa-sap-spec-builder-<version>/`, as plain files, so no `.vsix` is downloaded:
 
 1. In VS Code: *Git: Clone* `https://github.com/abdulsameemd/Development-Specification-Builder` (or *Git: Pull* on `main`). Git brings files intact, so first try right-clicking `dist/dewa-sap-spec-builder-<version>.vsix` in the Explorer → *Install Extension VSIX*. If that file is also blocked or removed on your PC, continue:
-2. In VS Code's terminal (PowerShell), in the repository folder:
+2. Only if your PC allows PowerShell – in VS Code's terminal, in the repository folder (otherwise download the `.vsix` from the Releases page in the browser, see *Without PowerShell or cmd*):
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
    ```

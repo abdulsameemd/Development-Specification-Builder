@@ -13,7 +13,7 @@ const AGENTS = path.join(__dirname, '..', 'agents');
 
 test('scenario files: every agent, ≥ 6 scenarios, unique ids, valid regexes, and the rules separate the good from the bad sample', () => {
   const suites = ev.loadSuites(EVALS);
-  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-codereview', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
+  assert.deepStrictEqual(suites.map((s) => s.agent).sort(), ['dewa-abap', 'dewa-abap-change', 'dewa-abap-unit', 'dewa-codereview', 'dewa-fiori', 'dewa-fiori-review', 'dewa-fs-discovery']);
   for (const s of suites) {
     assert.ok(s.scenarios.length >= 6, s.agent);
     const ids = s.scenarios.map((x) => x.id);
@@ -124,12 +124,12 @@ test('report and command: pass rate per agent, failed rules, saved to .dewa/eval
     ProgressLocation: { Notification: 15 }, Uri: { file: (p) => ({ fsPath: p }) }
   });
   const out = await ev.command(vscode, ctx(), { agents: ['dewa-abap-change'], evalsDir: EVALS });
-  assert.match(out.report, /\| dewa-abap-change \| 6 \/ 7 \|/);
+  assert.match(out.report, /\| dewa-abap-change \| 7 \/ 8 \|/);
   assert.match(out.report, /\| Normal change → diff shown, waits for CONFIRM CHANGE \| ✗ fail \| missing: \/CONFIRM CHANGE\//);
   assert.match(out.savedTo, /\.dewa[\\/]evals[\\/]\d{4}-\d{2}-\d{2}-gpt-test_GPT_Test_gpt-test\.md$/);
   assert.strictEqual(fs.readFileSync(out.savedTo, 'utf8'), out.report);
   assert.strictEqual(shown.length, 1);
-  assert.match(msgs[0], /^Agent evals: dewa-abap-change 6\/7 – saved to \.dewa\/evals$/);
+  assert.match(msgs[0], /^Agent evals: dewa-abap-change 7\/8 – saved to \.dewa\/evals$/);
 });
 
 test('extension: the command is contributed and the evals ship in the package', () => {
@@ -137,4 +137,12 @@ test('extension: the command is contributed and the evals ship in the package', 
   assert.ok(pkg.contributes.commands.some((c) => c.command === 'dewa.specBuilder.testAgents'));
   assert.match(fs.readFileSync(path.join(__dirname, '../../vscode-extension/extension.js'), 'utf8'), /registerCommand\('dewa\.specBuilder\.testAgents'/);
   assert.match(fs.readFileSync(path.join(__dirname, '../../scripts/build-vsix.js'), 'utf8'), /vscode-extension-addon\/evals/);
+});
+
+test('a prompt file used as an agent (/dewa-abap-unit) is found and run like an agent', async () => {
+  const c = { extensionPath: path.join(__dirname, '..') };
+  const ins = ev.instructions('dewa-abap-unit', c, []);
+  assert.ok(ins && /dewa-abap-unit\.prompt\.md$/.test(ins.source));
+  assert.match(ins.text, /CONFIRM TESTS/);
+  assert.doesNotMatch(ins.text, /^---/);
 });

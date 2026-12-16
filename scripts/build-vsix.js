@@ -32,6 +32,10 @@ copy('vscode-extension-addon/agents/dewa-fiori.agent.md', 'agents/dewa-fiori.age
 copy('vscode-extension-addon/agents/dewa-fiori-review.agent.md', 'agents/dewa-fiori-review.agent.md');
 copy('vscode-extension-addon/agents/dewa-codereview.agent.md', 'agents/dewa-codereview.agent.md');
 copy('vscode-extension-addon/agents/dewa-build-report.prompt.md', 'agents/dewa-build-report.prompt.md');
+copy('vscode-extension-addon/agents/dewa-abap-unit.prompt.md', 'agents/dewa-abap-unit.prompt.md');
+// DEWA standards as Copilot instructions (generated from the agents by scripts/build-instructions.js)
+require('./build-instructions').run(false);
+fs.readdirSync(path.join(root, 'vscode-extension-addon/instructions')).filter((f) => f.endsWith('.instructions.md')).forEach((f) => copy('vscode-extension-addon/instructions/' + f, 'instructions/' + f));
 fs.readdirSync(path.join(root, 'vscode-extension-addon/evals')).filter((f) => f.endsWith('.json')).forEach((f) => copy('vscode-extension-addon/evals/' + f, 'evals/' + f));
 copy('dist/SAP-Development-Specification-Builder.html', 'media/spec-builder.html');
 // Copilot Build Reports page assets for "DEWA: Create build report page"

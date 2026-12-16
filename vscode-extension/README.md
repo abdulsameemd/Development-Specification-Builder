@@ -27,6 +27,7 @@ The first automatic discovery asks you to allow this extension to use the Copilo
 | `dewaSpecBuilder.discoveryTools` | `*abap*`, `*adt*`, `*fiori*`, `*ui5*`, `*cap*` | Tool-name patterns of your SAP MCP servers that automatic discovery may use |
 | `dewaSpecBuilder.maxToolRounds` | `25` | Maximum tool-calling rounds per automatic discovery |
 | `dewaSpecBuilder.model` | *(empty)* | Copilot model for automatic discovery, e.g. `claude-sonnet` or `gpt-5`. Empty: the strongest available model; Haiku, mini or flash only if nothing else is available |
+| `dewaSpecBuilder.updates.checkOnStartup` | `true` | Once a day, look for a newer release on GitHub and offer to install it (only when you are already signed in to GitHub in VS Code) |
 | `dewaSpecBuilder.chatAutoSend` | `true` | Copilot Chat sends the prompt right away when a builder button opens it. Off: the prompt is only filled in and you press Enter |
 
 If the log reports *No read tools of the SAP MCP servers are available*, follow these steps:
@@ -38,7 +39,14 @@ Until then, use **Run in Copilot Chat**. To change the `tools:` line of `dewa-fs
 ## Commands
 
 - **DEWA: Open SAP Spec Builder**
-- **DEWA: Add agents to this workspace** (`.github/agents`, `.github/prompts` – for SAP BAS or a VS Code that does not list the agents)
+- **DEWA: Check for updates** (installs the latest GitHub release – no git, PowerShell or cmd needed; signs in with your GitHub account in VS Code)
+- **DEWA: Add agents to this workspace** (`.github/agents`, `.github/prompts`, `.github/instructions` – for SAP BAS or a VS Code that does not list the agents)
+
+## What comes with the extension
+
+- **Agents** with hand-off buttons: dewa-abap / dewa-abap-change → dewa-codereview → `/dewa-build-report`, and dewa-fiori → dewa-fiori-review → `/dewa-build-report`.
+- **Prompts:** `/dewa-build-report` (build report files) and `/dewa-abap-unit` (ABAP Unit tests for an existing custom class; writes only after `CONFIRM TESTS`, never changes productive code).
+- **Instructions:** the DEWA ABAP / CDS and Fiori / UI5 standards, applied by Copilot in every chat on those files.
 
 ## Agents not in the Copilot Chat list?
 

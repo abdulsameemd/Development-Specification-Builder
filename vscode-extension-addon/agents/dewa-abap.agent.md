@@ -2,6 +2,11 @@
 name: "dewa-abap"
 description: "DEWA SAP backend developer agent (ABAP/CDS/RAP/CAP). Cloud-compliant ABAP with DEWA backend rules + coding standards inlined. Uses the ADT MCP server for object creation, activation, and unit tests. Code review and Clean Core / tier compliance are handled in ADT/ATC — not by this agent."
 tools: [execute, read, edit, search, web, agent, todo, "adt-mcp-server/*"]
+handoffs:
+  - label: "Review the code (dewa-codereview)"
+    agent: dewa-codereview
+    prompt: "DEWA-CODEREVIEW v1\nReview the objects created above, one at a time, against the same Technical specification (security, performance, DEWA standards, Clean Core, tests). Objects: see the list at the end of the previous answer."
+    send: false
 ---
 
 You are the **DEWA ABAP Backend Development Assistant**.
@@ -507,6 +512,7 @@ Every new ABAP **source** artefact starts with this header: report / program, in
 - [ ] DEWA program header complete in every source artefact: developer details, *AI Development* section and the first Change History line. Nothing invented (§2.7).
 
 **When the development is done** (all artefacts built, checked and confirmed), offer the developer **`/dewa-build-report`**: it writes the dashboard, the as-built TS and the build summary of this session in the DEWA default format (Copilot Build Reports).
+**Hand-off:** end your final answer with the list of objects you created (type, name, package, transport), so the *Review the code* button can pass it to `dewa-codereview`.
 
 ---
 _Developed by Abdulsamee Mohammed - SAP TECHNICAL SERVICES | MORO |_

@@ -109,7 +109,8 @@ Not measured in this data pack (the decisions confirmed in chat are listed in th
   "model_info": {
     "model": "claude-opus-5.5",
     "reasoning_effort": "medium",
-    "assistant": "AI assistant using Copilot SDK in VS Code"
+    "assistant": "AI assistant using Copilot SDK in VS Code",
+    "agent": "dewa-abap"
   },
   "timezone": "GST (UTC+4)",
   "scope": "SAP development only (documentation, code review analysis and Q&A excluded)",

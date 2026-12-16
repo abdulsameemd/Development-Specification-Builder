@@ -28,15 +28,19 @@ The standalone browser version keeps working as before (copy & paste or `vscode:
 
 ## Quick path: the standalone VSIX
 
-`dist/dewa-sap-spec-builder-1.0.44.vsix` (built by `node scripts/build-vsix.js` from `vscode-extension/` and this folder)
+`dist/dewa-sap-spec-builder-1.0.46.vsix` (also on the GitHub **Releases** page) (built by `node scripts/build-vsix.js` from `vscode-extension/` and this folder)
 is a ready-to-install extension, `dewa.dewa-sap-spec-builder`, that runs next to DEWA's existing extension. Its agents
 (dewa-abap, dewa-abap-change, dewa-codereview, dewa-fiori, dewa-fiori-review, dewa-fs-discovery) and `/dewa-build-report`
 are declared in the manifest (`chatAgents`, `chatPromptFiles`), so Copilot Chat lists them without copying files. In SAP
 Business Application Studio or an older VS Code, run *DEWA: Add agents to this workspace* (writes `.github/agents` and
 `.github/prompts`). Install it with *Extensions → … → Install from VSIX…*.
 
+**No PowerShell or cmd on your PC?** Download the `.vsix` from the repository's **Releases** page in the browser,
+or clone with VS Code's *Git: Clone* and right-click the `.vsix` → *Install Extension VSIX*. Later versions: run
+*DEWA: Check for updates* (signs in with GitHub in VS Code, downloads and installs the latest release).
+
 If your network blocks `.vsix` downloads (the file arrives as a few KB), use the unpacked copy in
-`dist/vscode-extension/` instead: clone or pull the repository, then run
+`dist/vscode-extension/` instead: clone or pull the repository, then (only where PowerShell is allowed) run
 `powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1` in the repository folder. It rebuilds the `.vsix`
 locally and installs it (details in the main README, *Inside VS Code*).
 

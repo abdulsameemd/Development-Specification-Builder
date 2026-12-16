@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
 
-const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'Copilot Build Report' };
+const DOC_LABEL = { dashboard: 'Dashboard', ts: 'Technical Specification', summary: 'Build Summary', all: 'Copilot Build Report', portfolio: 'Portfolio' };
 /* the dashboard charts, in the order the Word document shows them (aria-label of the page's SVG) */
 const CHARTS = [
   ['AIU by phase', 'AIU by phase – green: build phases, grey: other work'],
@@ -32,6 +32,52 @@ function cost(aiu, p) {
 }
 function money(aiu, p, usd) { const c = cost(aiu, p); return !c ? '' : num(usd || c.local == null ? c.usd : c.local, 2); }
 const GROUP = { sap_read: 'SAP read (ADT)', sap_write: 'SAP write (ADT)', sap_quality: 'SAP check / unit / ATC', sap_transport: 'SAP transport', local: 'Local files / shell', human_in_loop: 'Human-in-the-loop', telemetry_orchestration: 'Telemetry / orchestration' };
+
+/* ---------------------------------------------------------------- portfolio: usage and cost across all builds
+   (the cases with a dashboard). Cost only where the dashboard has a pricing rate, totalled per currency. */
+/* the DEWA agent of a build: dashboard JSON model_info.agent, report.json agent, the first dewa-… chip, else the first
+   "(AI: dewa-…)" / dewa-… agent named in the build summary or TS */
+function agentOf(c) {
+  const m = c.meta || {}, d = (c.dashboard && c.dashboard.data) || {};
+  const named = /\b(dewa-(?:abap-change|abap|fiori-review|fiori|codereview|abap-unit))\b/.exec(String(c.summary || '') + '\n' + String(c.ts || ''));
+  return (d.model_info && d.model_info.agent) || m.agent || (m.chips || []).find((x) => /^dewa-[a-z-]+$/.test(x)) || (named ? named[1] : '–');
+}
+function portfolio(cases) {
+  const apps = (cases || []).filter((c) => c.dashboard && c.dashboard.data && c.dashboard.data.totals).map((c) => {
+    const d = c.dashboard.data, t = d.totals, m = c.meta || {};
+    const objects = t.sap_objects != null ? t.sap_objects : null;
+    return { id: c.id, title: m.title || '', date: m.date || '', month: /^\d{4}-\d{2}/.test(m.date || '') ? m.date.slice(0, 7) : '–',
+      module: m.module || '', agent: agentOf(c), model: (d.model_info && d.model_info.model) || d.model || m.model || '',
+      calls: t.calls || 0, aiu: t.aiu || 0, objects: objects, aiuPerObject: objects ? t.aiu / objects : null,
+      unit: t.unit_tests_total != null ? t.unit_tests_passed + ' / ' + t.unit_tests_total : '', cost: d.pricing ? cost(t.aiu, d.pricing) : null };
+  }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id));
+  const sum = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0);
+  const costs = (xs) => { const o = {}; xs.forEach((x) => { if (!x.cost) return; const k = x.cost.cur; o[k] = o[k] || { cur: k, local: 0, usd: 0, aiu: 0, objects: 0, apps: 0 }; o[k].usd += x.cost.usd; if (x.cost.local != null) o[k].local += x.cost.local; o[k].aiu += x.aiu; o[k].objects += x.objects || 0; o[k].apps++; }); return Object.keys(o).sort().map((k) => o[k]); };
+  const group = (key) => { const g = {}; apps.forEach((x) => { (g[x[key]] = g[x[key]] || []).push(x); }); return Object.keys(g).sort().map((k) => ({ key: k, apps: g[k].length, calls: sum(g[k], (x) => x.calls), aiu: sum(g[k], (x) => x.aiu), objects: sum(g[k], (x) => x.objects), costs: costs(g[k]) })); };
+  const objects = sum(apps, (x) => x.objects);
+  const withObjects = apps.filter((x) => x.objects);
+  return { apps: apps, totals: { apps: apps.length, calls: sum(apps, (x) => x.calls), aiu: sum(apps, (x) => x.aiu), objects: objects,
+    aiuPerObject: withObjects.length ? sum(withObjects, (x) => x.aiu) / sum(withObjects, (x) => x.objects) : null, costs: costs(apps), unpriced: apps.filter((x) => !x.cost).length },
+    byMonth: group('month'), byAgent: group('agent') };
+}
+function costText(k, n) { return k.cur === 'USD' ? 'USD ' + num(k.usd, 2) : k.cur + ' ' + num(k.local, 2) + ' / USD ' + num(k.usd, 2); }
+function perObject(cs) { const xs = cs.filter((k) => k.objects); return xs.length ? xs.map((k) => (k.cur === 'USD' ? 'USD ' + num(k.usd / k.objects, 2) : k.cur + ' ' + num(k.local / k.objects, 2))).join(' + ') : '–'; }
+function costsText(cs) { return cs.length ? cs.map((k) => costText(k)).join(' + ') : '–'; }
+function appCost(x) { return x.cost ? (x.cost.local != null ? x.cost.cur + ' ' + num(x.cost.local, 2) : 'USD ' + num(x.cost.usd, 2)) : '–'; }
+/* the portfolio as Markdown for Word */
+function portfolioMd(cases) {
+  const P = portfolio(cases), t = P.totals;
+  const out = ['# Portfolio – Copilot builds', '', '## 1. Totals', '', table(['KPI', 'Value', 'Note'], [
+    ['Applications', num(t.apps), ''], ['Model calls', num(t.calls), ''], ['Total AIU', num(t.aiu, 2), ''],
+    ['Cost', costsText(t.costs), t.unpriced ? t.unpriced + ' application(s) without a pricing rate are not in the cost' : 'list price; the Copilot plan allowance may cover it'],
+    ['SAP objects', num(t.objects), ''], ['Cost per SAP object', perObject(t.costs), 'priced applications with an object count'], ['AIU per SAP object', t.aiuPerObject != null ? num(t.aiuPerObject, 0) : '–', 'applications with an object count']]), '',
+    '## 2. Applications', '', table(['Application', 'Date', 'Module', 'Agent', 'Model', 'Calls', 'AIU', 'Cost', 'SAP objects', 'AIU per object', 'ABAP Unit'],
+      P.apps.map((x) => [x.id + ' – ' + x.title, x.date, x.module, x.agent, x.model, num(x.calls), num(x.aiu, 2), appCost(x), x.objects != null ? num(x.objects) : '–', x.aiuPerObject != null ? num(x.aiuPerObject, 0) : '–', x.unit || '–'])), ''];
+  const grp = (title, label, rows) => out.push(title, '', table([label, 'Applications', 'Calls', 'AIU', 'Cost', 'SAP objects'], rows.map((g) => [g.key, num(g.apps), num(g.calls), num(g.aiu, 2), costsText(g.costs), num(g.objects)])), '');
+  grp('## 3. By month', 'Month', P.byMonth);
+  grp('## 4. By agent', 'Agent', P.byAgent);
+  return out.join('\n');
+}
 
 /* the Pricing section of the Word dashboard (only when the JSON has a pricing rate) */
 function pricingMd(d) {
@@ -66,7 +112,7 @@ function dashboardMd(c, charts) {
   const pic = (label) => { const k = charts.indexOf(label); const cap = (CHARTS.find((x) => x[0] === label) || [])[1] || label; return k < 0 ? '' : '```image ' + k + '\n' + cap + '\n```'; };
   const out = ['# Dashboard – ' + c.id, ''];
   const mi = d.model_info || {}, eff = d.efficiency || {};
-  out.push('## 1. Headline KPIs', '', table(['KPI', 'Value', 'Note'], [].concat(mi.model || d.model ? [['Model', mi.model || d.model, [mi.reasoning_effort ? 'reasoning effort ' + mi.reasoning_effort : '', mi.assistant || '', mi.request_multiplier != null ? 'request multiplier ' + mi.request_multiplier : ''].filter(Boolean).join(', ')]] : []).concat([
+  out.push('## 1. Headline KPIs', '', table(['KPI', 'Value', 'Note'], [].concat(mi.model || d.model ? [['Model', mi.model || d.model, [mi.agent ? 'agent ' + mi.agent : '', mi.reasoning_effort ? 'reasoning effort ' + mi.reasoning_effort : '', mi.assistant || '', mi.request_multiplier != null ? 'request multiplier ' + mi.request_multiplier : ''].filter(Boolean).join(', ')]] : []).concat([
     ['Total AIU', num(t.aiu, 2), b.aiu != null ? 'build only ' + num(b.aiu, 2) + (b.phases ? ' (phases ' + b.phases + ')' : '') : ''],
     ['Model calls', num(t.calls), t.user_calls != null ? num(t.user_calls) + ' by the user, ' + num(t.agent_calls) + ' by the agent' : ''],
     ['Input tokens', num(t.input_tokens), t.fresh_input != null ? num(t.fresh_input) + ' fresh (uncached)' : ''],
@@ -150,7 +196,7 @@ function metaFor(c, doc, brand) {
   return {
     kind: doc === 'all' ? 'Copilot Build Report' : 'Copilot Build Report · ' + DOC_LABEL[doc],
     title: c.id + ' – ' + m.title,
-    docId: doc === 'ts' && ct.docId ? ct.docId : c.id + (doc === 'all' ? '' : '-' + { dashboard: 'DASH', ts: 'TS', summary: 'SUM' }[doc]),
+    docId: doc === 'ts' && ct.docId ? ct.docId : doc === 'portfolio' ? 'CBR-PORTFOLIO' : c.id + (doc === 'all' ? '' : '-' + { dashboard: 'DASH', ts: 'TS', summary: 'SUM' }[doc]),
     version: doc === 'ts' && ct.version ? ct.version : '1.0',
     status: m.status || ct.status || '',
     module: m.module || ct.module || '',
@@ -175,5 +221,5 @@ function combinedMd(c, charts) {
   return '# ' + c.id + '\n\n' + parts.join('\n\n\\pagebreak\n\n');
 }
 
-return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, cost: cost, money: money, costLabel: costLabel, DOC_LABEL: DOC_LABEL };
+return { dashboardMd: dashboardMd, wordMd: wordMd, controlTable: controlTable, metaFor: metaFor, combinedMd: combinedMd, CHARTS: CHARTS, cost: cost, money: money, costLabel: costLabel, portfolio: portfolio, portfolioMd: portfolioMd, costsText: costsText, appCost: appCost, perObject: perObject, DOC_LABEL: DOC_LABEL };
 });

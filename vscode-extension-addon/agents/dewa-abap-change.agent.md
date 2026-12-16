@@ -4,6 +4,11 @@ description: Changes EXISTING custom ABAP objects exactly as a DEWA Technical sp
 # The ABAP ADT MCP server (read, search, where-used, edit, activate, unit tests, ATC). Replace the server name with the
 # one in your mcp.json, e.g. 'adt-mcp-server/*'.
 tools: ['adt-mcp-server/*']
+handoffs:
+  - label: "Review the changes (dewa-codereview)"
+    agent: dewa-codereview
+    prompt: "DEWA-CODEREVIEW v1\nReview the objects changed above, one at a time, against the same Technical specification (security, performance, DEWA standards, Clean Core, tests, the change only). Objects: see the final list of the previous answer."
+    send: false
 ---
 
 # dewa-abap-change — change existing ABAP from a Technical spec
@@ -71,5 +76,5 @@ plain `BUSINESS_REQUIREMENTS.md`. In both cases your scope is **only** the objec
    `CONFIRM CHANGE` before you start the next object.
 
 When all objects of the spec are done, give a final list: object, change, transport, activation / unit / ATC result,
-open points. Then offer **`/dewa-build-report`** (dashboard, as-built TS and build summary of this session in the DEWA
+open points (the *Review the changes* button passes this list to `dewa-codereview`). Then offer **`/dewa-build-report`** (dashboard, as-built TS and build summary of this session in the DEWA
 default format).

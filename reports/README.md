@@ -92,7 +92,7 @@ Only `totals.calls` and `totals.aiu` are required. Every other key is optional: 
 
 ```text
 project, session_id, model, timezone, window { start, end }
-model_info { model, reasoning_effort, assistant, request_multiplier }      ← shown as the Model strip
+model_info { model, reasoning_effort, assistant, request_multiplier, agent }   ← the Model strip; agent → Portfolio "By agent"
 efficiency { aiu_per_sap_object, abap_lines, aiu_per_abap_line, output_tokens_per_abap_line }
 human_checkpoints
 aiu_rates_per_million { fresh_input, cache_read, cache_write, output }
